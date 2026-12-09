@@ -5,5 +5,10 @@
   "description": "Static Make Your Case website with private event analytics",
   "dependencies": {
     "@vercel/blob": "2.8.2"
+  },
+  "scripts": {
+    "build": "node site/build.mjs && node connection/build-edge.mjs",
+    "check": "node site/check-design.mjs && node connection/tests/engine.e2e.mjs",
+    "check:design": "node site/check-design.mjs"
   }
 }

@@ -1,0 +1,1 @@
+Read @AGENTS.md and @DESIGN.md before working on any page of offscriptgh.com. Every new page must look and behave like the home page: reuse its tokens, type, header, footer and components, and pass `npm run check`.

@@ -1,0 +1,1 @@
+import {execute} from './engine.mjs';self.onmessage=e=>{const start=performance.now();const result=execute(e.data);self.postMessage({...result,elapsedMs:Math.round(performance.now()-start)})};

@@ -1,0 +1,77 @@
+/* Connection Lab layout. Page-specific only (.cx-*). Colours, type and shadows come from the
+   OffScript tokens in /connection/brand.css (built from site/src/foundation.css + components.css).
+   Rule: no raw colours or font names in this file. See /DESIGN.md. */
+.cx-hero .page-title{font-size:clamp(4.2rem,8.6vw,8.8rem)}
+.cx-facts{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+
+.cx-bar{position:sticky;top:var(--head,69px);z-index:5;background:var(--paper);border-bottom:var(--line)}
+.cx-bar .wrap{padding-top:16px;padding-bottom:16px}
+
+.cx-panel{padding-top:clamp(44px,6vw,86px);padding-bottom:clamp(56px,7vw,104px)}
+.cx-form{display:grid;gap:4px}
+.cx-form-foot{display:flex;align-items:center;flex-wrap:wrap;gap:14px 22px;margin-top:22px}
+.cx-form-foot .ui-status{margin:0}
+
+.cx-results{display:grid;gap:clamp(24px,3vw,36px);margin-top:clamp(36px,5vw,60px)}
+.cx-results .ui-notice{margin:0}
+
+.cx-host{display:grid;gap:20px}
+.cx-host-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.cx-host h3{font:400 clamp(2.4rem,4.4vw,3.8rem)/.95 var(--display);text-transform:uppercase;margin:10px 0 0;color:var(--paper)}
+.cx-on-ink{color:var(--yellow)}
+.cx-actions{display:flex;gap:10px;flex-wrap:wrap}
+.cx-timer{display:grid;grid-template-columns:auto minmax(140px,200px) auto;align-items:end;gap:18px 28px;padding-top:20px;border-top:2px solid var(--smoke)}
+.cx-timer strong{font:400 clamp(4.6rem,11vw,8.4rem)/.8 var(--display);color:var(--yellow);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.cx-timer .ui-field{color:var(--paper)}
+.cx-timer .ui-field input{background:var(--chalk)}
+.cx-host .ui-status{margin:0;color:var(--mint)}
+.cx-host .ui-status:empty{display:none}
+
+.cx-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px}
+.cx-groups article{background:var(--chalk);border:var(--line);box-shadow:5px 5px 0 var(--ink);padding:16px;min-width:0}
+.cx-groups article:nth-child(4n+2){box-shadow:5px 5px 0 var(--blue)}
+.cx-groups article:nth-child(4n+3){box-shadow:5px 5px 0 var(--red)}
+.cx-groups h4{display:flex;align-items:baseline;gap:8px;margin:0 0 12px;font:700 .74rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase}
+.cx-groups h4 b{font:400 2rem/1 var(--display);letter-spacing:0}
+.cx-export{display:flex;align-items:center;flex-wrap:wrap;gap:12px 24px}
+.cx-export .ui-fine{margin:0}
+
+.cx-pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.cx-pair--two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.cx-pair form{display:grid;gap:16px}
+.cx-pair form .btn,.cx-pair form>button{justify-self:start}
+.cx-recs{margin-top:clamp(30px,4vw,48px)}
+.cx-recs h3{font:400 clamp(1.9rem,3vw,2.6rem)/1 var(--display);text-transform:uppercase;margin:0}
+.cx-list{display:grid;gap:0;margin:16px 0 0;padding:0;list-style:none;border-top:var(--line)}
+.cx-list li{padding:14px 0;border-bottom:2px solid var(--rule);font-size:1.05rem}
+
+/* Live room, rendered by lab.mjs */
+.cx-room-top{margin:8px 0 22px}
+.cx-room-top h3{font:400 clamp(2.2rem,4vw,3.4rem)/1 var(--display);text-transform:uppercase;margin:0}
+.cx-live{display:grid;gap:22px}
+.cx-live .ui-card{display:grid;gap:12px;justify-items:start}
+.cx-live .ui-card>*{margin:0}
+.cx-live .ui-card .ui-field{width:min(100%,360px)}
+.cx-live .ui-card p{line-height:1.55}
+.cx-live .cx-actions{align-items:center}
+#invites .ui-card{margin-bottom:22px;display:grid;gap:12px;justify-items:start}
+#invites textarea{width:100%;min-height:140px;padding:12px;border:var(--line);background:var(--paper);font:500 .8rem/1.5 ui-monospace,monospace}
+.cx-leave{margin-top:26px}
+
+@media (max-width:1000px){
+  .cx-pair{grid-template-columns:1fr}
+  .cx-timer{grid-template-columns:1fr 1fr}
+  .cx-timer strong{grid-column:1/-1}
+}
+@media (max-width:720px){
+  .cx-bar{position:static}
+  .cx-pair--two{grid-template-columns:1fr}
+  .cx-timer{grid-template-columns:1fr}
+  .cx-actions>button{flex:1 1 130px}
+  .cx-form-foot .btn,.cx-export .btn{width:100%}
+  .cx-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .cx-groups article{padding:12px}
+}
+@media (max-width:360px){.cx-groups{grid-template-columns:1fr}}
+.cx-results{scroll-margin-top:calc(var(--head,69px) + 96px)}
+.cx-host .btn{box-shadow:5px 5px 0 var(--red)}.cx-host .btn:hover{box-shadow:7px 7px 0 var(--red)}.cx-host .btn:disabled{background:var(--smoke);color:var(--paper)}
