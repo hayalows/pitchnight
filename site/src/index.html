@@ -18,45 +18,7 @@
 <link rel="preload" href="/assets/fonts/space-grotesk-props.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <style>
-@font-face{font-family:Anton;src:url('/assets/fonts/anton-props.woff2') format('woff2');font-display:swap}
-@font-face{font-family:Space;src:url('/assets/fonts/space-grotesk-props.woff2') format('woff2');font-weight:300 700;font-display:swap}
-@font-face{font-family:"Space Grotesk";src:url('/assets/fonts/space-grotesk-props.woff2') format('woff2');font-weight:300 700;font-display:swap}
-@font-face{font-family:"Instrument Serif";font-style:italic;src:url(data:font/woff2;base64,{{FONT_IS}}) format('woff2');font-display:swap}
-:root{
-  color-scheme:light;
-  --paper:#faf4e7;--chalk:#fffdf5;--ink:#141414;--smoke:#5a554e;--rule:#e4dcc8;
-  --blue:#1036af;--yellow:#ffd63b;--red:#e8382b;--red-text:#c42a1e;--mint:#aeef9d;
-  --display:Anton,Impact,"Arial Narrow",sans-serif;
-  --body:Space,"Helvetica Neue",Arial,sans-serif;
-  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
-  --gutter:clamp(20px,5.5vw,100px);
-  --max:calc(1560px + 2 * var(--gutter));
-  --line:2px solid var(--ink);
-  --shadow:5px 5px 0 var(--ink);
-}
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.55 var(--body)}
-img,svg{display:block}
-a{color:inherit}
-:focus-visible{outline:3px solid var(--red);outline-offset:3px}
-a,button{-webkit-tap-highlight-color:transparent}
-.visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.skip{position:absolute;left:12px;top:-60px;z-index:50;background:var(--yellow);border:var(--line);padding:10px 14px;font-weight:700;text-decoration:none}
-.skip:focus{top:12px}
-.wrap{width:100%;max-width:var(--max);margin:0 auto;padding-left:var(--gutter);padding-right:var(--gutter)}
-.label{font:700 .74rem/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase}
-.icon{width:1em;height:1em;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-
-/* Buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:50px;padding:12px 20px;border:var(--line);background:var(--yellow);color:var(--ink);box-shadow:var(--shadow);font:700 .8rem/1 var(--body);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
-.btn:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
-.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
-.btn--ghost{background:var(--paper);box-shadow:none}
-.btn--ghost:hover{box-shadow:var(--shadow)}
-.btn--ink{background:var(--ink);color:var(--paper);box-shadow:5px 5px 0 var(--red)}
-.btn--ink:hover{box-shadow:7px 7px 0 var(--red)}
-.btn--sm{min-height:42px;padding:9px 14px;font-size:.72rem}
+{{FOUNDATION_CSS}}
 
 /* Hero */
 .hero{border-bottom:3px solid var(--ink)}

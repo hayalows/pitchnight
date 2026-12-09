@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright, expect
 import os, json, pathlib
 BASE=os.environ.get("OFFSCRIPT_TEST_URL","http://127.0.0.1:8787")
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=r"C:\Program Files\Google\Chrome\Application\chrome.exe",headless=True)
+    browser=p.chromium.launch(executable_path=os.environ.get("CHROME",r"C:\Program Files\Google\Chrome\Application\chrome.exe"),headless=True)
     for width in [320,390,1280]:
         page=browser.new_page(viewport={"width":width,"height":850},accept_downloads=True)
         errors=[]

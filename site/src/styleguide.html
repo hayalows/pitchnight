@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf4e7"><meta name="robots" content="noindex"><link rel="icon" type="image/svg+xml" href="{{FAVICON}}"><link rel="stylesheet" href="/offscript.css"><title>Style guide | OffScript</title>
+<style>
+/* Style guide layout only. */
+.sg-swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;margin:0;padding:0;list-style:none}
+.sg-swatches li{border:var(--line);background:var(--chalk)}
+.sg-swatches i{display:block;height:84px;border-bottom:var(--line)}
+.sg-swatches b,.sg-swatches code{display:block;padding:8px 12px 0;font:700 .78rem/1.3 var(--body)}
+.sg-swatches code{padding:2px 12px 10px;font-weight:400;color:var(--smoke)}
+.sg-row{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin:18px 0}
+.sg-type>*{margin:0 0 14px}
+</style></head><body data-page="styleguide">
+{{HEADER}}
+<main id="main" class="ui-scope">
+<section class="page-hero"><div class="wrap"><div><nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">OffScript</a><span aria-hidden="true">/</span><span>Style guide</span></nav><h1 class="page-title">The <span class="blue">kit.</span></h1><p class="page-serif">Everything a new page is made of.</p></div><div class="page-hero-side"><p class="page-lede">Living reference built from the real CSS. If it is not on this page, check /DESIGN.md before inventing it.</p></div></div></section>
+
+<section class="page-section"><div class="wrap">
+<header class="ui-head"><div><span class="ui-kicker">Tokens</span><h2>Colour.</h2></div></header>
+<ul class="sg-swatches">
+<li><i style="background:var(--paper)"></i><b>--paper</b><code>#faf4e7 page</code></li>
+<li><i style="background:var(--chalk)"></i><b>--chalk</b><code>#fffdf5 cards, inputs</code></li>
+<li><i style="background:var(--ink)"></i><b>--ink</b><code>#141414 text, lines</code></li>
+<li><i style="background:var(--smoke)"></i><b>--smoke</b><code>#5a554e quiet text</code></li>
+<li><i style="background:var(--rule)"></i><b>--rule</b><code>#e4dcc8 soft dividers</code></li>
+<li><i style="background:var(--blue)"></i><b>--blue</b><code>#1036af accent word</code></li>
+<li><i style="background:var(--yellow)"></i><b>--yellow</b><code>#ffd63b primary button</code></li>
+<li><i style="background:var(--red)"></i><b>--red</b><code>#e8382b dots, serif, shadow</code></li>
+<li><i style="background:var(--red-text)"></i><b>--red-text</b><code>#c42a1e red small text</code></li>
+<li><i style="background:var(--mint)"></i><b>--mint</b><code>#aeef9d success on ink</code></li>
+</ul>
+</div></section>
+
+<section class="page-section"><div class="wrap sg-type">
+<header class="ui-head"><div><span class="ui-kicker">Type</span><h2>Three voices.</h2></div></header>
+<div class="page-title">Anton display.</div>
+<div class="page-serif">Instrument Serif italic, red.</div>
+<p class="page-lede">Space Grotesk body. Short sentences. Plain words.</p>
+<p class="label">Label · 0.74rem · tracked caps</p>
+</div></section>
+
+<section class="page-section"><div class="wrap">
+<header class="ui-head"><div><span class="ui-kicker">Actions</span><h2>Buttons.</h2></div></header>
+<div class="sg-row"><a class="btn" href="#">Primary <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a class="btn btn--ghost" href="#">Ghost</a><a class="btn btn--ink" href="#">Ink</a><a class="btn btn--sm" href="#">Small</a><button type="button">Tool button</button><button type="button" disabled>Disabled</button></div>
+<div class="ui-tabs" role="group" aria-label="Example tabs"><button type="button" aria-pressed="true"><span>01</span> Selected</button><button type="button" aria-pressed="false"><span>02</span> Other</button></div>
+</div></section>
+
+<section class="page-section"><div class="wrap">
+<header class="ui-head"><div><span class="ui-kicker">Blocks</span><h2>Cards, fields, numbers.</h2></div><span class="ui-tag ui-tag--yellow">Tag</span></header>
+<div class="page-pair">
+<form class="ui-card" onsubmit="return false"><h3>A form card</h3><div class="ui-fields"><label class="ui-field">Guests<input type="number" value="48"></label><label class="ui-field">Rounds<input type="number" value="3"></label></div><label class="ui-check"><input type="checkbox"> A checkbox with a clear label</label><button class="btn" type="submit">Submit</button></form>
+<div class="ui-card ui-card--ink"><h3>Ink card</h3><p>For the one thing the host watches.</p><ul class="ui-chips"><li class="ui-chip">P1</li><li class="ui-chip">P2</li><li class="ui-chip">P3</li></ul></div>
+</div>
+<div class="ui-stats" style="margin-top:32px"><div class="ui-stat ui-stat--accent"><span>Accent stat</span><strong>360</strong></div><div class="ui-stat"><span>Stat</span><strong>0</strong></div><div class="ui-stat"><span>Stat</span><strong>15</strong></div><div class="ui-stat"><span>Stat</span><strong>322</strong></div></div>
+<p class="ui-notice">Notice: something needs attention.</p><p class="ui-notice ui-notice--ok">Notice: it worked.</p>
+</div></section>
+
+<section class="cta-band"><div class="wrap"><h2>Closing<br>band.</h2><a class="btn" href="#">Call to action</a></div></section>
+</main>
+{{FOOTER}}
+<script>{{SITE_JS}}</script></body></html>

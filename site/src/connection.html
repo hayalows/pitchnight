@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf4e7"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="description" content="Plan rounds of small groups so everyone meets someone new. Run by OffScript."><link rel="icon" type="image/svg+xml" href="{{FAVICON}}"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="preload" href="/assets/fonts/anton-props.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/assets/fonts/space-grotesk-props.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/connection/brand.css"><link rel="stylesheet" href="/connection/lab.css"><script src="/connection/site.js" defer></script><script type="module" src="/connection/lab.mjs"></script><title>Connection Lab | OffScript Ghana</title></head><body data-page="connection">
+{{HEADER}}
+<main id="main" class="ui-scope cx">
+<section class="page-hero cx-hero"><div class="wrap"><div>
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">OffScript</a><span aria-hidden="true">/</span><span aria-current="page">Connection Lab</span></nav>
+  <h1 class="page-title">Make room for <span class="blue">connection.</span></h1>
+  <p class="page-serif">Good company, by design.</p>
+</div><div class="page-hero-side">
+  <div class="page-hero-prop" aria-hidden="true">{{PROP_05}}</div>
+  <p class="page-lede">Plan rounds of small groups so everyone meets someone new. The planner runs in your browser and needs no names.</p>
+  <ul class="cx-facts"><li class="ui-tag ui-tag--yellow">No sign-in</li><li class="ui-tag">No names needed</li><li class="ui-tag">Pilot</li></ul>
+</div></div></section>
+
+<div class="cx-bar"><div class="wrap">
+  <div class="ui-tabs" role="group" aria-label="Connection tools">
+    <button type="button" data-tab="planner" aria-pressed="true"><span>01</span> Group planner</button>
+    <button type="button" data-tab="demo" aria-pressed="false"><span>02</span> Connection demo</button>
+    <button type="button" data-tab="live" aria-pressed="false"><span>03</span> Live room</button>
+  </div>
+</div></div>
+
+<section id="planner" class="cx-panel" aria-labelledby="planner-title"><div class="wrap">
+  <header class="ui-head"><div><span class="ui-kicker">Group planner</span><h2 id="planner-title">Design the room.</h2><p>Set the size of the night. We mix the groups so the same two people meet as rarely as possible.</p></div><span class="ui-tag">Runs on this device</span></header>
+
+  <form id="plan-form" class="ui-card cx-form" novalidate>
+    <div class="ui-fields">
+      <label class="ui-field">Guests<input id="count" type="number" inputmode="numeric" min="2" max="200" value="48" required></label>
+      <label class="ui-field">Max group size<input id="size" type="number" inputmode="numeric" min="2" max="12" value="6" required></label>
+      <label class="ui-field">Rounds<input id="rounds" type="number" inputmode="numeric" min="1" max="12" value="3" required></label>
+      <label class="ui-field">Shuffle number<input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" value="42" required></label>
+    </div>
+    <details class="ui-more"><summary>Keep some guests apart</summary>
+      <label class="ui-field">One pair per line, using guest codes<textarea id="blocks" rows="3" placeholder="P1,P2"></textarea></label>
+      <p class="ui-fine">Use codes, not names. If a pair can't be kept apart, you get no schedule rather than a wrong one.</p>
+    </details>
+    <div class="cx-form-foot"><button class="btn" type="submit" id="generate">Generate schedule <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button><p id="plan-status" class="ui-status" role="status" aria-live="polite"></p></div>
+  </form>
+
+  <div id="results" class="cx-results" hidden>
+    <div class="ui-stats">
+      <div class="ui-stat ui-stat--accent"><span>New pairs who meet</span><strong id="unique">0</strong></div>
+      <div class="ui-stat"><span>Repeat meetings</span><strong id="repeat">0</strong></div>
+      <div class="ui-stat"><span>Fewest people anyone meets</span><strong id="minimum">0</strong></div>
+      <div class="ui-stat"><span>Random seating would give</span><strong id="baseline">0</strong></div>
+    </div>
+    <p id="proof" class="ui-notice ui-notice--ok"></p>
+
+    <div class="ui-card ui-card--ink cx-host">
+      <div class="cx-host-top">
+        <div><span class="ui-kicker cx-on-ink">Host view</span><h3 id="round-title">Round 1</h3></div>
+        <div class="cx-actions"><button id="previous" type="button">Previous round</button><button id="next" type="button" class="btn btn--sm">Next round</button></div>
+      </div>
+      <div class="cx-timer">
+        <strong id="clock" aria-label="Time left in this round">05:00</strong>
+        <label class="ui-field">Minutes per round<input id="minutes" type="number" inputmode="numeric" min="1" max="60" value="5"></label>
+        <div class="cx-actions"><button id="timer-toggle" type="button" class="btn btn--sm">Start timer</button><button id="timer-reset" type="button">Reset</button></div>
+      </div>
+      <p id="timer-note" class="ui-status" role="status"></p>
+    </div>
+
+    <div id="group-list" class="cx-groups"></div>
+    <div class="cx-export"><button id="export" type="button" class="btn btn--ink">Export schedule CSV <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button><p class="ui-fine">A schedule shows who could meet, not who did. Nothing here is saved.</p></div>
+  </div>
+</div></section>
+
+<section id="demo" class="cx-panel" aria-labelledby="demo-title" hidden><div class="wrap">
+  <header class="ui-head"><div><span class="ui-kicker">Connection demo</span><h2 id="demo-title">Interest goes both ways.</h2><p>An introduction is only offered when both people say yes. Try it with two made-up guests.</p></div><span class="ui-tag">Made-up guests</span></header>
+  <div class="cx-pair">
+    <div class="ui-card"><h3>Guest P1</h3><label class="ui-check"><input id="signal-a" type="checkbox"> Open to meeting P2</label></div>
+    <div class="ui-card"><h3>Guest P2</h3><label class="ui-check"><input id="signal-b" type="checkbox"> Open to meeting P1</label></div>
+    <div class="ui-card ui-card--red"><h3>Safety</h3><label class="ui-check"><input id="signal-block" type="checkbox"> Block this connection</label></div>
+  </div>
+  <p id="mutual-result" class="ui-notice" role="status">No mutual connection yet.</p>
+  <div class="cx-recs"><h3>Conversation starters for P1</h3><p class="ui-fine">Based on shared interests. Not a prediction of anything more.</p><ul id="recommendations" class="cx-list"></ul></div>
+</div></section>
+
+<section id="live" class="cx-panel" aria-labelledby="live-title" hidden><div class="wrap">
+  <header class="ui-head"><div><span class="ui-kicker">Live room · pilot</span><h2 id="live-title">Bring the room online.</h2><p>Each guest gets a private invite link. The host never sees who chose whom. Rooms delete themselves after 48 hours.</p></div><span class="ui-tag ui-tag--ink">Invite only</span></header>
+  <div id="live-entry" class="cx-pair cx-pair--two">
+    <form id="join-room" class="ui-card ui-card--blue"><h3>I have an invite</h3><label class="ui-field">Room code<input id="room-code" autocomplete="off" spellcheck="false" required></label><label class="ui-field">Private token<input type="password" id="room-token" autocomplete="off" required></label><button class="btn" type="submit">Open room <svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button></form>
+    <form id="create-room" class="ui-card"><h3>I'm the host</h3><label class="ui-field">Host access key<input type="password" id="host-key" autocomplete="off" required></label><label class="ui-field">Number of invites<input type="number" inputmode="numeric" id="invite-count" value="12" min="2" max="200" required></label><button type="submit">Create private room</button></form>
+  </div>
+  <p id="live-status" class="ui-status" role="status" aria-live="polite"></p>
+  <div id="live-room" hidden>
+    <div class="cx-host-top cx-room-top"><h3 id="room-title"></h3><button type="button" id="refresh-room">Refresh</button></div>
+    <div id="invites"></div><div id="live-content" class="cx-live"></div>
+    <button type="button" id="leave-local" class="cx-leave">Leave on this browser</button>
+  </div>
+</div></section>
+</main>
+{{FOOTER}}
+</body></html>
