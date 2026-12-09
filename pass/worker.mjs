@@ -44,7 +44,7 @@ async function throttle(db,env,request,slug){const minute=Math.floor(now()/60000
 }
 export function createPassWorker(assets={}){
  return {async fetch(request,env){
- try{const u=new URL(request.url),path=u.pathname;if(path==='/pass')return Response.redirect(u.origin+'/pass/'+u.search,308);
+ try{const u=new URL(request.url),path=u.pathname;if(path==='/pass'||path==='/pass/team')return Response.redirect(u.origin+path+'/'+u.search,308);
  if(!path.startsWith('/api/pass/')){const asset=assets[path];if(!asset)return new Response('Not found',{status:404});return new Response(request.method==='HEAD'?null:asset[0],{headers:{'Content-Type':asset[1],'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}})}
  const parts=path.match(/^\/api\/pass\/([a-z0-9][a-z0-9-]{0,39})\/([a-z-]+)$/);need(parts,404,'Not found');const [,slug,action]=parts;
  need(env.PASS_SECRET&&env.PASS_SECRET.length>=32&&(env.PASS_DB||env.DATABASE_URL),503,'Pass is not configured');const db=env.PASS_DB||neonRoomDb(env.DATABASE_URL),role=roleFor(request,env);
