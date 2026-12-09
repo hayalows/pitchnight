@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {performance} from 'node:perf_hooks';
+const run=(input)=>{const p=spawnSync(process.execPath,['connection/cli.mjs'],{input:JSON.stringify(input),encoding:'utf8',timeout:30000});assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout)};
+const report=[];
+function scenario(name,fn){const start=performance.now();try{const out=fn();report.push({name,status:'pass',ms:Math.round(performance.now()-start),...out})}catch(e){report.push({name,status:'fail',error:e.message});process.exitCode=1}}
+function scheduleCheck(out,n,r,g){assert.equal(out.schedule.length,r);for(const round of out.schedule){const all=round.flat();assert.equal(all.length,n);assert.equal(new Set(all).size,n);assert.ok(round.every(x=>x.length<=g));assert.ok(Math.max(...round.map(x=>x.length))-Math.min(...round.map(x=>x.length))<=1)}}
+const guests=n=>Array.from({length:n},(_,i)=>({id:'P'+(i+1),optIn:true,interests:[['music','books','sport','food','film'][i%5]]}));
+for(const [n,g,r] of [[25,5,6],[49,7,8],[48,6,3],[60,6,4],[73,6,4],[120,6,4]])scenario('Schedule '+n+'/'+g+'/'+r,()=>{const input={action:'plan',guests:guests(n),size:g,rounds:r,seed:42};const o=run(input);scheduleCheck(o,n,r,g);assert.ok(o.metrics.uniquePairs>=o.baseline.uniquePairs);if(n===25||n===49)assert.equal(o.metrics.repeatPairs,0);assert.equal(o.metrics.violations,0);return {unique:o.metrics.uniquePairs,repeats:o.metrics.repeatPairs,baseline:o.baseline.uniquePairs,minimum:o.metrics.minContacts,upper:o.metrics.upperBound,algorithm:o.algorithm}});
+scenario('Uneven groups, blocked pairs and deterministic output',()=>{const input={action:'plan',guests:guests(17),size:4,rounds:3,seed:7,avoid:[['P1','P2'],['P3','P4']]};const a=run(input),b=run(input);scheduleCheck(a,17,3,4);assert.deepEqual(a.schedule,b.schedule);assert.equal(a.metrics.violations,0);return {repeats:a.metrics.repeatPairs}});
+scenario('Infeasible blocks fail closed',()=>{const o=run({action:'plan',guests:guests(4),size:4,rounds:1,avoid:[['P1','P2']]});assert.equal(o.ok,false);assert.equal(o.schedule,undefined)});
+scenario('Mutual interests only, withdrawal and blocking',()=>{let x={action:'connections',guests:guests(5),signals:[['P1','P2'],['P2','P1'],['P1','P3'],['P4','P5'],['P5','P4']],avoid:[['P4','P5']],withdrawn:['P3']};assert.deepEqual(run(x).pairs,[['P1','P2']]);x.withdrawn=['P1'];assert.deepEqual(run(x).pairs,[])});
+scenario('Duplicate identity refused',()=>{const o=run({action:'plan',guests:[{id:'A'},{id:'A'}],size:2,rounds:1});assert.equal(o.ok,false)});
+scenario('Recommendations are eligible and exclude blocked / declined / withdrawn',()=>{const o=run({action:'recommend',guests:guests(12),actor:'P1',avoid:[['P1','P6']],withdrawn:['P11'],declined:[['P1','P2']]});assert.ok(o.recommendations.length>0);assert.ok(o.recommendations.every(x=>!['P1','P2','P6','P11'].includes(x.id)));assert.ok(o.recommendations.every(x=>!('probability' in x)))});
+console.log(JSON.stringify({node:process.version,utc:new Date().toISOString(),scenarios:report},null,2));
