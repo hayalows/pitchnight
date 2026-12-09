@@ -54,6 +54,7 @@ export function createPassWorker(assets={}){
  for(let tries=0;tries<12;tries++){
   const row=await q(db,'SELECT version,state FROM pass_events WHERE slug=?',slug).first();need(row,role?404:401,role?'Event not found':'Open your private pass link or ask the team for help');const s=JSON.parse(row.state);let out={},status=200,headers={};let changed=true;
   if(request.method==='GET'){
+   if(action==='workspace'){authorize(role,'issuer','scanner','host');const list=active(s);return json({event:publicEvent(s),role,booked:list.length,checkedIn:list.filter(t=>t.checkedIn).length,profiled:list.filter(t=>t.consent).length,round:s.round})}
    if(action==='dashboard'){const t=await sessionGuest(s,request,slug);return json(await guestView(s,t,env,slug))}
    if(action==='host'){authorize(role,'host');return json(hostView(s))}
    if(action==='records'){authorize(role,'issuer');return json({event:publicEvent(s),tickets:s.tickets.map(t=>({...viewTicket(t),phone:t.phone,reference:t.reference})),payments:s.payments.map(p=>({...p})),auditCount:s.audit.length})}
