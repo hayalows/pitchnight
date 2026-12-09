@@ -54,3 +54,86 @@ body.ps-claimed .osf-next{display:none}.ps-poll-question>div{display:flex;align-
 body.ps-claimed .ps>.page-section{padding-top:18px!important;padding-bottom:30px!important}body.ps-claimed #guest-dashboard>.ui-head{align-items:center;gap:8px 12px;margin-bottom:16px!important}body.ps-claimed #guest-name-display{font-size:clamp(1.9rem,5vw,3.1rem)!important;line-height:1.14!important;letter-spacing:0;margin:7px 0 4px!important;overflow-wrap:anywhere}body.ps-claimed #event-name{font-size:1rem;line-height:1.4;margin:4px 0!important}body.ps-claimed #guest-phase{font-size:.78rem;line-height:1.4;margin:4px 0!important}body.ps-claimed #refresh-event{min-height:44px!important;box-shadow:none!important;padding:8px 12px!important;font-size:.72rem!important}body.ps-claimed .ps-guest-nav{margin:0 0 16px;position:sticky;top:0;z-index:6}body.ps-claimed #guest-dashboard .ui-head h2{line-height:1.12}body.ps-claimed .ps-section{padding-top:16px;margin-top:20px!important}body.ps-claimed .ps-ticket-top{margin-bottom:12px}body.ps-claimed .ps-ticket-rule{margin:12px 0}body.ps-claimed .ps-ticket h3.ps-code{font-size:clamp(2rem,7vw,3.8rem);line-height:1.1}body.ps-claimed .ps-ticket p{margin-bottom:10px}body.ps-claimed .ps-qr{margin:10px auto}body.ps-claimed .ps-phone-down{background:var(--mint);margin-bottom:12px;box-shadow:none}body.ps-claimed .ps-phone-down h3{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.12;margin:8px 0}body.ps-claimed .ps-phone-down p{font-size:.95rem;line-height:1.45;margin:6px 0}.ops-activity{margin:0 0 20px;box-shadow:none}.ops-activity .ui-field{max-width:280px}body.ps-claimed #guest-status:empty{display:none!important}@media(max-width:760px){body.ps-claimed .ps>.page-section{padding-top:14px!important}body.ps-claimed .ps-guest-nav{position:static}body.ps-claimed #guest-dashboard>.ui-head>div{flex:1;min-width:0}body.ps-claimed #guest-dashboard>.ui-head{align-items:flex-start}body.ps-claimed #refresh-event{align-self:flex-start}body.ps-claimed .ps .ui-head p{margin-top:5px}body.ps-claimed .ps-ticket-grid{gap:12px}}
 
 #invite-result{background:var(--mint);border:var(--line);padding:16px;margin:18px 0;overflow-wrap:anywhere}#invite-result h3{font-size:1.35rem;line-height:1.25;text-transform:none}#invite-result button,#invite-result a{margin:5px 4px 5px 0}#invite-disclosure summary,.ops-role-editor summary{cursor:pointer;padding:12px 0;font-weight:700}.ops-custom-permissions{border:var(--line);padding:12px;margin:12px 0}.ops-role-editor{border-top:var(--line)}.ops-role-editor select,.ops-role-editor input:not([type=checkbox]){width:100%;min-height:44px;margin:6px 0;padding:8px}.ops-role-editor>div{padding:10px 0}
+
+/* ===== v0.7 UX refinements: calmer chrome, one-row tabs, progressive tools ===== */
+/* Staff account line: who you are, then two quiet actions. */
+.ops-account{gap:8px 14px;padding:10px 0 14px;margin:0 0 18px;border-bottom:2px solid var(--rule);font-size:.92rem}
+.ops-account span{font-weight:500;color:var(--smoke);min-width:0;overflow-wrap:anywhere}
+.ops-account button{min-height:40px!important;padding:8px 12px!important;font-size:.68rem!important;box-shadow:none!important}
+
+/* Event bar: title first, small utility buttons that never take a full row each. */
+.ops-event-actions{gap:8px}
+.ops-event-actions button{min-height:40px!important;padding:8px 12px!important;font-size:.68rem!important;flex:0 0 auto!important;width:auto!important}
+
+/* Task tabs: always one row. On phones it scrolls sideways instead of wrapping into a grid. */
+.ops-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;position:sticky;top:var(--head,69px);z-index:7}
+.ops-nav::-webkit-scrollbar{display:none}
+.ops-nav button{flex:1 0 auto!important;white-space:nowrap;scroll-snap-align:start;border-right:2px solid var(--ink)!important}
+.ops-nav button:last-child{border-right:0!important}
+.ops-nav button:focus-visible{outline:3px solid var(--yellow);outline-offset:-5px}
+
+/* Overview disclosures look like the rest of the kit (+ / – instead of browser triangles). */
+.ops-disclosure summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;text-transform:uppercase;letter-spacing:.1em;font-size:.78rem!important}
+.ops-disclosure summary::-webkit-details-marker{display:none}
+.ops-disclosure summary::after{content:"+";font:400 1.6rem/1 var(--display)}
+.ops-disclosure[open] summary::after{content:"–"}
+
+/* Live room: three tools, one open at a time. Each closed tool still shows its state. */
+.ops-tools{display:grid;gap:14px;margin-top:8px}
+.ops-tool{background:var(--chalk);border:var(--line);box-shadow:5px 5px 0 var(--ink);transition:box-shadow .15s ease}
+.ops-tool[open]{box-shadow:8px 8px 0 var(--blue)}
+.ops-tool>summary{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 14px;min-height:68px;padding:14px clamp(16px,3vw,24px);cursor:pointer;list-style:none}
+.ops-tool>summary::-webkit-details-marker{display:none}
+.ops-tool>summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.ops-tool-num{font:400 1.5rem/1 var(--display);color:var(--blue)}
+.ops-tool-title{font:400 clamp(1.5rem,3vw,2.1rem)/1 var(--display);text-transform:uppercase}
+.ops-tool-state{justify-self:end;display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:2px solid var(--ink);background:var(--paper);font:700 .68rem/1 var(--body);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.ops-tool-state.is-live{background:var(--yellow)}
+.ops-tool-state.is-live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:ops-pulse 1.4s ease-in-out infinite}
+@keyframes ops-pulse{50%{opacity:.25}}
+.ops-tool-body{display:grid;gap:14px;padding:4px clamp(16px,3vw,24px) clamp(18px,3vw,26px);border-top:2px solid var(--rule);margin:0}
+.ops-tool-body>*{margin:0}
+.ops-tool-body .btn,.ops-tool-body>button{justify-self:start}
+.ops-tool-body .ui-field{max-width:420px}
+.ops-poll-results{border-top:2px dashed var(--rule)}
+.ops-subhead{font:700 .74rem/1.3 var(--body);letter-spacing:.12em;text-transform:uppercase;margin:10px 0 0}
+#plan-form{grid-template-columns:repeat(3,minmax(0,180px)) 1fr;align-items:end}
+#plan-form>p.ui-fine,#plan-form>#host-result,#plan-form>#round-progress,#plan-form>.ops-actions,#plan-form>button:not(.btn),#plan-form>label:nth-of-type(4){grid-column:1/-1}
+
+/* Team access opens as a side sheet over the workspace instead of pushing it down. */
+body.ops-sheet-open{overflow:hidden}
+body.ops-sheet-open::after{content:"";position:fixed;inset:0;background:var(--ink);opacity:.55;z-index:80}
+body.ops-sheet-open #team-panel{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);margin:0;overflow-y:auto;z-index:90;box-shadow:-8px 0 0 var(--red);border-width:0 0 0 2px}
+#team-panel h2:focus{outline:none}
+
+/* Guest: claim by link first, codes only when needed. */
+.ps-claim-steps{margin:14px 0 4px;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
+.ps-claim-steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;font-size:1rem;line-height:1.45}
+.ps-claim-steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;background:var(--yellow);border:2px solid var(--ink);font:400 1.15rem/1 var(--display)}
+#claim-manual form{display:grid;gap:14px;padding-top:6px}
+
+/* Guest: interests appear only after the guest chooses to share them. */
+#profile-form:not(:has(#consent:checked)) .ps-profile-more{display:none}
+#profile-form:has(#consent:checked) .ps-consent-hint{display:none}
+.ps-profile-more{display:grid;gap:16px;animation:ps-reveal .3s ease}
+@keyframes ps-reveal{from{opacity:0;transform:translateY(-6px)}}
+
+/* Guest: a red dot tells you something new happened in Live. */
+.ps-guest-nav button.has-news::after{content:"";display:inline-block;width:9px;height:9px;margin-left:6px;border-radius:50%;background:var(--red);vertical-align:middle;animation:ops-pulse 1.4s ease-in-out infinite}
+
+@media (max-width:760px){
+  .ops-nav{margin:16px calc(var(--gutter,20px) * -1);border-left:0;border-right:0}
+  .ops-nav button{flex:0 0 auto!important;padding:10px 16px!important}
+  .ops-tool>summary{grid-template-columns:auto 1fr;min-height:60px}
+  .ops-tool-state{grid-column:2;justify-self:start}
+  #plan-form{grid-template-columns:1fr 1fr}
+  #plan-form>label:nth-of-type(3){grid-column:1/-1}
+  body.ops-sheet-open #team-panel{box-shadow:none;border-left:0}
+}
+@media (prefers-reduced-motion:reduce){.ops-tool-state.is-live::before,.ps-guest-nav button.has-news::after,.ps-profile-more{animation:none}}
+#team-panel details>summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-top:var(--line);border-bottom:var(--line);cursor:pointer;list-style:none;font:700 .78rem/1.3 var(--body);letter-spacing:.1em;text-transform:uppercase}
+#team-panel details>summary::-webkit-details-marker{display:none}
+#team-panel details>summary::after{content:"+";font:400 1.6rem/1 var(--display)}
+#team-panel details[open]>summary{margin-bottom:14px}
+#team-panel details[open]>summary::after{content:"–"}
+@media (max-width:760px){body:not(.ps-claimed) .ps .page-hero .page-hero-prop,body:not(.ps-claimed) .ps .page-hero .ui-tag{display:none}body:not(.ps-claimed) .ps .page-hero{padding-bottom:24px}}

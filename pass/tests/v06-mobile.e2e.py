@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright, expect
 import uuid
 base="http://127.0.0.1:8794"
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path=r"C:\Program Files\Google\Chrome\Application\chrome.exe",headless=True)
+ b=p.chromium.launch(executable_path=__import__("os").environ.get("CHROME",r"C:\Program Files\Google\Chrome\Application\chrome.exe"),headless=True)
  owner=b.new_context(viewport={"width":390,"height":844});page=owner.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
  page.goto(base+"/pass/team/?auth=1")
  expect(page.locator("#auth-heading")).to_have_text("Create owner account.")
@@ -30,7 +30,7 @@ with sync_playwright() as p:
   g.set_viewport_size({"width":width,"height":844});assert g.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
   g.get_by_role("button",name="Pass",exact=True).click();expect(g.locator("#ticket-code")).to_be_visible();g.evaluate("window.scrollTo(0,0)");gap=g.evaluate("document.querySelector(\'.ps-guest-nav\').getBoundingClientRect().top-document.querySelector(\'body>header\').getBoundingClientRect().bottom");print("Header-to-tabs gap",width,gap,flush=True);assert gap<=48,(width,gap);g.get_by_role("button",name="Live",exact=True).click();expect(g.locator("#my-poll")).to_be_visible()
   print("PASS responsive guest tabs",width,flush=True)
- page.get_by_role("button",name="Live room",exact=True).click();page.locator("#poll-duration").select_option("custom");expect(page.locator("#custom-duration")).to_be_visible()
+ page.get_by_role("button",name="Live room",exact=True).click();page.locator("#tool-questions > summary").click();page.locator("#poll-duration").select_option("custom");expect(page.locator("#custom-duration")).to_be_visible()
  page.get_by_role("button",name="Overview",exact=True).click();page.get_by_role("button",name="Edit event",exact=True).click();page.on("dialog",lambda d:d.accept());page.locator("#complete-event").click();expect(page.locator("#event-phase")).to_contain_text("Rehearsal");page.get_by_role("button",name="Edit event",exact=True).click();page.locator("#complete-event").click();expect(page.locator("#event-phase")).not_to_contain_text("Rehearsal");assert not errors,errors
  print("PASS owner onboarding, staff invitation, login persistence, event setup and guest flow",flush=True)
  b.close()
