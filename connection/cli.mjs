@@ -1,0 +1,1 @@
+import {readFileSync} from 'node:fs';import {execute} from './engine.mjs';try{console.log(JSON.stringify(execute(JSON.parse(readFileSync(0,'utf8')))))}catch(e){console.log(JSON.stringify({ok:false,error:'Invalid JSON'}))}

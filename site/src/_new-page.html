@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf4e7"><meta name="description" content="ONE SENTENCE ABOUT THIS PAGE."><link rel="canonical" href="https://offscriptgh.com/SLUG/"><link rel="icon" type="image/svg+xml" href="{{FAVICON}}"><link rel="preload" href="/assets/fonts/anton-props.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/offscript.css"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>PAGE NAME | OffScript Ghana</title></head><body data-page="SLUG">
+<!--
+  STARTER FOR A NEW OFFSCRIPT PAGE. Copy to site/src/SLUG.html, replace the CAPITALS, delete this comment.
+  Follow /DESIGN.md. The recipe: page-hero -> 1 to 4 page-section blocks -> optional cta-band -> footer.
+  Use only existing classes (.page-*, .ui-*, .btn*, .paper-panel, .cta-band). New CSS goes in a new
+  strict file that uses tokens only; `node site/check-design.mjs` must pass.
+-->
+{{HEADER}}
+<main id="main">
+<section class="page-hero"><div class="wrap"><div>
+  <h1 class="page-title">BIG LINE<br><span class="blue">SECOND LINE.</span></h1>
+  <p class="page-serif">A short italic line.</p>
+</div><div class="page-hero-side">
+  <div class="page-hero-prop" aria-hidden="true">{{PROP_02}}</div>
+  <p class="page-lede">Two sentences, plain words, what this page is for.</p>
+</div></div></section>
+
+<section data-reveal class="page-section"><div class="wrap">
+  <header class="ui-head"><div><span class="ui-kicker">SECTION LABEL</span><h2>SECTION TITLE.</h2><p>One or two short sentences.</p></div></header>
+  <div class="page-pair">
+    <div class="ui-card"><h3>CARD TITLE</h3><p>Card text.</p><a class="btn btn--sm" href="/">ACTION <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+    <div class="ui-card ui-card--blue"><h3>CARD TITLE</h3><p>Card text.</p></div>
+  </div>
+</div></section>
+
+<section class="cta-band"><div class="wrap"><h2>ONE CLOSING<br>INVITATION.</h2><a class="btn" href="/#list" data-os-list>Get on the list <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></section>
+</main>
+{{FOOTER}}
+<script>{{SITE_JS}}</script></body></html>

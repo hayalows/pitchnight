@@ -3,7 +3,10 @@
 // Sources (edit these):
 //   site/src/index.html, about.html, events.html, join.html, privacy.html   pages
 //   site/src/partials/header.html, footer.html                              shared header + footer
+//   site/src/foundation.css                                                  brand tokens, fonts, base, buttons (single source)
 //   site/src/pages.css, experience.css                                       shared styles (home inlines them)
+//   site/src/components.css                                                  .ui-* tool components (family pages + /connection)
+//   site/src/connection.html                                                 Connection Lab page -> connection/index.html
 //   site/src/site.js                                                         shared behaviour
 //   site/src/props/prop-01..10.svg                                           Edition 001 props (vector)
 //   site/src/bridge/                                                         family layer for event pages
@@ -48,7 +51,9 @@ const glyphGroups=[[9,11],[10],[8],[1],[2],[4],[5,7],[0,6],[3]];
 const logoGlyphs=glyphGroups.map((g,i)=>`<path class="osf-g${i===2?" osf-g--flip":""}" style="--i:${i}" fill-rule="evenodd" d="${g.map(n=>logoSubs[n]).join("")}"/>`).join("");
 const header=read("site/src/partials/header.html");
 const footer=read("site/src/partials/footer.html");
-const baseTokens={"{{HEADER}}":header,"{{FOOTER}}":footer,"{{LIST_SHEET}}":listSheet,"{{SITE_JS}}":siteJs,"{{FAVICON}}":"/favicon.svg"};
+// The leading comment is for humans and agents; the shipped CSS stays lean.
+const foundationCss=read("site/src/foundation.css").replace(/^\/\*[\s\S]*?\*\/\n/,"").replace(/\n$/,"");
+const baseTokens={"{{FOUNDATION_CSS}}":foundationCss,"{{HEADER}}":header,"{{FOOTER}}":footer,"{{LIST_SHEET}}":listSheet,"{{SITE_JS}}":siteJs,"{{FAVICON}}":"/favicon.svg"};
 const logoTokens={"{{LOGO_GLYPHS}}":logoGlyphs,"{{LOGO_STACKED}}":paths.stacked,"{{LOGO_OFF}}":paths.off,"{{LOGO_FLIP}}":paths.flip,"{{FONT_IS}}":fontSerif};
 
 function render(src){
@@ -74,7 +79,18 @@ for(const p of ["about","events","join","privacy"]){pages[p]=render(read("site/s
 const notFound=render(read("site/src/404.html"));
 write("site/404.html",notFound);
 write("site/index.html",home);
-write("site/offscript.css",css);
+// Family pages and tools share one stylesheet: the home page styles plus the .ui-* tool components.
+const familyCss=css+"\n"+read("site/src/components.css");
+write("site/offscript.css",familyCss);
+
+// Connection Lab (/connection/), served by its own Worker. It gets the same header, footer, tokens and
+// components as every other page. CSP forbids inline scripts there, so site.js is shipped as a file.
+write("connection/index.html",render(read("site/src/connection.html")));
+write("connection/brand.css",familyCss);
+write("connection/site.js",siteJs);
+
+// Living style guide (local reference for people and agents; not routed by the Worker).
+write("site/styleguide.html",render(read("site/src/styleguide.html")));
 write("favicon.svg",favicon);
 writeFileSync(join(root,"apple-touch-icon.png"),touchIcon);
 
@@ -84,7 +100,7 @@ const bridgeBar=render(read("site/src/bridge/bar.html").replace("{{CRUMBS}}","%%
 const bridgeFoot=render(footer+"\n"+listSheet).trim();
 
 let worker=read("cloudflare/offscriptgh-site-worker.js");
-const constants={HOME:home,BRAND_CSS:css,PAGE_ABOUT:pages.about,PAGE_EVENTS:pages.events,PAGE_JOIN:pages.join,PAGE_PRIVACY:pages.privacy,PAGE_NOT_FOUND:notFound,
+const constants={HOME:home,BRAND_CSS:familyCss,PAGE_ABOUT:pages.about,PAGE_EVENTS:pages.events,PAGE_JOIN:pages.join,PAGE_PRIVACY:pages.privacy,PAGE_NOT_FOUND:notFound,
   BRIDGE_CSS:bridgeCss,BRIDGE_JS:sharedJs,BRIDGE_BAR:bridgeBar,BRIDGE_FOOT:bridgeFoot,FAVICON_SVG:favicon,TOUCH_ICON_B64:touchIcon.toString("base64"),FONT_SERIF_B64:fontSerif,OFFSCRIPT_ANALYTICS_JS:analyticsCollector};
 for(const [name,value] of Object.entries(constants)){
   const regex=new RegExp("^const "+name+"=.*;\\n","m");
