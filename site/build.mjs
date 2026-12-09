@@ -88,6 +88,8 @@ write("site/offscript.css",familyCss);
 write("connection/index.html",render(read("site/src/connection.html")));
 write("connection/brand.css",familyCss);
 write("connection/site.js",siteJs);
+write("pass/index.html",render(read("site/src/pass.html")));
+write("pass/team.html",render(read("site/src/pass-team.html")));
 
 // Living style guide (local reference for people and agents; not routed by the Worker).
 write("site/styleguide.html",render(read("site/src/styleguide.html")));
@@ -99,7 +101,7 @@ const bridgeBar=render(read("site/src/bridge/bar.html").replace("{{CRUMBS}}","%%
 // Event pages get the very same footer and list sheet as the OffScript pages.
 const bridgeFoot=render(footer+"\n"+listSheet).trim();
 
-let worker=read("cloudflare/offscriptgh-site-worker.js");
+let worker=read("cloudflare/offscriptgh-site-worker.js").replace(/\r\n/g,"\n");
 const constants={HOME:home,BRAND_CSS:familyCss,PAGE_ABOUT:pages.about,PAGE_EVENTS:pages.events,PAGE_JOIN:pages.join,PAGE_PRIVACY:pages.privacy,PAGE_NOT_FOUND:notFound,
   BRIDGE_CSS:bridgeCss,BRIDGE_JS:sharedJs,BRIDGE_BAR:bridgeBar,BRIDGE_FOOT:bridgeFoot,FAVICON_SVG:favicon,TOUCH_ICON_B64:touchIcon.toString("base64"),FONT_SERIF_B64:fontSerif,OFFSCRIPT_ANALYTICS_JS:analyticsCollector};
 for(const [name,value] of Object.entries(constants)){

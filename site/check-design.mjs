@@ -28,7 +28,7 @@ function cssFiles(dir){
     return e.name.endsWith(".css")?[p]:[];
   });
 }
-const strict=[...cssFiles("site/src"),"connection/lab.css"].filter(p=>!LEGACY.has(p));
+const strict=[...cssFiles("site/src"),"connection/lab.css","pass/pass.css"].filter(p=>!LEGACY.has(p));
 for(const file of strict){
   const lines=read(file).replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g," ")).split("\n");
   lines.forEach((line,i)=>{
