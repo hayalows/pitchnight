@@ -77,6 +77,7 @@ Approved one-off tints (no token): `#fff0ee` invalid field, `#ffe27a` yellow hov
 | Status / result | `.ui-notice` (red bar) or `.ui-notice--ok` (blue bar). Live text `.ui-status` with `role="status"` |
 | Short codes, tags | `.ui-chips` > `.ui-chip`; badges `.ui-tag` |
 | End of page | `.cta-band` (yellow) then the shared footer |
+| Playful motion | The footer already carries the brand's signature moves: logo letters lift and colour up near the pointer (yellow, red, mint) and the flipped f flips; the tagline goes "off script" (letters leave the line, the red pen strikes out "usual"), then the pen rings "connection" and ties its two o's. Logo and tagline trigger each other. All in `shared.js` / `shared.css`, off under reduced motion. Reuse the red pen (`pathLength="1"` stroke draw) for new moments; do not add unrelated effects |
 | Email sign-up | Any link with `data-os-list` opens the shared list sheet. Never build a second form |
 
 See every one rendered: build, then open `site/styleguide.html`.
