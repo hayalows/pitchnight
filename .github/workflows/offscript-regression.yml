@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/pass-v095-intelligence
+      - feature/pass-v10-pilot
   workflow_dispatch:
 permissions:
   contents: read

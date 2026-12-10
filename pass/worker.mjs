@@ -47,14 +47,37 @@ const admission=async(env,slug,t)=>t.id+'.'+(await sign(env.PASS_SECRET,slug+'|a
 function invalidate(s){if(s.plan&&s.round)s.publishedHistory=structuredClone(s.plan.schedule.slice(0,s.round));s.plan=null;s.roundEndsAt=null;s.roundPaused=!!s.round;}
 function removeSignals(s,id){s.signals=s.signals.filter(p=>!p.includes(id))}
 function canConnect(s,a,b){return a&&b&&a.id!==b.id&&!a.revoked&&!b.revoked&&a.checkedIn&&b.checkedIn&&a.consent&&b.consent&&!s.blocks.some(p=>pair(...p)===pair(a.id,b.id))}
+function assignedEncounters(s, guest){
+ const seen=new Set();
+ for(const round of s.publishedHistory??s.plan?.schedule.slice(0,s.round)??[]){
+  const members=round.find(group=>group.includes(guest.id));
+  for(const other of members||[])seen.add(pair(guest.id,other));
+ }
+ const seats=s.seating;
+ if(seats?.published){
+  const index=seats.slots.indexOf(guest.id);
+  if(index>=0)for(const neighbor of [index-1,index+1]){
+   if(Math.floor(neighbor/seats.perRow)===Math.floor(index/seats.perRow)&&seats.slots[neighbor])
+    seen.add(pair(guest.id,seats.slots[neighbor]));
+  }
+ }
+ return seen;
+}
 async function guestView(s,t,env,slug){
  const group=!s.rehearsalEnd&&!eventEnded(s)&&!s.roundPaused&&s.plan?.mode==='checked-in'&&s.round>0?s.plan.schedule[s.round-1]?.find(g=>g.includes(t.id))||[]:[];
  const matches=s.tickets.filter(b=>canConnect(s,t,b)&&s.signals.some(p=>p[0]===t.id&&p[1]===b.id)&&s.signals.some(p=>p[0]===b.id&&p[1]===t.id)).map(b=>({id:b.id,alias:b.nickname||b.code}));
- return {event:publicEvent(s),ticket:viewTicket(t),seat:guestSeat(s,t),profile:profile(t),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:s.roundEndsAt||null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),group:group.map(id=>({id,alias:id===t.id?'You':s.tickets.find(x=>x.id===id)?.code||id})),recommendations:suggest(t,s.tickets,s.blocks,s.signals),matches,activity:t.checkedIn&&!eventEnded(s)&&!s.rehearsalEnd&&s.activity?.endsAt>now()?s.activity:null,poll:t.checkedIn?pollView(s,t):null,polls:t.checkedIn?pollsView(s,t):[],serverTime:now()};
+ return {event:publicEvent(s),ticket:viewTicket(t),seat:guestSeat(s,t),profile:profile(t),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:s.roundEndsAt||null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),group:group.map(id=>({id,alias:id===t.id?'You':s.tickets.find(x=>x.id===id)?.code||id})),recommendations:suggest(t,s.tickets,s.blocks,s.signals,assignedEncounters(s,t)),matches,activity:t.checkedIn&&!eventEnded(s)&&!s.rehearsalEnd&&s.activity?.endsAt>now()?s.activity:null,poll:t.checkedIn?pollView(s,t):null,polls:t.checkedIn?pollsView(s,t):[],serverTime:now()};
 }
 
 const seatLabel=(index,perRow)=>'R'+(Math.floor(index/perRow)+1)+'-'+String(index%perRow+1).padStart(2,'0');
-function seatView(s){const x=s.seating;if(!x)return null;const valid=new Set(active(s).map(t=>t.id)),ids=x.slots.map(id=>valid.has(id)?id:null);return {rows:x.rows,perRow:x.perRow,slots:ids,published:!!x.published,assigned:ids.filter(Boolean).length,metrics:x.dirty?null:x.metrics,dirty:!!x.dirty,updated:x.updated,waiting:active(s).filter(t=>!ids.includes(t.id)).length}}
+function seatView(s){
+ const x=s.seating;
+ if(!x)return null;
+ const valid=new Set(active(s).map(t=>t.id));
+ const slots=x.slots.map(id=>valid.has(id)?id:null);
+ const assigned=slots.filter(Boolean).length;
+ return {rows:x.rows,perRow:x.perRow,slots,published:!!x.published,assigned,metrics:x.dirty?null:x.metrics,dirty:!!x.dirty,updated:x.updated,revision:x.revision??0,waiting:valid.size-assigned};
+}
 function guestSeat(s,t){const x=s.seating;if(!x?.published)return null;const i=x.slots.indexOf(t.id);return i<0?null:{label:seatLabel(i,x.perRow),row:Math.floor(i/x.perRow)+1,seat:i%x.perRow+1}}
 function seatingPlan(s,b){
  const rows=b.rows,perRow=b.perRow;need(Number.isInteger(rows)&&rows>=1&&rows<=50&&Number.isInteger(perRow)&&perRow>=2&&perRow<=12&&rows*perRow<=200,400,'Choose up to 200 numbered seats, 2–12 per row');const people=active(s),n=people.length;need(n<=rows*perRow,409,'Not enough seats for valid passes');need(n>0,409,'Issue at least one pass first');const previous=s.seating,locked=!!previous?.published;need(!locked||previous.rows===rows&&previous.perRow===perRow,409,'Published seat layout is locked; use staff-assisted moves');const seed=Number.isInteger(b.seed)&&b.seed>=0&&b.seed<=4294967295?b.seed:42;
@@ -76,7 +99,9 @@ function direct(s,role){
  else if(can('host')&&s.round&&(late||s.roundPaused&&!s.plan)&&n>=2)action=make('repair','Review remaining groups.',late?late+' checked-in guests are missing from the current and next group plan. Review a repaired schedule.':'The existing plan was paused or invalidated. Review a safe replacement.','live','Review groups','tool-groups');
  else if(can('host')&&s.round&&s.plan?.mode==='checked-in'&&s.round<future)action=make('next','Prepare round '+(s.round+1)+'.','The next planned round is ready for host review. Publish only when the room is ready.','live','Review next round','tool-groups');
  else if(can('host')&&!s.round&&s.plan?.mode==='checked-in'&&n>=2)action=make('publish','Your group draft is ready.','Review the checked-in group plan before publishing round one.','live','Review draft','tool-groups');
- else if(can('host')&&!s.round&&total&&(seatPending||sv?.dirty)&&phase==='upcoming')action=make('seating','Prepare assigned seating.','Review the physical seating layout and publish seats before guests arrive.','live','Review seating','tool-seats');
+ else if(can('host')&&sv&&!sv.published&&!sv.dirty&&!seatPending&&!s.round)action=make('seat-publish','Your seating draft is ready.','Review the rows, then publish so each guest can see their own seat.','live','Review and publish','tool-seats');
+ else if(can('host')&&sv?.published&&seatPending)action=make('seat-waiting','Guests need a seat.',seatPending+' valid passes are waiting. Check the available seats and safety restrictions before directing guests.','live','Review waiting guests','tool-seats');
+ else if(can('host')&&!s.round&&total&&(seatPending||sv?.dirty)&&(phase==='upcoming'||sv?.dirty))action=make('seating','Prepare assigned seating.','Review the physical seating layout and publish seats before guests arrive.','live','Review seating','tool-seats');
  else if(can('host')&&n>=2&&!s.round)action=make('plan','Prepare the first groups.',n+' guests have checked in. Generate a checked-in plan and review it before starting.','live','Prepare groups','tool-groups');
  else if(can('issuer')&&!total)action=make('issue','Issue a pass.','Start with a fictional guest and a verified test booking.','issue','Issue a pass');
  else if(can('scanner')&&total>n)action=make('door','Check guests in.',(total-n)+' valid passes are not checked in. Verify the guest before admission.','door','Open check-in');
@@ -115,8 +140,10 @@ async function verifyPassword(db,env,password,a){if(env.PASS_LOCAL==='1')return 
 const safeAccount=a=>({id:a.id,name:a.name,username:a.username,email:a.email,role:a.role,roleName:a.roleName||null,permissions:permissionsFor(a),owner:!!a.owner,disabled:!!a.disabled});
 async function authState(db){const r=await q(db,'SELECT version,state FROM pass_staff_config WHERE id=?','team').first();return r?{version:Number(r.version),state:JSON.parse(r.state)}:{version:null,state:{accounts:[],invites:[]}}}
 async function authSave(db,row){const s=JSON.stringify(row.state);const r=row.version===null?await q(db,'INSERT INTO pass_staff_config(id,version,state) VALUES(?,0,?) ON CONFLICT(id) DO NOTHING','team',s).run():await q(db,'UPDATE pass_staff_config SET state=?,version=version+1 WHERE id=? AND version=?',s,'team',row.version).run();need(r.meta.changes===1,409,'Another team change was saved. Please retry.')}
-async function staffAccount(db,request){const token=authToken(request);if(!token||!/^[a-f0-9]{48}$/.test(token))return null;const r=await q(db,'SELECT account_id FROM pass_staff_sessions WHERE id=? AND expires_at>?',await hash(token),now()).first();if(!r)return null;const {state}=await authState(db);return state.accounts.find(a=>a.id===r.account_id&&!a.disabled)||null}
-async function staffSession(db,request,env,a){const old=authToken(request);if(old&&/^[a-f0-9]{48}$/.test(old))await q(db,'DELETE FROM pass_staff_sessions WHERE id=?',await hash(old)).run();const token=random(24);await q(db,'INSERT INTO pass_staff_sessions(id,account_id,expires_at) VALUES(?,?,?)',await hash(token),a.id,now()+14*86400000).run();return json({account:safeAccount(a)},200,{'Set-Cookie':authCookie(token,env.PASS_LOCAL==='1')})}
+// Existing sessions use a bare account id until the first credential or role change.
+const sessionPrincipal=a=>a.sessionGeneration?a.id+'.'+a.sessionGeneration:a.id;
+async function staffAccount(db,request){const token=authToken(request);if(!token||!/^[a-f0-9]{48}$/.test(token))return null;const r=await q(db,'SELECT account_id FROM pass_staff_sessions WHERE id=? AND expires_at>?',await hash(token),now()).first();if(!r)return null;const {state}=await authState(db);return state.accounts.find(a=>sessionPrincipal(a)===r.account_id&&!a.disabled)||null}
+async function staffSession(db,request,env,a){const old=authToken(request);if(old&&/^[a-f0-9]{48}$/.test(old))await q(db,'DELETE FROM pass_staff_sessions WHERE id=?',await hash(old)).run();const token=random(24);await q(db,'INSERT INTO pass_staff_sessions(id,account_id,expires_at) VALUES(?,?,?)',await hash(token),sessionPrincipal(a),now()+14*86400000).run();return json({account:safeAccount(a)},200,{'Set-Cookie':authCookie(token,env.PASS_LOCAL==='1')})}
 async function authLimit(db,env,request,label){const ip=request.headers.get('CF-Connecting-IP')||'local',bucket=await sign(env.PASS_SECRET,'staff|'+label+'|'+ip+'|'+Math.floor(now()/60000));await q(db,'INSERT INTO pass_claim_limits(bucket,attempts,expires_at) VALUES(?,?,?) ON CONFLICT(bucket) DO UPDATE SET attempts=pass_claim_limits.attempts+1',bucket,1,now()+120000).run();const row=await q(db,'SELECT attempts FROM pass_claim_limits WHERE bucket=?',bucket).first();need(Number(row.attempts)<=8,429,'Too many attempts. Try again in a minute.')}
 async function accountFields(b,db,env){const user=username(b.username),name=clean(b.name,100),email=emailValue(b.email);need(/^[a-z0-9][a-z0-9_.-]{2,31}$/.test(user)&&name&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),400,'Enter a name, email and username (3–32 letters, numbers or . _ -).');need(typeof b.password==='string'&&b.password.length>=12&&b.password.length<=128,400,'Use a password of 12–128 characters.');const salt=random(16);return {id:random(12),name,username:user,email,salt,passwordHash:await storedPassword(db,env,b.password,salt),disabled:false}}
 async function authHandle(db,request,env,action,b){
@@ -127,30 +154,51 @@ async function authHandle(db,request,env,action,b){
  if(action==='logout'){const token=authToken(request);if(token&&/^[a-f0-9]{48}$/.test(token))await q(db,'DELETE FROM pass_staff_sessions WHERE id=?',await hash(token)).run();return json({signedOut:true},200,{'Set-Cookie':authCookie('',env.PASS_LOCAL==='1',0)})}
  if(action==='login'){await authLimit(db,env,request,'login');const {state}=await authState(db),a=state.accounts.find(x=>x.username===username(b.username)&&!x.disabled);need(typeof b.password==='string'&&b.password.length<=128,401,'Incorrect username or password');const valid=await verifyPassword(db,env,b.password,a);need(a&&valid,401,'Incorrect username or password');return staffSession(db,request,env,a)}
  if(action==='bootstrap'){await authLimit(db,env,request,'setup');const row=await authState(db);need(!row.state.accounts.length,409,'Owner account already exists');need(env.PASS_ADMIN_KEY&&same(b.key,env.PASS_ADMIN_KEY),403,'Owner setup key is incorrect');const a={...await accountFields(b,db,env),owner:true,role:'admin'};row.state.accounts.push(a);await authSave(db,row);return staffSession(db,request,env,a)}
- if(action==='recover-owner'){await authLimit(db,env,request,'recover-owner');const row=await authState(db);const a=row.state.accounts.find(x=>x.owner&&x.username===username(b.username));need(a&&env.PASS_ADMIN_KEY&&same(b.key,env.PASS_ADMIN_KEY),403,'Owner recovery details are incorrect');need(typeof b.password==='string'&&b.password.length>=12&&b.password.length<=128,400,'Use a password of 12–128 characters.');a.salt=random(16);a.passwordHash=await storedPassword(db,env,b.password,a.salt);await authSave(db,row);await q(db,'DELETE FROM pass_staff_sessions WHERE account_id=?',a.id).run();return staffSession(db,request,env,a)}
+ if(action==='recover-owner'){await authLimit(db,env,request,'recover-owner');const row=await authState(db);const a=row.state.accounts.find(x=>x.owner&&x.username===username(b.username));need(a&&env.PASS_ADMIN_KEY&&same(b.key,env.PASS_ADMIN_KEY),403,'Owner recovery details are incorrect');need(typeof b.password==='string'&&b.password.length>=12&&b.password.length<=128,400,'Use a password of 12–128 characters.');const oldPrincipal=sessionPrincipal(a);a.sessionGeneration=random(12);a.salt=random(16);a.passwordHash=await storedPassword(db,env,b.password,a.salt);await authSave(db,row);await q(db,'DELETE FROM pass_staff_sessions WHERE account_id=?',oldPrincipal).run();return staffSession(db,request,env,a)}
  if(action==='accept'){await authLimit(db,env,request,'accept');const row=await authState(db);need(typeof b.token==='string'&&/^[a-f0-9]{64}$/.test(b.token),400,'Invalid invitation');const h=await hash(b.token),i=row.state.invites.find(i=>!i.used&&i.expires>now()&&same(i.hash,h));need(i,403,'Invitation expired or already used');const a={...await accountFields({...b,email:i.email},db,env),owner:false,role:i.role,roleName:i.roleName,permissions:i.permissions};need(!row.state.accounts.some(x=>x.username===a.username||x.email===a.email),409,'Username or email already registered');i.used=true;row.state.accounts.push(a);await authSave(db,row);return staffSession(db,request,env,a)}
  const a=await staffAccount(db,request);need(a?.owner,403,'Owner access required');const row=await authState(db);
  if(action==='invite'){const email=emailValue(b.email),spec=roleSpec(b);need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),400,'Enter a valid email');need(row.state.accounts.length<100&&!row.state.accounts.some(x=>x.email===email),409,'Account already exists or team is full');row.state.invites=row.state.invites.filter(i=>!i.used&&i.expires>now()&&i.email!==email);need(row.state.invites.length<100,409,'Too many pending invitations');const token=random(32),id=random(12);row.state.invites.push({id,email,...spec,hash:await hash(token),expires:now()+48*3600000,used:false});await authSave(db,row);return json({token,email,...spec,expires:now()+48*3600000},201)}
  if(action==='cancel-invite'){row.state.invites=row.state.invites.filter(i=>i.id!==b.id);await authSave(db,row);return json({cancelled:true})}
- if(action==='update-role'){const target=row.state.accounts.find(x=>x.id===b.id&&!x.owner);need(target,404,'Staff account not found');const spec=roleSpec(b);target.role=spec.role;target.roleName=spec.roleName||null;target.permissions=spec.permissions||null;await authSave(db,row);await q(db,'DELETE FROM pass_staff_sessions WHERE account_id=?',target.id).run();return json({account:safeAccount(target)})}
- if(action==='disable'){const target=row.state.accounts.find(x=>x.id===b.id&&!x.owner);need(target,404,'Staff account not found');target.disabled=true;await authSave(db,row);await q(db,'DELETE FROM pass_staff_sessions WHERE account_id=?',target.id).run();return json({disabled:true})}
+ if(action==='update-role'){const target=row.state.accounts.find(x=>x.id===b.id&&!x.owner);need(target,404,'Staff account not found');const oldPrincipal=sessionPrincipal(target);target.sessionGeneration=random(12);const spec=roleSpec(b);target.role=spec.role;target.roleName=spec.roleName||null;target.permissions=spec.permissions||null;await authSave(db,row);await q(db,'DELETE FROM pass_staff_sessions WHERE account_id=?',oldPrincipal).run();return json({account:safeAccount(target)})}
+ if(action==='disable'){const target=row.state.accounts.find(x=>x.id===b.id&&!x.owner);need(target,404,'Staff account not found');const oldPrincipal=sessionPrincipal(target);target.sessionGeneration=random(12);target.disabled=true;await authSave(db,row);await q(db,'DELETE FROM pass_staff_sessions WHERE account_id=?',oldPrincipal).run();return json({disabled:true})}
  if(action==='enable'){const target=row.state.accounts.find(x=>x.id===b.id&&!x.owner);need(target,404,'Staff account not found');target.disabled=false;await authSave(db,row);return json({enabled:true})}
  throw new Fault(404,'Not found')
 }
 
+async function requestBody(request){
+ const limit=24000;
+ need(Number(request.headers.get('Content-Length')||0)<=limit,413,'Request too large');
+ const reader=request.body?.getReader();
+ need(reader,400,'Invalid request');
+ const decoder=new TextDecoder();
+ let length=0,raw='';
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   length+=value.byteLength;
+   if(length>limit){await reader.cancel();throw new Fault(413,'Request too large')}
+   raw+=decoder.decode(value,{stream:true});
+  }
+ }finally{reader.releaseLock()}
+ let body;
+ try{body=JSON.parse(raw+decoder.decode())}catch{throw new Fault(400,'Invalid request')}
+ need(body&&typeof body==='object'&&!Array.isArray(body),400,'Invalid request');
+ return body;
+}
 export function createPassWorker(assets={}){
  return {async fetch(request,env){
  try{const u=new URL(request.url),path=u.pathname;if(path==='/pass'||path==='/pass/team')return Response.redirect(u.origin+path+'/'+u.search,308);
  if(!path.startsWith('/api/pass/')){const asset=assets[path];if(!asset)return new Response('Not found',{status:404});return new Response(request.method==='HEAD'?null:asset[0],{headers:{'Content-Type':asset[1],'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}})}
  const parts=path.match(/^\/api\/pass\/([a-z0-9][a-z0-9-]{0,39})\/([a-z-]+)$/);need(parts,404,'Not found');const [,slug,action]=parts;
  need(env.PASS_SECRET&&env.PASS_SECRET.length>=32&&(env.PASS_DB||env.DATABASE_URL),503,'Pass is not configured');const db=env.PASS_DB||neonRoomDb(env.DATABASE_URL),legacyRole=roleFor(request,env);let role=null,staffId=null,staffRole=null;
- need(['GET','POST'].includes(request.method),405,'Method not allowed');let b={};if(request.method==='POST'){need(request.headers.get('Origin')===u.origin,403,'Request origin rejected');need(request.headers.get('Content-Type')?.startsWith('application/json'),415,'Use JSON');const raw=await request.text();need(raw.length<=24000,413,'Request too large');try{b=JSON.parse(raw)}catch{throw new Fault(400,'Invalid request')};need(b&&typeof b==='object'&&!Array.isArray(b),400,'Invalid request')}
+ need(['GET','POST'].includes(request.method),405,'Method not allowed');let b={};if(request.method==='POST'){need(request.headers.get('Origin')===u.origin,403,'Request origin rejected');need(request.headers.get('Content-Type')?.startsWith('application/json'),415,'Use JSON');b=await requestBody(request)}
  if(slug==='staff-auth')return await authHandle(db,request,env,action,b);
  if(request.headers.get('X-OffScript-Staff')==='1'){const account=await staffAccount(db,request);staffRole=account;role=account?permissionsFor(account):null;staffId=account?.id||null;}else if(env.PASS_LOCAL==='1')role=legacyRole;
  if(action==='create'){need(request.method==='POST',405,'Method not allowed');authorize(role,'admin');const title=clean(b.title,100),edition=clean(b.edition,30);need(title&&edition,400,'Event title and edition required');const s={title,edition,venue:clean(b.venue,200),programme:clean(b.programme,1000),...eventSchedule(b),tickets:[],payments:[],blocks:[],signals:[],plan:null,round:0,poll:null,audit:[]};audit(s,staffId?role+'#'+staffId:role,'create',slug);const r=await q(db,'INSERT INTO pass_events(slug,version,state) VALUES(?,0,?) ON CONFLICT(slug) DO NOTHING',slug,JSON.stringify(s)).run();need(r.meta.changes===1,409,'Event already exists');return json({event:publicEvent(s)},201)}
  if(action==='claim'){need(request.method==='POST',405,'Method not allowed');await throttle(db,env,request,slug)}
  for(let tries=0;tries<12;tries++){
-  const row=await q(db,'SELECT version,state FROM pass_events WHERE slug=?',slug).first();need(row,role?404:401,role?'Event not found':'Open your private pass link or ask the team for help');const s=JSON.parse(row.state);applyEnd(s);let out={},status=200,headers={};let changed=true;
+  const row=await q(db,'SELECT version,state FROM pass_events WHERE slug=?',slug).first();need(row,role?404:401,role?'Event not found':'Open your private pass link or ask the team for help');const s=JSON.parse(row.state);applyEnd(s);const seatRevision=s.seating?.revision??0;let out={},status=200,headers={};let changed=true;
   if(request.method==='GET'){
    if(action==='workspace'){authorize(role,'issuer','scanner','host');const list=active(s);return json({event:publicEvent(s),role:staffRole?.role||role,roleName:staffRole?.roleName||null,permissions:staffRole?permissionsFor(staffRole):[role],booked:list.length,checkedIn:list.filter(t=>t.checkedIn).length,profiled:list.filter(t=>t.consent).length,round:s.round,director:direct(s,role)})}
    if(action==='dashboard'){const t=await sessionGuest(s,request,slug);return json(await guestView(s,t,env,slug))}
@@ -166,7 +214,15 @@ export function createPassWorker(assets={}){
   if(action==='passport-stamp'||action==='passport-delete'){const t=await sessionGuest(s,request,slug);return await passportChange(db,request,env,slug,s,t,action,b)}
   if(action==='seat-refresh'){authorize(role,'host');need(!eventEnded(s)&&!s.rehearsalEnd&&s.seating,409,'Prepare a seating layout first');s.seating=seatingPlan(s,{rows:s.seating.rows,perRow:s.seating.perRow,seed:s.seating.seed??42});audit(s,staffId?role+'#'+staffId:role,'seat-refresh',String(s.seating.slots.filter(Boolean).length));out={seating:seatView(s)}
   }else if(action==='seat-plan'){authorize(role,'host');need(!eventEnded(s)&&!s.rehearsalEnd,409,'Event closed');s.seating=seatingPlan(s,b);audit(s,staffId?role+'#'+staffId:role,'seat-plan',String(s.seating.slots.filter(Boolean).length));out={seating:seatView(s)}
-  }else if(action==='seat-publish'){authorize(role,'host');need(!eventEnded(s)&&!s.rehearsalEnd&&s.seating,409,'Generate seating for an open event');const x=seatView(s);need(x.assigned>0&&x.waiting===0&&!x.dirty,409,'Refresh the draft before publishing all seats');s.seating.published=true;s.seating.updated=now();audit(s,staffId?role+'#'+staffId:role,'seat-publish',String(x.assigned));out={seating:seatView(s)}
+  }else if(action==='seat-publish'){authorize(role,'host');need(!eventEnded(s)&&!s.rehearsalEnd&&s.seating,409,'Generate seating for an open event');const previous=s.seating;
+    if(b.expectedRevision!==undefined)need(Number.isSafeInteger(b.expectedRevision)&&b.expectedRevision===(previous.revision??0),409,'Seating has changed. Review the latest draft before publishing.');
+    if(previous.published)return json({seating:seatView(s)});
+    if(previous.dirty&&b.refresh===true){
+     need(b.expectedRevision!==undefined,409,'Review the latest seating draft first.');
+     s.seating=seatingPlan(s,previous);
+    }
+    const x=seatView(s);need(x.assigned>0&&x.waiting===0&&!x.dirty,409,'Refresh the draft before publishing all seats');
+    s.seating.published=true;s.seating.updated=now();audit(s,staffId?role+'#'+staffId:role,'seat-publish',String(x.assigned));out={seating:seatView(s)}
   }else if(action==='seat-move'){authorize(role,'host');need(!eventEnded(s)&&!s.rehearsalEnd,409,'Event closed');out={seating:moveSeat(s,b)};audit(s,staffId?role+'#'+staffId:role,'seat-move',clean(b.code,12))
   }else if(action==='finance-entry'){authorize(role,'admin');out={finance:recordFinance(s,b,staffId||'local-admin')};audit(s,staffId?role+'#'+staffId:role,'finance-entry',out.finance.entries.at(-1).reference);status=201
   }else if(action==='rehearse-end'){authorize(role,'admin');need(!eventEnded(s),409,'Actual completed events cannot be reopened');need(typeof b.on==='boolean',400,'Choose a rehearsal state');s.rehearsalEnd=b.on;audit(s,staffId?role+'#'+staffId:role,'rehearse-end',String(b.on));out={event:publicEvent(s)}
@@ -175,7 +231,7 @@ export function createPassWorker(assets={}){
   }else if(action==='edit-event'){authorize(role,'admin');const title=clean(b.title,100),edition=clean(b.edition,30);need(title&&edition,400,'Event title and edition required');s.title=title;s.edition=edition;s.venue=clean(b.venue,200);s.programme=clean(b.programme,1000);if('eventDate' in b||'endsAt' in b){const next=eventSchedule(b);need(!s.completedAt||next.eventDate===s.eventDate&&next.endsAt===s.endsAt,409,'Completed event dates are locked');Object.assign(s,next)}audit(s,staffId?role+'#'+staffId:role,'edit-event',slug);out={event:publicEvent(s)}
   }else if(action==='guest-detail'){authorize(role,'admin');const t=ticketByCode(s,b.code);need(t,404,'Guest not found');return json({ticket:{...viewTicket(t),phone:t.phone,email:t.email,reference:t.reference,claimed:!!t.claimedAt||!!t.sessionHash,checkedInAt:t.checkedIn||null},profile:t.consent?profile(t):{consent:false,saved:!!t.profileSavedAt},payment:s.payments.find(p=>p.reference===t.reference)||null})
   }else if(action==='issue'){authorize(role,'issuer');const ref=clean(b.reference,100).toUpperCase();need(ref&&b.verified===true&&Array.isArray(b.guests)&&b.guests.length>=1&&b.guests.length<=12&&Number.isSafeInteger(b.amount)&&b.amount>=0&&b.amount<=100000000,400,'Verified reference, amount and 1–12 guests required');need(!s.payments.some(p=>p.reference===ref)&&!(s.financeEntries||[]).some(e=>e.reference===ref),409,'Reference already recorded');need(s.tickets.length+b.guests.length<=200,409,'Pilot capacity is 200 tickets');
-    const passes=[];for(const g of b.guests){const name=clean(g.name,120),phone=normalizePhone(g.phone),email=clean(g.email,160);need(name&&phone&&(!email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),400,'Valid name and phone required for each guest');let c;do{c=code()}while(ticketByCode(s,c));const claim=random(24),id=random(8);const t={id,code:c,name,phone,email,reference:ref,type:b.amount===0?'complimentary':'paid',claimHash:await hash(claim),claimExpires:now()+30*86400000,sessionHash:null,sessionExpires:0,generation:1,revoked:false,checkedIn:null,consent:false,nickname:'',interests:[],goal:'',participation:''};s.tickets.push(t);passes.push({id,code:c,name,phone,email,claim})}
+    const passes=[];for(const g of b.guests){need(g&&typeof g==='object'&&!Array.isArray(g),400,'Enter guest details for each pass');const name=clean(g.name,120),phone=normalizePhone(g.phone),email=clean(g.email,160);need(name&&phone&&(!email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),400,'Valid name and phone required for each guest');let c;do{c=code()}while(ticketByCode(s,c));const claim=random(24),id=random(8);const t={id,code:c,name,phone,email,reference:ref,type:b.amount===0?'complimentary':'paid',claimHash:await hash(claim),claimExpires:now()+30*86400000,sessionHash:null,sessionExpires:0,generation:1,revoked:false,checkedIn:null,consent:false,nickname:'',interests:[],goal:'',participation:''};s.tickets.push(t);passes.push({id,code:c,name,phone,email,claim})}
     s.payments.push({reference:ref,amount:b.amount,quantity:passes.length,verifiedAt:now()});if(s.seating&&!s.seating.published)s.seating.dirty=true;else if(s.seating?.published){try{s.seating=seatingPlan(s,{rows:s.seating.rows,perRow:s.seating.perRow,seed:s.seating.seed??42})}catch(e){if(!(e instanceof Fault)||e.status!==409)throw e}}if(!s.round)invalidate(s);audit(s,staffId?role+'#'+staffId:role,'issue',ref);out={passes};status=201
   }else if(action==='claim'){const t=ticketByCode(s,b.code);if(t&&!t.revoked&&cookieValue(request,slug)){try{const current=await sessionGuest(s,request,slug);if(current.id===t.id)return json({claimed:true,reopened:true})}catch{}}need(t&&!t.revoked&&t.claimHash&&t.claimExpires>now()&&typeof b.token==='string'&&/^[a-f0-9]{48}$/.test(b.token)&&same(t.claimHash,await hash(b.token)),401,'Invalid or expired private link; ask the team for help');const session=random(24);t.sessionHash=await hash(session);t.sessionExpires=now()+30*86400000;t.claimedAt=now();t.claimHash=null;t.claimExpires=0;headers['Set-Cookie']=sessionCookie(slug,session,env.PASS_LOCAL==='1');out={claimed:true};audit(s,'guest','claim',t.id)
   }else if(action==='recover'||action==='revoke'){authorize(role,action==='recover'?'issuer':'admin');const t=ticketByCode(s,b.code);need(t&&!t.revoked,404,'Active pass not found');t.generation++;t.sessionHash=null;t.sessionExpires=0;t.claimHash=null;t.claimExpires=0;removeSignals(s,t.id);
@@ -195,6 +251,10 @@ export function createPassWorker(assets={}){
     }else if(action==='vote'){const p=allPolls(s).find(p=>p.id===b.pollId);need(t.checkedIn&&p&&!pollClosed(p)&&Number.isInteger(b.option)&&b.option>=0&&b.option<p.options.length,409,'Voting is closed or unavailable');p.votes[t.id]=b.option;s.polls=allPolls(s);if(s.poll?.id===p.id)s.poll=p;out={poll:questionView(p,t)}
     }else if(action==='logout'){t.sessionHash=null;t.sessionExpires=0;headers['Set-Cookie']=sessionCookie(slug,'',env.PASS_LOCAL==='1',0);out={signedOut:true}}
     else throw new Fault(404,'Not found')
+  }
+  if(s.seating&&['issue','profile','revoke','block','seat-plan','seat-refresh','seat-publish','seat-move'].includes(action)){
+   s.seating.revision=seatRevision+1;
+   if(out.seating)out.seating.revision=s.seating.revision;
   }
   if(changed){const result=await q(db,'UPDATE pass_events SET state=?,version=version+1 WHERE slug=? AND version=?',JSON.stringify(s),slug,Number(row.version)).run();if(result.meta.changes!==1)continue}return json(out,status,headers)
  }throw new Fault(409,'Another change was saved; please retry');

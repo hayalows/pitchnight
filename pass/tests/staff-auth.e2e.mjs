@@ -19,4 +19,11 @@ const oldLocal=env.PASS_LOCAL;env.PASS_LOCAL='0';ok(await req(event+'workspace',
 const guest=await req(event+'claim',{code:t.code,token:t.claim});ok(guest);ok(await req(event+'passport-stamp',{consent:true},guest.cookie),403);ok(await e('complete-event',{},ownerCookie),409);
 const realNow=Date.now;Date.now=()=>Date.parse(today+'T00:00:00Z')+86400001;try{ok(await e('complete-event',{},ownerCookie));const stamp=await req(event+'passport-stamp',{consent:true},guest.cookie);ok(stamp);const both=guest.cookie+'; '+stamp.cookie;const hist=ok(await req(event+'passport',undefined,both));assert.equal(hist.stamps[0].at,Date.parse(today+'T00:00:00Z'));assert.equal(hist.stamps[0].verifiedDate,true);ok(await req(event+'passport-delete',{confirmed:true},both));}finally{Date.now=realNow}console.log('PASS Passport rejects premature stamps, records event date, supports deletion');
 ok(await a('invite',{email:'cancel@example.invalid',role:'host'},ownerCookie),201);const pending=ok(await a('team',undefined,ownerCookie)).invites.find(i=>i.email==='cancel@example.invalid');ok(await a('cancel-invite',{id:pending.id},ownerCookie));assert.ok(!ok(await a('team',undefined,ownerCookie)).invites.some(i=>i.id===pending.id));console.log('PASS invitation cancellation');
+const beforeRecovery=await a('login',{username:owner.username,password:owner.password});
+ok(beforeRecovery);
+const recovered=await a('recover-owner',{username:owner.username,key:env.PASS_ADMIN_KEY,password:'Another fictional owner password'});
+ok(recovered);
+assert.equal(ok(await a('status',undefined,beforeRecovery.cookie)).account,null);
+assert.equal(ok(await a('status',undefined,recovered.cookie)).account.owner,true);
+console.log('PASS owner recovery retires earlier sessions');
 db.close();
