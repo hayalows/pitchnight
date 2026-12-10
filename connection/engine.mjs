@@ -20,11 +20,11 @@ function better(a,b){return !b||a.violations<b.violations||a.violations===b.viol
 function randomPlan(ids,ss,rounds,r){return Array.from({length:rounds},()=>{const a=shuffle(ids,r);let i=0;return ss.map(s=>a.slice(i,i+=s))})}
 function isPrime(q){if(q<2)return false;for(let i=2;i*i<=q;i++)if(q%i===0)return false;return true}
 function affine(ids,q,rounds){return Array.from({length:rounds},(_,t)=>{const groups=Array.from({length:q},()=>[]);for(let x=0;x<q;x++)for(let y=0;y<q;y++){const b=t===q?x:(y+t*x)%q;groups[b].push(ids[x*q+y])}return groups})}
-function greedy(ids,ss,rounds,avoid,r){
+function greedy(ids,ss,rounds,avoid,r,maxTrials=18){
   const history=new Map(), schedule=[];
   for(let t=0;t<rounds;t++){
     let best=null, bestCost=Infinity;
-    for(let trial=0;trial<18;trial++){
+    for(let trial=0;trial<maxTrials;trial++){
       const groups=ss.map(()=>[]), order=shuffle(ids,r);let cost=0,failed=false;
       for(const a of order){
         let pick=-1,score=Infinity,raw=0;
@@ -44,10 +44,10 @@ function greedy(ids,ss,rounds,avoid,r){
   }
   return schedule;
 }
-function improve(schedule,ids,avoid,r){
+function improve(schedule,ids,avoid,r,maxSteps=14000){
   const counts=new Map();for(const round of schedule)for(const group of round)pairs(group,(a,b)=>{const k=key(a,b);counts.set(k,(counts.get(k)||0)+1)});
   let repeat=Array.from(counts.values()).reduce((s,c)=>s+Math.max(0,c-1),0);
-  for(let step=0;step<Math.min(14000,ids.length*120)&&repeat>0;step++){
+  for(let step=0;step<Math.min(maxSteps,ids.length*120)&&repeat>0;step++){
     const round=schedule[Math.floor(r()*schedule.length)];if(round.length<2)break;
     const i=Math.floor(r()*round.length),j=Math.floor(r()*round.length);if(i===j)continue;
     const A=round[i],B=round[j],ai=Math.floor(r()*A.length),bi=Math.floor(r()*B.length),a=A[ai],b=B[bi];
@@ -68,7 +68,7 @@ export function plan(input){
   if(!avoid.size&&ids.length===size*size&&isPrime(size)&&rounds<=size+1){best=affine(shuffle(ids,r),size,rounds);bm=metrics(best,ids,avoid);algorithm='exact prime-field construction'}
   else{
     if(!baseline.violations){best=baselineSchedule;bm=baseline;algorithm='random baseline'}
-    for(let k=0;k<8;k++){let s=greedy(ids,ss,rounds,avoid,r);if(!s)continue;s=improve(s,ids,avoid,r);const m=metrics(s,ids,avoid);if(m.violations===0&&better(m,bm)){best=s;bm=m;algorithm='greedy + swap search'}if(bm&&bm.repeatPairs===0)break}
+    const constrained=input.bounded===true&&ids.length*size*rounds>5000;for(let k=0;k<(constrained?2:8);k++){let s=greedy(ids,ss,rounds,avoid,r,constrained?4:18);if(!s)continue;s=improve(s,ids,avoid,r,constrained?500:14000);const m=metrics(s,ids,avoid);if(m.violations===0&&better(m,bm)){best=s;bm=m;algorithm='greedy + swap search'}if(bm&&bm.repeatPairs===0)break}
   }
   if(!best)return {ok:false,error:'No safe schedule found within search budget. Reduce constraints or change group size; infeasibility is not proven.'};
   return {ok:true,algorithm,schedule:best,metrics:bm,baseline,groupSizes:ss,seed,optimalUniquePairs:bm.uniquePairs===bm.upperBound}

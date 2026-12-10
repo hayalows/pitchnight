@@ -4,3 +4,10 @@ node_modules/
 pass/edge.generated.mjs
 
 pass/webauthn.generated.mjs
+
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/

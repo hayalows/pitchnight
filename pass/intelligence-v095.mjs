@@ -2,8 +2,8 @@ import {interestPlan as legacyPlan} from './intelligence-fast.mjs';
 import {compatibilityGraph as graph} from './compatibility.mjs';
 const key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const pairs=(g,fn)=>{for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++)fn(g[i],g[j])};
-export function interestPlan(guests,avoid,size,rounds,seed=42,history=[],draft=[],seatPairs=[]){
- const base=legacyPlan(guests,avoid,size,rounds,seed,history);if(!base.ok)return base;
+export function interestPlan(guests,avoid,size,rounds,seed=42,history=[],draft=[],seatPairs=[],bounded=false){
+ const base=legacyPlan(guests,avoid,size,rounds,seed,history,bounded);if(!base.ok)return base;
  const n=guests.length,ids=guests.map(g=>g.id),idx=new Map(ids.map((id,i)=>[id,i])),blocked=new Set(avoid.map(p=>key(...p))),{lists,score:semanticScore}=graph(guests,p=>p.optIn===true),raw=guests.map(p=>new Set(p.optIn?p.interests:[]));
  const freq=new Map();for(const l of raw)for(const t of l)freq.set(t,(freq.get(t)||0)+1);const w=t=>1+Math.log((n+1)/((freq.get(t)||0)+1));const semantic=new Float64Array(n*n),exact=new Float64Array(n*n),anchor=new Uint8Array(n*n),forbid=new Uint8Array(n*n);const compatible=new Uint8Array(n);
  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const k=i*n+j,l=j*n+i,A=guests[i],B=guests[j],a=raw[i],b=raw[j];forbid[k]=forbid[l]=Number(blocked.has(key(A.id,B.id)));const shared=[...a].filter(t=>b.has(t));anchor[k]=anchor[l]=Number(shared.length>0);let total=0,common=0;for(const t of new Set([...a,...b])){total+=w(t);if(a.has(t)&&b.has(t))common+=w(t)}const goals=A.optIn&&B.optIn?(.15*Number(!!A.goal&&A.goal===B.goal)+.1*Number(!!A.participation&&A.participation===B.participation)):0;exact[k]=exact[l]=(total?common/total:0)+goals;const c=semanticScore(i,j);semantic[k]=semantic[l]=c;if(c>0&&!forbid[k])compatible[i]=compatible[j]=1;}
@@ -38,11 +38,11 @@ export function interestPlan(guests,avoid,size,rounds,seed=42,history=[],draft=[
   for(let i=0;i<B.length;i++)if(i!==b)update(y,x,B[i]);
   return delta
  }
- const limit=Math.min(1800,Math.max(260,Math.floor(110000/(n*rounds))));
+ const constrained=bounded&&n*size*rounds>5000;const limit=Math.min(constrained?80:1800,Math.max(260,Math.floor(110000/(n*rounds))));
  for(let t=0;t<limit;t++){const ri=rand(rounds),r=schedule[ri];if(r.length<2)break;const gi=rand(r.length),gj=rand(r.length);if(gi===gj)continue;const A=r[gi],B=r[gj],a=rand(A.length),b=rand(B.length),x=A[a],y=B[b];if(A.some((v,i)=>i!==a&&forbid[y*n+v])||B.some((v,i)=>i!==b&&forbid[x*n+v]))continue;if(uniqueDelta(A,B,a,b,x,y)<0)continue;A[a]=y;B[b]=x;const m=evaluate(schedule);if(safe(m)&&better(m,best)){uniqueDelta(A,B,a,b,x,y,true);best=m;accepted++}else{A[a]=x;B[b]=y}}
  // Only a secondary diversity signal. Never trade away v0.8 fairness/compatibility for it.
  const seatingBaseline=best.seatedNeighborRepeats;let seatingAccepted=0;
- if(seatingBaseline>0){const quality={...best};for(let step=0;step<Math.min(1000,Math.max(200,Math.floor(30000/n)))&&best.seatedNeighborRepeats>0;step++){
+ if(seatingBaseline>0){const quality={...best};for(let step=0;step<Math.min(constrained?60:1000,Math.max(200,Math.floor(30000/n)))&&best.seatedNeighborRepeats>0;step++){
  const ri=rand(rounds),r=schedule[ri];if(r.length<2)break;const gi=rand(r.length),gj=rand(r.length);if(gi===gj)continue;const A=r[gi],B=r[gj],a=rand(A.length),b=rand(B.length),x=A[a],y=B[b];if(A.some((v,i)=>i!==a&&forbid[y*n+v])||B.some((v,i)=>i!==b&&forbid[x*n+v]))continue;
  // Only edges touching the swapped guests can change the seated-neighbor count.
  let seatDelta=0;for(let i=0;i<A.length;i++)if(i!==a)seatDelta+=seatMatrix[y*n+A[i]]-seatMatrix[x*n+A[i]];
@@ -55,7 +55,7 @@ export function interestPlan(guests,avoid,size,rounds,seed=42,history=[],draft=[
  const fairnessFloor={...best};let fairnessAccepted=0;
  if(seatPairs.length&&best.semanticAnchors<compatible.reduce((a,b)=>a+b,0)*rounds){
   const preserve=m=>m.uniquePairs>=fairnessFloor.uniquePairs&&m.minContacts>=fairnessFloor.minContacts&&spread(m)<=spread(fairnessFloor)&&m.interestAnchors>=fairnessFloor.interestAnchors&&m.guestsWithAnchor>=fairnessFloor.guestsWithAnchor&&m.affinity>=fairnessFloor.affinity&&m.semanticCoveredGuests>=fairnessFloor.semanticCoveredGuests&&m.semanticMinRounds>=fairnessFloor.semanticMinRounds&&m.semanticAnchors>=fairnessFloor.semanticAnchors&&m.semanticAffinity>=fairnessFloor.semanticAffinity&&m.retainedDraftPairs>=fairnessFloor.retainedDraftPairs&&m.seatedNeighborRepeats<=fairnessFloor.seatedNeighborRepeats;
-  for(let t=0;t<Math.min(700,Math.max(140,Math.floor(18000/n)));t++){
+  for(let t=0;t<Math.min(constrained?40:700,Math.max(140,Math.floor(18000/n)));t++){
    const r=schedule[rand(rounds)];if(r.length<2)break;
    const gi=rand(r.length),gj=rand(r.length);if(gi===gj)continue;const A=r[gi],B=r[gj];
    const missing=A.map((x,i)=>compatible[x]&&!A.some((v,j)=>i!==j&&semantic[x*n+v]>0)?i:-1).filter(i=>i>=0);if(!missing.length)continue;
