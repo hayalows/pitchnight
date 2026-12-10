@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import {DatabaseSync} from 'node:sqlite';import {createPassWorker} from '../worker.mjs';
 const schema=fs.readFileSync(new URL('../schema.sql',import.meta.url),'utf8'),origin='http://127.0.0.1:8794';
 const db=new DatabaseSync(':memory:');db.exec(schema);const store={prepare(sql){return{bind(...a){return{first:async()=>db.prepare(sql).get(...a)??null,run:async()=>({meta:{changes:Number(db.prepare(sql).run(...a).changes)}})}}}}};
-const worker=process.env.V095_BUNDLE==='1'?(await import('../edge.generated.mjs')).default:createPassWorker({}),env={PASS_DB:store,PASS_SECRET:'fictional-local-secret-for-test-only',PASS_ADMIN_KEY:'fictional-admin',PASS_HOST_KEY:'fictional-host',PASS_LOCAL:'1'};
+const worker=(process.env.V095_BUNDLE==='1'||process.argv.includes('--bundle'))?(await import('../edge.generated.mjs')).default:createPassWorker({}),env={PASS_DB:store,PASS_SECRET:'fictional-local-secret-for-test-only',PASS_ADMIN_KEY:'fictional-admin',PASS_HOST_KEY:'fictional-host',PASS_LOCAL:'1'};
 async function req(slug,action,body,role='host'){const r=await worker.fetch(new Request(origin+'/api/pass/'+slug+'/'+action,{method:body===undefined?'GET':'POST',headers:{Origin:origin,Authorization:'Bearer fictional-'+role,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),env);return {status:r.status,data:await r.json()}}
 const ok=(r,n=200)=>{assert.equal(r.status,n,JSON.stringify(r.data));return r.data};
 const topics=['music','design','sports','technology','finance','business','food','books','travel','movies','fashion','photography'],key=(a,b)=>a<b?a+'|'+b:b+'|'+a;

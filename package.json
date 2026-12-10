@@ -8,7 +8,10 @@
   },
   "scripts": {
     "build": "node site/build.mjs && node connection/build-edge.mjs",
-    "check": "node site/check-design.mjs && node connection/tests/engine.e2e.mjs",
-    "check:design": "node site/check-design.mjs"
+    "check": "npm run check:design && npm run check:connection && npm run check:pass",
+    "check:design": "node site/check-design.mjs",
+    "check:connection": "node connection/tests/engine.e2e.mjs && node connection/tests/room.e2e.mjs",
+    "check:pass": "node pass/tests/api.e2e.mjs && node pass/tests/staff-auth.e2e.mjs && node pass/tests/v09.e2e.mjs && node pass/tests/v095-linked-stress.e2e.mjs",
+    "check:release": "npm run build && node pass/build-edge.mjs && npm run check && node pass/tests/v095-linked-stress.e2e.mjs --bundle"
   }
 }
