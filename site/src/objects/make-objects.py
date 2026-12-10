@@ -212,7 +212,7 @@ add('mini-passport','Got my stamp.','Pass history, About','One book. Every editi
 add('next-stop','Next stop.','Events, countdown','Next stop: the next edition.',
  f'<path d="M60 140 H300 L350 200 L300 260 H60 Z" fill="{Y}" stroke="{K}" stroke-width="4"/><circle cx="310" cy="200" r="12" fill="{C}" stroke="{K}" stroke-width="3"/>'
  +f'<path d="M322 200 C360 160 380 120 372 70" stroke="{K}" stroke-width="3" fill="none"/>'
- +t(80,176,13,'DESTINATION',G,K)+t(80,232,56,'NEXT STOP.',A,K)+t(80,252,13,'EDITION 003 · DATE SOON',G,B),-7)
+ +t(80,176,13,'DESTINATION',G,K)+t(80,232,56,'NEXT STOP.',A,K)+t(80,252,13,'NEXT EDITION · DATE SOON',G,B),-7)
 # 24 Envelope
 add('invite','You are invited.','Join, list sign-up','Open when ready.',
  f'<rect x="50" y="110" width="300" height="190" fill="{C}" stroke="{K}" stroke-width="4"/><path d="M50 110 L200 220 L350 110" fill="none" stroke="{K}" stroke-width="4"/>'
