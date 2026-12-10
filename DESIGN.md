@@ -20,6 +20,7 @@ If something you need is not in this file, add it to the kit first (tokens or `.
 | `site/src/logo-paths.json` | Original OffScript logo vectors | **Never redraw.** The flipped f keeps its exact angle. Always the full stacked logo |
 | `site/src/props/prop-01..10.svg` | The ten Pitch Night 001 props (stickers) | Reuse with `{{PROP_NN}}` |
 | `site/src/stickers/sticker-01..20.svg` | The Pass sticker pack (V2), made by `make-stickers.mjs`; names and moments in `stickers.json` | Reuse with `{{STICKER_NN}}`; `{{STICKER_ALL}}` loads all as symbols. Edit the generator, not the SVGs |
+| `site/src/objects/object-01..24.svg` | Object props (Prop Pack 02, Dec 2026), made by `make-objects.py`; names and suggested pages in `objects.json` | Place with `{{OBJECT_NN}}`. See `docs/NEW-2026-12-passport-and-objects.md` |
 | `site/src/styleguide.html` | Living style guide built from the real CSS | Update when you add a component |
 | `site/src/_new-page.html` | Starter for a new page | Copy it |
 
@@ -81,6 +82,7 @@ Approved one-off tints (no token): `#fff0ee` invalid field, `#ffe27a` yellow hov
 | Playful motion | The footer already carries the brand's signature moves: logo letters lift and colour up near the pointer (yellow, red, mint) and the flipped f flips; the tagline goes "off script" (letters leave the line, the red pen strikes out "usual"), then the pen rings "connection" and ties its two o's. Logo and tagline trigger each other. All in `shared.js` / `shared.css`, off under reduced motion. Reuse the red pen (`pathLength="1"` stroke draw) for new moments; do not add unrelated effects |
 | A sticker for a moment (check-in, phones down, your group) | `{{STICKER_NN}}` from the Pass pack. One sticker per moment, tilted a few degrees, overlapping a card corner. Never over text people must read or over a QR code |
 | App-style private tools (Pass) | `pass/pass.css`: bottom tab bar on phones, rail or inline tabs from 900px, toasts above the bar, `scroll-padding` so focus is never hidden. See `pass/V2-EXPERIENCE.md` |
+| Guest history / attendance | The Passport book in the Pass History tab (`passportBook()` in `pass/experience.mjs`, `.pp-*` in `pass/pass.css`). Each edition's stamp is drawn by `stampSVG()`. See `docs/NEW-2026-12-passport-and-objects.md` |
 | Email sign-up | Any link with `data-os-list` opens the shared list sheet. Never build a second form |
 
 See every one rendered: build, then open `site/styleguide.html`.

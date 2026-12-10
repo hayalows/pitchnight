@@ -384,6 +384,7 @@
       if (e.pointerType !== "mouse") return;
       measure();
       if (!flipped) { flipped = true; logo.classList.remove("is-flip"); void logo.offsetWidth; logo.classList.add("is-flip"); }
+      var foot = logo.closest(".osf"); if (foot) foot.dispatchEvent(new CustomEvent("osf:energy"));
     });
     logo.addEventListener("pointermove", function (e) {
       if (e.pointerType !== "mouse" || !logo.classList.contains("is-settled")) return;
@@ -398,8 +399,138 @@
     }, { passive: true });
     logo.addEventListener("animationend", function (e) {
       if (e.target === glyphs[glyphs.length - 1]) logo.classList.remove("is-wave");
-      if (e.target === glyphs[2]) logo.classList.remove("is-flip");
+      if (e.target === glyphs[2]) logo.classList.remove("is-flip", "is-nod");
     });
+    /* When the tagline ties its knot, the flipped f nods back. */
+    var home = logo.closest(".osf");
+    if (home) home.addEventListener("osf:tied", function () {
+      if (!logo.classList.contains("is-settled")) return;
+      logo.classList.remove("is-nod"); void logo.offsetWidth; logo.classList.add("is-nod");
+    });
+  });
+
+  /* ---------- The footer tagline: "Beyond the usual. Into connection." ----------
+     Act 1: letters near the pointer drift off the baseline and the red pen strikes out "usual".
+     Act 2: the pen rings "connection" and a thread ties its two o's. Touch: a tap plays both acts.
+     Screen readers get the plain sentence; the animated copy is hidden from them. */
+  [].slice.call(document.querySelectorAll(".osf-tag")).forEach(function (tag) {
+    if (reduce.matches || tag.classList.contains("is-live")) return;
+    var foot = tag.closest(".osf");
+    var plain = [].map.call(tag.childNodes, function (x) { return x.nodeType === 3 ? x.textContent : " "; }).join("").replace(/\s+/g, " ").trim();
+    if (!/beyond the usual/i.test(plain) || !/into connection/i.test(plain)) return;
+    var SVG = "http://www.w3.org/2000/svg", n = 0;
+    function el(name, cls) { var x = document.createElement(name); if (cls) x.className = cls; return x; }
+    function pen(cls, viewBox, d) {
+      var svg = document.createElementNS(SVG, "svg"), path = document.createElementNS(SVG, "path");
+      svg.setAttribute("class", "osf-pen " + cls); svg.setAttribute("viewBox", viewBox);
+      svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+      path.setAttribute("pathLength", "1"); path.setAttribute("d", d); svg.appendChild(path); return svg;
+    }
+    function word(text, cls) {
+      var w = el("span", "osf-w" + (cls ? " " + cls : ""));
+      text.split("").forEach(function (ch) { var l = el("span", "osf-l"); l.textContent = ch; l.style.setProperty("--i", n++); w.appendChild(l); });
+      return w;
+    }
+    function line(cls, parts) {
+      var ln = el("span", "osf-tl " + cls);
+      parts.forEach(function (p, i) { if (i) ln.appendChild(document.createTextNode(" ")); ln.appendChild(p); });
+      return ln;
+    }
+    var usual = word("usual.", "osf-w--usual");
+    usual.appendChild(pen("osf-pen--strike", "0 0 200 40", "M4 26C30 14 52 30 78 18s50 12 74 0 38 10 44 4M10 20C48 24 96 12 190 22"));
+    var conn = word("connection.", "osf-w--conn");
+    var os = [].slice.call(conn.querySelectorAll(".osf-l")).filter(function (l) { return l.textContent === "o"; });
+    os.forEach(function (o) { o.classList.add("osf-l--o"); });
+    conn.appendChild(pen("osf-pen--ring", "0 0 300 120", "M24 64C30 30 104 12 168 13s124 20 120 52c-4 32-82 46-150 44C66 107 12 94 16 62 20 36 70 24 112 20"));
+    var thread = pen("osf-pen--thread", "0 0 100 30", "M2 2C22 30 78 30 98 2");
+    var knot = el("span", "osf-knot");
+    conn.appendChild(thread); conn.appendChild(knot);
+    var live = el("span"); live.setAttribute("aria-hidden", "true");
+    live.appendChild(line("osf-tl--1", [word("Beyond"), word("the"), usual]));
+    live.appendChild(line("osf-tl--2", [word("Into"), conn]));
+    var said = el("span", "os-visually-hidden"); said.textContent = plain;
+    tag.textContent = ""; tag.appendChild(said); tag.appendChild(live); tag.classList.add("is-live");
+    var letters = [].slice.call(live.querySelectorAll(".osf-l"));
+    var lastFirst = [].slice.call(live.querySelectorAll(".osf-tl--1 .osf-l")).pop();
+
+    /* Place the thread between the two o's (after fonts load and on resize). */
+    function placeThread() {
+      if (os.length < 2) return;
+      var a = os[0].offsetLeft + os[0].offsetWidth / 2, b = os[os.length - 1].offsetLeft + os[os.length - 1].offsetWidth / 2;
+      thread.style.left = a + "px"; thread.style.width = (b - a) + "px";
+      knot.style.left = ((a + b) / 2) + "px";
+    }
+    placeThread();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeThread);
+    window.addEventListener("resize", placeThread);
+
+    var centres = [], raf = 0, px = 0, py = 0, tied = false, timer = 0;
+    function measure() {
+      centres = letters.map(function (l) { var b = l.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    }
+    function paint() {
+      raf = 0;
+      var size = tag.getBoundingClientRect().height || 1;
+      letters.forEach(function (l, i) {
+        if (l.closest(".osf-w--usual") && tag.classList.contains("is-off")) { ["--lx", "--ly", "--lr"].forEach(function (v) { l.style.removeProperty(v); }); l.classList.remove("is-hot", "is-warm"); return; }
+        var c = centres[i], dx = px - c[0], dy = py - c[1], d = Math.sqrt(dx * dx + dy * dy);
+        var pull = Math.max(0, 1 - d / (size * 0.75));
+        var side = i % 2 ? 1 : -1;
+        /* Off script: each letter leaves the line its own way, away from the pointer. */
+        l.style.setProperty("--ly", (-pull * size * (0.14 + (i % 3) * 0.05)).toFixed(2) + "px");
+        l.style.setProperty("--lx", (pull * (dx > 0 ? -1 : 1) * size * 0.05).toFixed(2) + "px");
+        l.style.setProperty("--lr", (pull * side * 11).toFixed(2) + "deg");
+        l.classList.toggle("is-hot", pull > 0.6);
+        l.classList.toggle("is-warm", pull > 0.25 && pull <= 0.6);
+      });
+    }
+    function calm() {
+      letters.forEach(function (l) { ["--lx", "--ly", "--lr"].forEach(function (v) { l.style.removeProperty(v); }); l.classList.remove("is-hot", "is-warm"); });
+    }
+    function tie() {
+      if (tied) return; tied = true;
+      tag.classList.add("is-tied");
+      setTimeout(function () { if (tied && foot) foot.dispatchEvent(new CustomEvent("osf:tied")); }, 650);
+    }
+    function untie() { tied = false; tag.classList.remove("is-off", "is-tied"); }
+    function play(hold) {
+      clearTimeout(timer); calm();
+      tag.classList.add("is-off");
+      setTimeout(tie, 520);
+      timer = setTimeout(untie, hold);
+    }
+
+    tag.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { clearTimeout(timer); measure(); } });
+    tag.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") return;
+      px = e.clientX; py = e.clientY;
+      if (!centres.length) measure();
+      var r = tag.getBoundingClientRect(), onFirst = py < r.top + r.height / 2;
+      if (onFirst) tag.classList.add("is-off");
+      else { tag.classList.add("is-off"); tie(); }
+      if (!raf) raf = requestAnimationFrame(paint);
+    });
+    tag.addEventListener("pointerleave", function (e) {
+      if (e.pointerType !== "mouse") return;
+      calm(); clearTimeout(timer); timer = setTimeout(untie, 900);
+    });
+    tag.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") play(2600); }, { passive: true });
+    window.addEventListener("scroll", function () { centres = []; }, { passive: true });
+
+    /* The logo hands its energy to the first line. */
+    if (foot) foot.addEventListener("osf:energy", function () {
+      tag.classList.remove("is-ripple"); void tag.offsetWidth; tag.classList.add("is-ripple");
+    });
+    tag.addEventListener("animationend", function (e) { if (e.target === lastFirst) tag.classList.remove("is-ripple"); });
+
+    /* First time the footer comes into view, after the logo has risen: one short performance. */
+    if ("IntersectionObserver" in window) {
+      var seen = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return; seen.disconnect();
+        setTimeout(function () { if (!tag.matches(":hover")) play(2200); }, 1500);
+      }, { threshold: 0.6 });
+      seen.observe(tag);
+    }
   });
 
   window.OffScriptUI = { openSheet: openSheet, closeSheet: closeSheet, wireSheet: wireSheet, openList: openList, bindSignup: bindSignup };

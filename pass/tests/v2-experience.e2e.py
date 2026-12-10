@@ -69,6 +69,30 @@ with sync_playwright() as p:
         t.set_viewport_size({"width":w,"height":844})
         for pane in ["overview","issue","records","door","live"]:
             t.evaluate(f"document.querySelector('[data-pane={pane}]').click()");t.wait_for_timeout(120);assert t.evaluate(EDGE)==0,("team",w,pane)
+    # Desktop sticky nav must not obscure the public header, even deep into a long view.
+    t.set_viewport_size({"width":1440,"height":900})
+    t.evaluate("document.querySelector('[data-pane=overview]').click()")
+    t.evaluate("window.scrollTo(0,document.body.scrollHeight)")
+    t.wait_for_timeout(350)
+    assert t.evaluate("document.querySelector('.ox-nav').getBoundingClientRect().top>=document.querySelector('.site-header').getBoundingClientRect().bottom-1")
+    # Admin may correct date on an empty event and cannot erase recorded arrivals.
+    t.evaluate("window.scrollTo(0,0)")
+    t.locator("#edit-event").click()
+    expect(t.locator("#edit-date")).to_be_enabled()
+    expect(t.locator("#schedule-warning")).to_contain_text("recorded arrival")
+    t.locator("#cancel-edit").click()
+    # Passport renders only after visiting History; cover and pages work at phone width.
+    g.set_viewport_size({"width":390,"height":844})
+    g.locator('[data-guest-pane=history]').click()
+    expect(g.locator("#passport-book .pp-cover").first).to_be_visible()
+    g.locator("#passport-book .pp-front[role=button]").click()
+    expect(g.locator("[data-pp-where]")).to_have_text("Your details")
+    g.locator("[data-pp-next]").click()
+    expect(g.locator("[data-pp-where]")).to_contain_text("Stamps")
+    g.locator("[data-pp-close]").click()
+    expect(g.locator("[data-pp-where]")).to_have_text("Closed")
+    assert g.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+    print("PASS V2.2 sticky header, editable schedule, Passport closed/open/pages/close",flush=True)
     # 8. The guest sees admission: greeting and stamp (dashboard refresh).
     g.reload();expect(g.locator("#guest-name-display")).to_contain_text("Fictional Paster")
     # Mobile admission greeting, actual code sign-in and request budget.

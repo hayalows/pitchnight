@@ -10,6 +10,7 @@ on:
       - feature/pass-v13-recovery
       - feature/pass-v14-key
       - feature/pass-v21-mobile
+      - feature/pass-v22-polish
   workflow_dispatch:
 permissions:
   contents: read

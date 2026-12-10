@@ -42,6 +42,9 @@ function stickerSymbol(i){
   const label=(stickers[i].match(/aria-label="([^"]*)"/)||[])[1]||"";
   return `<symbol id="stk-${i+1}" viewBox="0 0 480 480" data-label="${label}">${inner}</symbol>`;
 }
+// Object props (Prop Pack 02, Dec 2026): site/src/objects/object-NN.svg, made by make-objects.py. Placed inline with {{OBJECT_NN}}.
+const objects=Array.from({length:24},(_,i)=>read(`site/src/objects/object-${String(i+1).padStart(2,"0")}.svg`).trim());
+const object=i=>objects[i].replace(/ width="400" height="400"/,"").replace(/^<svg /,'<svg class="obj-art" aria-hidden="true" focusable="false" ').replace(/ role="img" aria-label="[^"]*"/,"");
 const sticker=i=>`<svg class="stk" viewBox="0 0 480 480" aria-hidden="true" focusable="false"><use href="#stk-${i+1}"/></svg>`;
 const prop=i=>`<svg class="prop-art" viewBox="0 0 720 480" aria-hidden="true" focusable="false"><use href="#prop-${i+1}"/></svg>`;
 function propTiles(){
@@ -74,6 +77,7 @@ function render(src){
   const usedStk=new Set();
   if(txt.includes("{{STICKER_ALL}}")){stickers.forEach((_,i)=>usedStk.add(i));txt=txt.replaceAll("{{STICKER_ALL}}","")}
   txt=txt.replace(/\{\{STICKER_(\d\d)\}\}/g,(m,n)=>{usedStk.add(Number(n)-1);return sticker(Number(n)-1)});
+  txt=txt.replace(/\{\{OBJECT_(\d\d)\}\}/g,(m,n)=>object(Number(n)-1));
   txt=txt.replace("{{PROP_SYMBOLS}}",()=>[...used].sort((a,b)=>a-b).map(propSymbol).join("")+[...usedStk].sort((a,b)=>a-b).map(stickerSymbol).join(""));
   for(const [a,b] of Object.entries(logoTokens))txt=txt.replaceAll(a,()=>b);
   const left=txt.match(/\{\{[A-Z_0-9]+\}\}/);
