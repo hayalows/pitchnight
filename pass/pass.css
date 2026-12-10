@@ -154,3 +154,28 @@ body[data-page=pass-team] main.ops,body[data-page=pass-team].ops-open main.ops{p
 
 /* Keep the Director card shadow clear of the summary grid. */
 .ops-next + .ops-stats { margin-top: 20px; }
+
+/* v1.1: show admission before seat details and prioritize a question that needs an answer. */
+.ps-seat-map{position:relative;scrollbar-gutter:stable;overscroll-behavior:contain;padding:4px}
+.ps-seat-row>span.is-found{outline:2px solid var(--blue);outline-offset:1px;background:var(--yellow)}
+.ps-seat-key{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0!important}
+.ps-seat-key span{display:flex;align-items:center;gap:6px}
+.ps-seat-key i{width:14px;height:14px;display:inline-block;border:1px solid var(--ink);background:var(--chalk)}
+.ps-seat-key i.ps-seat-key-assigned{background:var(--mint)}
+.ps-ticket{display:flex;flex-direction:column;align-items:stretch}
+.ps-checked-in .ps-ticket #guest-seat{order:-1;margin-top:0;padding-top:0;border-top:0;border-bottom:var(--line);padding-bottom:12px;margin-bottom:12px}
+.ps-ticket #guest-seat-label{font-size:.75rem}
+#guest-round-time:empty{display:none}
+@media(max-width:760px){
+ body.ps-claimed #guest-name-display{font-size:clamp(1.5rem,5vw,2.1rem)!important;line-height:1.08!important;margin:4px 0!important}
+ body.ps-claimed #guest-dashboard>.ui-head{margin-bottom:10px!important;gap:4px 8px}
+ body.ps-claimed .ps-ticket-top{margin-bottom:4px}
+ body.ps-claimed .ps-ticket h3.ps-code{margin:4px 0!important}
+ body.ps-claimed .ps-ticket-rule{margin:6px 0}
+ body.ps-claimed .ps-qr{max-width:184px;margin:4px auto 8px}
+ body.ps-claimed #guest-dashboard [data-guest-view=live]{margin-top:8px!important;padding-top:8px}
+ body.ps-claimed #guest-dashboard [data-guest-view=live]>.ui-head{margin-bottom:8px!important}
+ body.ps-claimed #pulse-title{font-size:1.8rem!important}
+ body.ps-claimed .ps-live-intro{font-size:.86rem;line-height:1.35}
+ body.ps-claimed #guest-dashboard [data-guest-view=live] .ui-card{padding:14px!important}
+}

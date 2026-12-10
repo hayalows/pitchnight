@@ -1,4 +1,4 @@
-# OffScript Pass v1.0 Pilot staff operating guide
+# OffScript Pass v1.1 Pilot staff operating guide
 Start a rehearsal with a fictional booking before opening the doors. Use your individual team account. A custom role sees only the tasks its owner assigned.
 ## Prepare
 1. Sign in to your team workspace. Open an event or create a fictional one. Set date, venue and programme.
@@ -17,3 +17,6 @@ Start a rehearsal with a fictional booking before opening the doors. Use your in
 3. Eligible guests can save their browser-linked attendance stamp after actual scheduled completion. The stamp stays linked to the browser used to save it.
 ## Recovery
 If a pass link is lost, staff verify identity before issuing a replacement. Recovery rotates the manual admission code, private claim link and QR credential; the old credentials stop working. If seating cannot safely accommodate a guest, do not promise a seat: review physical capacity and restrictions with the host. If a tool is unavailable, keep a private paper check-in/seating list and reconcile records only after recovery. If a save times out, reopen the relevant view first. Check the original payment reference in Records before issuing again. Compare the ledger with independently verified receipts. Ask an administrator to correct a verified movement using a reversal.
+
+## v1.1 event-day reliability
+Set the event date and optionally the doors-open time (Ghana time). If omitted, admission opens at midnight on the event date. Review bookings and publish seating ahead of time. Check-in and live actions are unavailable before opening; the first check-in locks the date and opening time. Check the guest identity before confirming admission. The participant sees their QR first before admission and their seat first after admission. A late guest sees a waiting message until the host publishes the next group; expired rounds no longer display old groups. Shared-network claims and live votes are hardened, and no extra action is needed from staff. Keep physical device rehearsals and manual financial verification in the event preparation checklist.
