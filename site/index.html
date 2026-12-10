@@ -1041,6 +1041,7 @@ body.os-scroll-locked{overscroll-behavior:none}
             <p>People spoke up for their friends, shared a laugh and met someone new. Read our thank-you note, visit the Connection Board and look back at the programme.</p>
             <div class="facts label"><span>13 November 2026</span><span>Haatso, Accra</span></div>
             <a class="btn btn--sm" href="/events/pitch-night-001/">Explore Edition 001 <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn--sm" href="/events/pitch-night-001/#photo-archive">The photo archive <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           </div>
         </article>
       </div>
@@ -1419,6 +1420,7 @@ body.os-scroll-locked{overscroll-behavior:none}
         return r.json().catch(function () { return {}; }).then(function (reply) {
           if (r.ok) {
             form.classList.add("is-done");
+            document.dispatchEvent(new CustomEvent("offscript:signup-success"));
             say(reply.message || "Check your inbox to confirm your email.", "ok");
             stamp(form);
             /* Every other copy of the form on the page shows the same result. */
