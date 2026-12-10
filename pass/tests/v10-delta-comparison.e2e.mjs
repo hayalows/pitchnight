@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {posix} from 'node:path';
 import {interestPlan} from '../intelligence-v095.mjs';
 import {optimizeSeats,seatNeighborPairs} from '../seating-engine.mjs';
 
 const baselineRevision='c9dfa54ec876ebe7c858fd4f355eaaad623d5834';
-let source=execFileSync('git',['show',`${baselineRevision}:pass/intelligence-v095.mjs`],{encoding:'utf8'});
-for(const name of ['intelligence-fast.mjs','compatibility.mjs'])source=source.replace(`'./${name}'`,JSON.stringify(new URL('../'+name,import.meta.url).href));
-assert.ok(source.includes('file:///'),'Baseline imports were not rewritten');
-const {interestPlan:baseline}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const modules=new Map();
+function pinned(path){
+ if(modules.has(path))return modules.get(path);
+ let source=execFileSync('git',['show',baselineRevision+':'+path],{encoding:'utf8'});
+ source=source.replace(/(from )['"](\.{1,2}\/[^'"]+)['"]/g,(_,prefix,relative)=>prefix+JSON.stringify(pinned(posix.normalize(posix.join(posix.dirname(path),relative)))));
+ const uri='data:text/javascript;base64,'+Buffer.from(source).toString('base64');modules.set(path,uri);return uri
+}
+const {interestPlan:baseline}=await import(pinned('pass/intelligence-v095.mjs'));
 const topics=['music','design','sports','technology','finance','business','food','books','travel','movies','fashion','photography'];
 const cases=[];
 for(const n of [20,40,50,80,120,200]){

@@ -102,7 +102,7 @@ body.ps-claimed .ps>.page-section{padding-top:18px!important;padding-bottom:30px
 
 /* Team access opens as a side sheet over the workspace instead of pushing it down. */
 body.ops-sheet-open{overflow:hidden}
-body.ops-sheet-open::after{content:"";position:fixed;inset:0;background:var(--ink);opacity:.55;z-index:80}
+#team-backdrop:not([hidden]){position:fixed;inset:0;background:var(--ink);opacity:.55;z-index:80;touch-action:none}
 body.ops-sheet-open #team-panel{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);margin:0;overflow-y:auto;z-index:90;box-shadow:-8px 0 0 var(--red);border-width:0 0 0 2px}
 #team-panel h2:focus{outline:none}
 
@@ -151,3 +151,6 @@ body[data-page=pass-team] main.ops,body[data-page=pass-team].ops-open main.ops{p
 
 /* v1 pilot: one contextual next step, using the existing OffScript tokens. */
 .ps-next-action{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:14px 18px;box-shadow:none;border-color:var(--ink)}.ps-next-action h3{margin:4px 0;font-size:1.35rem;line-height:1.2}.ps-next-action p{margin:4px 0 0!important;font-size:.87rem;line-height:1.4}.ps-next-action button{min-height:44px;flex-shrink:0;white-space:normal}.ps-next-action[hidden],.ps-next-action button[hidden]{display:none!important}@media(max-width:480px){.ps-next-action{flex-wrap:wrap;padding:12px}.ps-next-action button{width:100%}}
+
+/* Keep the Director card shadow clear of the summary grid. */
+.ops-next + .ops-stats { margin-top: 20px; }

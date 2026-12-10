@@ -1,26 +1,45 @@
 import {plan} from '../connection/engine.mjs';
 const key=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const pairs=(g,fn)=>{for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++)fn(g[i],g[j])};
+// Numeric legacy stage: preserve the original search order and exact scoring.
 export function interestPlan(guests,avoid,size,rounds,seed=42,history=[]){
  const base=plan({guests,avoid,size,rounds,seed});if(!base.ok)return base;
- const tags=new Map(guests.map(g=>[g.id,new Set(g.optIn?g.interests:[])])),blocked=new Set(avoid.map(p=>key(...p))),ids=guests.map(g=>g.id);
- const people=new Map(guests.map(g=>[g.id,g])),freq=new Map();for(const set of tags.values())for(const tag of set)freq.set(tag,(freq.get(tag)||0)+1);const weight=tag=>1+Math.log((ids.length+1)/((freq.get(tag)||0)+1));const overlap=new Map(),affinities=new Map();for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=tags.get(ids[i]),b=tags.get(ids[j]);let n=0;for(const t of a)if(b.has(t))n++;const k=key(ids[i],ids[j]);overlap.set(k,n);const A=people.get(ids[i]),B=people.get(ids[j]);let weightedShared=0,weightedUnion=0;for(const tag of new Set([...a,...b])){const w=weight(tag);weightedUnion+=w;if(a.has(tag)&&b.has(tag))weightedShared+=w}affinities.set(k,A.optIn&&B.optIn?(weightedUnion?weightedShared/weightedUnion:0)+(A.goal&&A.goal===B.goal?.15:0)+(A.participation&&A.participation===B.participation?.1:0):0)}
- const index=new Map(ids.map((id,i)=>[id,i])),n=ids.length,mat=new Float64Array(n*n),anch=new Uint8Array(n*n),seen=new Uint8Array(n*n),contacts=new Uint16Array(n),anchoredGuests=new Uint8Array(n);
- for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const k=key(ids[i],ids[j]);mat[i*n+j]=mat[j*n+i]=affinities.get(k)||0;anch[i*n+j]=anch[j*n+i]=Number(!!overlap.get(k))}
- function evaluate(schedule){seen.fill(0);contacts.fill(0);anchoredGuests.fill(0);let slots=0,unique=0,anchors=0,eligible=0,diversity=0,affinity=0;
- function encounter(i,j){slots++;const k=Math.min(i,j)*n+Math.max(i,j);if(!seen[k]){seen[k]=1;unique++;contacts[i]++;contacts[j]++}}
- for(const round of history)for(const group of round)pairs(group.filter(id=>index.has(id)),(a,b)=>encounter(index.get(a),index.get(b)));
- for(const round of schedule)for(const group of round){const all=new Set(),g=group.map(id=>index.get(id)),local=new Uint8Array(g.length);for(const id of group){const t=tags.get(id);if(t.size)eligible++;for(const x of t)all.add(x)}for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){const a=g[i],b=g[j],k=a*n+b;encounter(a,b);if(anch[k])local[i]=local[j]=1;affinity+=mat[k]}for(let i=0;i<g.length;i++)if(local[i]){anchors++;anchoredGuests[g[i]]=1}diversity+=all.size}
- return {uniquePairs:unique,repeatPairs:slots-unique,minContacts:Math.min(...contacts),maxContacts:Math.max(...contacts),meanContacts:2*unique/n,upperBound:Math.min(slots,n*(n-1)/2),totalPairSlots:slots,violations:0,interestAnchors:anchors,eligibleGuestRounds:eligible,interestVariety:diversity,guestsWithAnchor:anchoredGuests.reduce((s,v)=>s+v,0),affinity:Math.round(affinity*1000)/1000}}
-
- const schedule=structuredClone(base.schedule),initial=evaluate(schedule);let best=initial;
+ const ids=guests.map(g=>g.id),n=ids.length,index=new Map(ids.map((id,i)=>[id,i]));
+ const tags=guests.map(g=>new Set(g.optIn?g.interests:[])),freq=new Map();
+ for(const set of tags)for(const tag of set)freq.set(tag,(freq.get(tag)||0)+1);
+ const weights=new Map([...freq].map(([tag,f])=>[tag,1+Math.log((n+1)/(f+1))])),tagIds=new Map([...freq.keys()].map((tag,i)=>[tag,i])),raw=tags.map(set=>[...set].map(tag=>tagIds.get(tag)));
+ const mat=new Float64Array(n*n),anch=new Uint8Array(n*n),blocked=new Uint8Array(n*n);
+ for(const [a,b] of avoid){const i=index.get(a),j=index.get(b);if(i!==undefined&&j!==undefined)blocked[i*n+j]=blocked[j*n+i]=1}
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+  const a=tags[i],b=tags[j],A=guests[i],B=guests[j];let common=0,union=0,overlap=false;
+  // Same summation order as Set([...a,...b]); retain rounding and tie behavior.
+  for(const tag of a){const w=weights.get(tag);union+=w;if(b.has(tag)){common+=w;overlap=true}}
+  for(const tag of b)if(!a.has(tag))union+=weights.get(tag);
+  const affinity=A.optIn&&B.optIn?(union?common/union:0)+(A.goal&&A.goal===B.goal?.15:0)+(A.participation&&A.participation===B.participation?.1:0):0;
+  mat[i*n+j]=mat[j*n+i]=affinity;anch[i*n+j]=anch[j*n+i]=Number(overlap)
+ }
+ const seen=new Uint8Array(n*n),contacts=new Uint16Array(n),anchoredGuests=new Uint8Array(n),local=new Uint8Array(12),mark=new Uint32Array(tagIds.size);
+ const convert=schedule=>schedule.map(round=>round.map(group=>group.filter(id=>index.has(id)).map(id=>index.get(id))));
+ const past=convert(history),schedule=convert(base.schedule);
+ function evaluate(rs){
+  seen.fill(0);contacts.fill(0);anchoredGuests.fill(0);mark.fill(0);let stamp=0,slots=0,unique=0,anchors=0,eligible=0,diversity=0,affinity=0;
+  function encounter(i,j){slots++;const k=Math.min(i,j)*n+Math.max(i,j);if(!seen[k]){seen[k]=1;unique++;contacts[i]++;contacts[j]++}}
+  for(const round of past)for(const group of round)pairs(group,encounter);
+  for(const round of rs)for(const g of round){stamp++;local.fill(0);
+   for(const id of g){const t=raw[id];if(t.length)eligible++;for(const x of t)if(mark[x]!==stamp){mark[x]=stamp;diversity++}}
+   for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){const a=g[i],b=g[j],k=a*n+b;encounter(a,b);if(anch[k])local[i]=local[j]=1;affinity+=mat[k]}
+   for(let i=0;i<g.length;i++)if(local[i]){anchors++;anchoredGuests[g[i]]=1}
+  }
+  return {uniquePairs:unique,repeatPairs:slots-unique,minContacts:Math.min(...contacts),maxContacts:Math.max(...contacts),meanContacts:2*unique/n,upperBound:Math.min(slots,n*(n-1)/2),totalPairSlots:slots,violations:0,interestAnchors:anchors,eligibleGuestRounds:eligible,interestVariety:diversity,guestsWithAnchor:anchoredGuests.reduce((s,v)=>s+v,0),affinity:Math.round(affinity*1000)/1000}
+ }
+ const initial=evaluate(schedule);let best=initial;
  const better=(a,b)=>a.uniquePairs>b.uniquePairs||a.uniquePairs===b.uniquePairs&&(a.minContacts>b.minContacts||a.minContacts===b.minContacts&&(a.interestAnchors>b.interestAnchors||a.interestAnchors===b.interestAnchors&&(a.maxContacts-a.minContacts<b.maxContacts-b.minContacts||a.maxContacts-a.minContacts===b.maxContacts-b.minContacts&&(a.affinity>b.affinity||a.affinity===b.affinity&&a.interestVariety>b.interestVariety))));
  let state=seed>>>0;const rand=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state/4294967296*n)};
- const limit=Math.min(480,Math.max(60,Math.floor(30000/(ids.length*rounds))));
- if(initial.eligibleGuestRounds||history.length)for(let i=0;i<limit;i++){const r=schedule[rand(schedule.length)];if(r.length<2)break;const ai=rand(r.length),bi=rand(r.length);if(ai===bi)continue;const A=r[ai],B=r[bi],a=rand(A.length),b=rand(B.length),x=A[a],y=B[b];if(A.some((v,j)=>j!==a&&blocked.has(key(v,y)))||B.some((v,j)=>j!==b&&blocked.has(key(v,x))))continue;A[a]=y;B[b]=x;const m=evaluate(schedule);if(better(m,best))best=m;else{A[a]=x;B[b]=y}}
- const baseline={...best};let accepted=0;const maxExtra=Math.min(240,Math.max(48,Math.floor(14000/(ids.length*rounds))));
- for(let step=0;step<maxExtra;step++){const r=schedule[rand(schedule.length)];if(r.length<2)break;const candidates=[];for(let gi=0;gi<r.length;gi++)for(let j=0;j<r[gi].length;j++){const id=r[gi][j];if(tags.get(id).size&&!r[gi].some((v,k)=>j!==k&&overlap.get(key(id,v))))candidates.push([gi,j])}const pick=candidates.length?candidates[rand(candidates.length)]:[rand(r.length),0];const [ai,a]=pick,A=r[ai],x=A[a];const bi=rand(r.length);if(ai===bi)continue;const B=r[bi],b=rand(B.length),y=B[b];if(A.some((v,j)=>j!==a&&blocked.has(key(v,y)))||B.some((v,j)=>j!==b&&blocked.has(key(v,x))))continue;A[a]=y;B[b]=x;const m=evaluate(schedule);const safe=m.uniquePairs>=best.uniquePairs&&m.minContacts>=best.minContacts&&m.interestAnchors>=best.interestAnchors&&m.guestsWithAnchor>=best.guestsWithAnchor&&m.maxContacts-m.minContacts<=best.maxContacts-best.minContacts&&m.affinity>=best.affinity;const gain=m.uniquePairs>best.uniquePairs||m.minContacts>best.minContacts||m.interestAnchors>best.interestAnchors||m.guestsWithAnchor>best.guestsWithAnchor||m.affinity>best.affinity||m.maxContacts-m.minContacts<best.maxContacts-best.minContacts;if(safe&&gain){best=m;accepted++}else{A[a]=x;B[b]=y}}
- return {...base,schedule,metrics:best,baseline,accepted,unpersonalized:initial,algorithm:base.algorithm+' + weighted affinity + fairness-preserving targeted search',optimalUniquePairs:best.uniquePairs===best.upperBound};
+ const limit=Math.min(480,Math.max(60,Math.floor(30000/(n*rounds))));
+ if(initial.eligibleGuestRounds||history.length)for(let i=0;i<limit;i++){const r=schedule[rand(schedule.length)];if(r.length<2)break;const ai=rand(r.length),bi=rand(r.length);if(ai===bi)continue;const A=r[ai],B=r[bi],a=rand(A.length),b=rand(B.length),x=A[a],y=B[b];if(A.some((v,j)=>j!==a&&blocked[v*n+y])||B.some((v,j)=>j!==b&&blocked[v*n+x]))continue;A[a]=y;B[b]=x;const m=evaluate(schedule);if(better(m,best))best=m;else{A[a]=x;B[b]=y}}
+ const baseline={...best};let accepted=0;const maxExtra=Math.min(240,Math.max(48,Math.floor(14000/(n*rounds))));
+ for(let step=0;step<maxExtra;step++){const r=schedule[rand(schedule.length)];if(r.length<2)break;const candidates=[];for(let gi=0;gi<r.length;gi++)for(let j=0;j<r[gi].length;j++){const id=r[gi][j];if(raw[id].length&&!r[gi].some((v,k)=>j!==k&&anch[id*n+v]))candidates.push([gi,j])}const pick=candidates.length?candidates[rand(candidates.length)]:[rand(r.length),0];const [ai,a]=pick,A=r[ai],x=A[a];const bi=rand(r.length);if(ai===bi)continue;const B=r[bi],b=rand(B.length),y=B[b];if(A.some((v,j)=>j!==a&&blocked[v*n+y])||B.some((v,j)=>j!==b&&blocked[v*n+x]))continue;A[a]=y;B[b]=x;const m=evaluate(schedule);const safe=m.uniquePairs>=best.uniquePairs&&m.minContacts>=best.minContacts&&m.interestAnchors>=best.interestAnchors&&m.guestsWithAnchor>=best.guestsWithAnchor&&m.maxContacts-m.minContacts<=best.maxContacts-best.minContacts&&m.affinity>=best.affinity;const gain=m.uniquePairs>best.uniquePairs||m.minContacts>best.minContacts||m.interestAnchors>best.interestAnchors||m.guestsWithAnchor>best.guestsWithAnchor||m.affinity>best.affinity||m.maxContacts-m.minContacts<best.maxContacts-best.minContacts;if(safe&&gain){best=m;accepted++}else{A[a]=x;B[b]=y}}
+ return {...base,schedule:schedule.map(r=>r.map(g=>g.map(i=>ids[i]))),metrics:best,baseline,accepted,unpersonalized:initial,algorithm:base.algorithm+' + weighted affinity + fairness-preserving targeted search',optimalUniquePairs:best.uniquePairs===best.upperBound};
 }
 export function suggest(actor,guests,blocks,signals){
  if(!actor.consent||actor.revoked||!actor.checkedIn)return [];
