@@ -1,8 +1,8 @@
 // Memories page: the light table, film strips, the photo viewer and the story player.
 // Every gesture has a button or key that does the same thing. Nothing here sends data anywhere.
 (function(){
-  var data=JSON.parse(document.getElementById("mem-data").textContent);
-  var BASE="/assets/pitch-night-001/photos/img-";
+  var D=JSON.parse(document.getElementById("mem-data").textContent);
+  var data=D.parts,BASE=D.base;
   var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var all=[];
   data.forEach(function(part,pi){part.photos.forEach(function(p){p.part=pi;p.i=all.length;all.push(p)})});
@@ -93,8 +93,8 @@
   V.querySelector(".v-close").addEventListener("click",function(){shutLayer(V)});
   V.querySelector(".v-play").addEventListener("click",function(){var i=viewer.at;shutLayer(V);story.open(i)});
   V.querySelector(".v-share").addEventListener("click",function(){
-    var p=all[viewer.at],url=location.origin+"/memories/#p-"+p.n;
-    if(navigator.share)navigator.share({title:"Pitch Night 001",text:p.cap+" From OffScript Pitch Night 001.",url:url}).catch(function(){});
+    var p=all[viewer.at],url=location.origin+"/memories/"+D.slug+"/#p-"+p.n;
+    if(navigator.share)navigator.share({title:D.name,text:p.cap+" From OffScript "+D.name+".",url:url}).catch(function(){});
     else if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){say("Link copied")},function(){say(url)});
     else say(url);
   });
@@ -163,7 +163,7 @@
       sPart.textContent=part.title;sCount.textContent="Part "+(st.card+1)+" of "+data.length;
     }else if(st.end){
       sCard.classList.add("is-end");S.classList.add("is-card","is-end");sCap.hidden=true;
-      sCard.innerHTML='<h2>That was<br>Pitch Night 001.</h2><p>The next one has your name on it.</p><div class="row"><a class="btn" href="/#list" data-os-list>Get on the list</a><button class="btn btn--ghost" type="button" data-again>Watch again</button></div>';
+      sCard.innerHTML='<h2>That was<br>'+D.name+'.</h2><p>The next one has your name on it.</p><div class="row"><a class="btn" href="/#list" data-os-list>Get on the list</a><button class="btn btn--ghost" type="button" data-again>Watch again</button></div>';
       sCard.hidden=false;sCap.textContent="";sPart.textContent="The end";sCount.textContent="";
       var again=sCard.querySelector("[data-again]");again.addEventListener("click",function(){sShow(0)});
       var list=sCard.querySelector("[data-os-list]");list.addEventListener("click",function(){shutLayer(S)});
@@ -234,6 +234,6 @@
     if(fr){viewer.open(+fr.dataset.i,fr)}
   });
   // Shared links open straight to the photo.
-  function fromHash(){var m=location.hash.match(/^#p-(\d+)$/);if(m&&byN[m[1]]&&!V.open)viewer.open(byN[m[1]].i)}
+  function fromHash(){if(location.hash==="#play"&&!S.open){history.replaceState(null,"",location.pathname);story.open();return}var m=location.hash.match(/^#p-(\d+)$/);if(m&&byN[m[1]]&&!V.open)viewer.open(byN[m[1]].i)}
   setTimeout(fromHash,60);window.addEventListener("hashchange",fromHash);
 })();

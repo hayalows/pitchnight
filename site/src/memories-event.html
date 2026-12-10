@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf4e7"><meta name="description" content="{{EV_DESC}}"><link rel="canonical" href="https://offscriptgh.com/memories/{{EV_SLUG}}/"><meta property="og:type" content="website"><meta property="og:url" content="https://offscriptgh.com/memories/{{EV_SLUG}}/"><meta property="og:site_name" content="OffScript"><meta property="og:title" content="{{EV_NAME}} | OffScript Memories"><meta property="og:description" content="{{EV_OGDESC}}"><meta property="og:image" content="https://offscriptgh.com{{EV_BASE}}{{EV_OG}}.webp"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/svg+xml" href="{{FAVICON}}"><link rel="preload" href="/assets/fonts/anton-props.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/offscript.css"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>{{EV_NAME}} | Memories | OffScript Ghana</title>
+<style>{{MEM_CSS}}{{EV_CSS}}</style></head><body data-page="memories">
+{{HEADER}}
+<main id="main" class="mem">
+<section class="mem-hero" aria-labelledby="mem-title"><div class="wrap mem-hero-in">
+ <div>
+  <nav class="mem-crumbs" aria-label="Breadcrumb"><a href="/memories/">Memories</a><span aria-hidden="true">/</span><span aria-current="page">{{EV_NAME}}</span></nav>
+  <h1 class="mem-title" id="mem-title">{{EV_HEADLINE}}</h1>
+  <p class="mem-serif">{{EV_SERIF}}</p>
+  <p class="mem-lede">{{EV_LEDE}}</p>
+  <div class="mem-actions"><button class="btn" type="button" data-play="">Play the night <svg class="icon-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg></button><a class="btn btn--ghost" href="#roll">See every photo <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+ </div>
+ <div class="mem-table" role="group" aria-label="A pile of prints from the night">
+  {{MEM_HERO}}
+  {{PROP_07}}
+  <p class="mem-hint" aria-hidden="true">Drag the prints. Tap one to look closer.</p>
+ </div>
+</div></section>
+<nav class="mem-parts" aria-label="Parts of the night"><ol>{{MEM_PARTS}}</ol></nav>
+<div id="roll">{{MEM_ROLL}}</div>
+{{EV_MORE}}
+<section class="mem-next" aria-labelledby="mem-next-t"><div class="wrap mem-next-in">
+ <div class="mem-frame51" aria-hidden="true"><small>Frame {{MEM_NEXT}}</small><div><b>Your photo<br>goes here.</b><i>Edition 002.</i></div></div>
+ <div><h2 id="mem-next-t">Be in the<br>next roll.</h2><p class="mem-serif">Edition 002 is on the way.</p><p class="copy">Get on the list and you will be the first to hear when the date is out. Bring a friend. Bring a pitch.</p><a class="btn" href="/#list" data-os-list>Get on the list <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+</div></section>
+<section class="mem-note" aria-labelledby="mem-note-t"><div class="wrap"><div class="mem-note-in">
+ <h2 id="mem-note-t">Spot yourself?</h2>
+ <div><p>Share the photos you love. If there is a photo of you that you would rather we took down, email us and we will remove it.</p><a href="mailto:offscript.beyondtheusual@gmail.com?subject=Pitch%20Night%20001%20photo">offscript.beyondtheusual@gmail.com</a></div>
+</div></div></section>
+</main>
+{{FOOTER}}
+<dialog class="mem-layer mem-view" aria-label="Photo viewer">
+ <div class="mem-view-stage"><img class="mem-view-img" alt="" draggable="false"></div>
+ <div class="mem-view-cap"><b></b><span aria-live="polite"></span></div>
+ <button class="mem-ui v-share" type="button">Share</button>
+ <button class="mem-ui v-play" type="button">Play from here</button>
+ <button class="mem-ui v-close" type="button">Close</button>
+ <button class="mem-ui v-prev" type="button" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+ <button class="mem-ui v-next" type="button" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</dialog>
+<dialog class="mem-layer mem-story" aria-label="{{EV_NAME}}, played as a story">
+ <div class="mem-story-bars" aria-hidden="true"></div>
+ <div class="mem-story-top"><p><span class="s-count"></span><b class="s-part"></b></p><div class="mem-story-btns"><button class="mem-ui s-pause" type="button" aria-pressed="false">Pause</button><button class="mem-ui s-close" type="button">Close</button></div></div>
+ <div class="mem-story-stage"><img class="mem-story-img" alt="" draggable="false"></div>
+ <p class="mem-story-cap" aria-live="polite"></p>
+ <button class="mem-tap l" type="button" aria-label="Previous"></button>
+ <button class="mem-tap r" type="button" aria-label="Next"></button>
+ <div class="mem-story-card" hidden></div>
+ <p class="mem-paused" hidden>Paused</p>
+</dialog>
+<p class="mem-toast" role="status" aria-live="polite"></p>
+<script type="application/json" id="mem-data">{{MEM_DATA}}</script>
+<script>{{SITE_JS}}</script>
+<script>{{MEM_JS}}</script>
+</body></html>

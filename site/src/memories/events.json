@@ -1,0 +1,20 @@
+[
+ {
+  "slug": "pitch-night-001",
+  "name": "Pitch Night 001",
+  "title": "Pitch Night: Make Your Case",
+  "edition": "001",
+  "date": "13 November 2026",
+  "place": "Haatso, Accra",
+  "base": "/assets/pitch-night-001/photos/img-",
+  "eventPage": "/events/pitch-night-001/",
+  "headline": "You had to<br>be <span>there.</span>",
+  "serif": "Pitch Night 001. 13 November 2026. Haatso, Accra.",
+  "lede": "{n} photos from our first night. Play it like a story, or take your time with the roll.",
+  "line": "Friends pitched friends. Then the cups came out.",
+  "og": "9564",
+  "cover": ["9564", "9507", "9581"],
+  "pile": [["9564",2,4,-6],["9497",54,0,5],["9581",0,50,4],["9552",55,46,-4],["9586",30,60,-2],["9507",27,23,2]],
+  "highlights": ["9499", "9507", "9549", "9552", "9564", "9571", "9581", "9586", "9588"]
+ }
+]

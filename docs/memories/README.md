@@ -1,4 +1,16 @@
-# Memories (/memories/)
+# Memories
+
+- `/memories/` is the shelf: every OffScript night, a lab log of rolls, one album card per night (hover fans the prints), an empty card for the next edition, and a "From every night" strip of favourites.
+- `/memories/<slug>/` is one night's own page (Pitch Night 001: `/memories/pitch-night-001/`). Each night keeps its own photos, parts, story and share links, so nights never mix.
+- Old links like `/memories/#p-9564` move to the right night's page. `/memories/<slug>/#play` starts the story.
+
+## Add a new night
+1. Put photos in `assets/<slug>/photos/` as `img-<n>.webp` (1600 px) and `img-<n>-sm.webp` (640 px).
+2. Add the night to `site/src/memories/events.json` (name, date, place, headline, cover, pile, highlights).
+3. Add `site/src/memories/<slug>.json` with its parts, captions and alt text.
+4. `node site/build.mjs`. The shelf, the night's page, the Worker route and the sitemap all update.
+
+## One night's page
 
 A page of its own for event photos, starting with Pitch Night 001 (50 photos, the same curated set as the event-page roll).
 
