@@ -1,7 +1,7 @@
 """Disposable Chromium staff rehearsal. No production data or credentials."""
 import os, subprocess, time, urllib.request, urllib.error, json
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[2]
 PORT=8798
 ORIGIN=f"http://localhost:{PORT}"
@@ -61,11 +61,13 @@ try:
         page.locator("#invite-form button[type=submit]").click()
         page.locator("#staff-confirm-dialog").wait_for(state="visible")
         page.locator("#staff-confirm-password").fill(password)
-        with page.expect_response(lambda r:r.url.endswith("/staff-stepup")) as res:
-            page.locator("#staff-confirm-form button[type=submit]").click()
+        with page.expect_response(lambda r:r.url.endswith("/staff-auth/invite") and r.status==201,timeout=15000) as invited:
+            with page.expect_response(lambda r:r.url.endswith("/staff-stepup")) as res:
+                page.locator("#staff-confirm-form button[type=submit]").click()
         assert res.value.status==200,res.value.text()
+        assert invited.value.json()["email"]=="scanner@example.invalid",invited.value.text()
         page.locator("#invite-result").wait_for(state="visible")
-        assert page.locator("#invite-recipient").inner_text()=="scanner@example.invalid"
+        expect(page.locator("#invite-recipient")).to_have_text("scanner@example.invalid")
         page.locator("#team-close").click()
         print("PASS fresh confirmation in team-management modal")
         other=api("login",{"username":"owner-test","password":password})
