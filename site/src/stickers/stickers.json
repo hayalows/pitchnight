@@ -1,0 +1,102 @@
+[
+ {
+  "id": 1,
+  "name": "On the list.",
+  "use": "Pass entry"
+ },
+ {
+  "id": 2,
+  "name": "Doors open.",
+  "use": "Countdown, before the event"
+ },
+ {
+  "id": 3,
+  "name": "Phones down.",
+  "use": "Phones-down activity"
+ },
+ {
+  "id": 4,
+  "name": "Say hi first.",
+  "use": "Conversation starters"
+ },
+ {
+  "id": 5,
+  "name": "Checked in.",
+  "use": "After admission"
+ },
+ {
+  "id": 6,
+  "name": "Good company.",
+  "use": "Your group"
+ },
+ {
+  "id": 7,
+  "name": "New face.",
+  "use": "Recommendations"
+ },
+ {
+  "id": 8,
+  "name": "Seat saved.",
+  "use": "Seat published"
+ },
+ {
+  "id": 9,
+  "name": "Round two.",
+  "use": "Live rounds"
+ },
+ {
+  "id": 10,
+  "name": "Mutual.",
+  "use": "Mutual introductions"
+ },
+ {
+  "id": 11,
+  "name": "Ask me about.",
+  "use": "Personal interest (template)"
+ },
+ {
+  "id": 12,
+  "name": "Table talk.",
+  "use": "Group number"
+ },
+ {
+  "id": 13,
+  "name": "Plus one?",
+  "use": "Group bookings"
+ },
+ {
+  "id": 14,
+  "name": "Off script tonight.",
+  "use": "Event day"
+ },
+ {
+  "id": 15,
+  "name": "Run the night.",
+  "use": "Team workspace"
+ },
+ {
+  "id": 16,
+  "name": "Door crew.",
+  "use": "Check-in staff"
+ },
+ {
+  "id": 17,
+  "name": "Host mode.",
+  "use": "Live room host"
+ },
+ {
+  "id": 18,
+  "name": "Beyond the usual.",
+  "use": "Brand line"
+ },
+ {
+  "id": 19,
+  "name": "Attended.",
+  "use": "Passport stamp (template)"
+ },
+ {
+  "id": 20,
+  "name": "Green flag.",
+  "use": "Preferences saved"
+ }
+]

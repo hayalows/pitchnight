@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 const read=f=>fs.readFileSync(new URL(f,import.meta.url),'utf8');
-const files={'/pass/':['index.html','text/html; charset=utf-8'],'/pass/team/':['team.html','text/html; charset=utf-8'],'/pass/pass.css':['pass.css','text/css; charset=utf-8'],'/pass/client.mjs':['client.mjs','text/javascript; charset=utf-8'],'/pass/brand.css':['../connection/brand.css','text/css; charset=utf-8'],'/pass/site.js':['../connection/site.js','text/javascript; charset=utf-8'],'/pass/qr.js':['node_modules/qrcode-generator/qrcode.js','text/javascript; charset=utf-8']};
+const files={'/pass/':['index.html','text/html; charset=utf-8'],'/pass/team/':['team.html','text/html; charset=utf-8'],'/pass/pass.css':['pass.css','text/css; charset=utf-8'],'/pass/client.mjs':['client.mjs','text/javascript; charset=utf-8'],'/pass/experience.mjs':['experience.mjs','text/javascript; charset=utf-8'],'/pass/brand.css':['../connection/brand.css','text/css; charset=utf-8'],'/pass/site.js':['../connection/site.js','text/javascript; charset=utf-8'],'/pass/qr.js':['node_modules/qrcode-generator/qrcode.js','text/javascript; charset=utf-8']};
 const assets=Object.fromEntries(Object.entries(files).map(([path,[file,type]])=>{
  const body=read(file);
  const etag='"'+createHash('sha256').update(body).digest('hex')+'"';

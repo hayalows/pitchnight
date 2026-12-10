@@ -19,7 +19,7 @@ with sync_playwright() as p:
  sp.goto(base+"/pass/team/?event=auth-browser");expect(sp.locator("#workspace")).to_be_visible();expect(sp.get_by_role("button",name="New pass",exact=True)).to_be_visible();expect(sp.get_by_role("button",name="Check-in",exact=True)).to_be_visible();expect(sp.get_by_role("button",name="Live room",exact=True)).to_be_hidden();page.reload();expect(page.locator("#workspace")).to_be_visible();expect(page.locator("#staff-auth-panel")).to_be_hidden()
  expect(page.locator("#interest-insights")).not_to_have_attribute("open","")
  page.locator("#overview-issue").click();page.locator("#guest-name").fill("Fictional guest");page.locator("#guest-phone").fill("0240000001");page.get_by_role("button",name="Continue to payment").click();page.locator("#payment-reference").fill("FICT-001");page.locator("#payment-amount").fill("70");page.locator("#verified").check();page.get_by_role("button",name="Issue pass",exact=True).click();expect(page.locator("#issue-done")).to_be_visible()
- guestlink=page.locator("#issued a[data-claim]").get_attribute("href")
+ guestlink=page.locator("#issued [data-claim]").get_attribute("data-claim-url")
  for width in [360,390,768,1280]:
   page.set_viewport_size({"width":width,"height":844});assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
  # Claim once and exercise responsive guest tabs in a separate guest context.
