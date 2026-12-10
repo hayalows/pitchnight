@@ -76,6 +76,8 @@ Two tests were updated on purpose, keeping their intent:
 
 Already failing on v1.4 before V2, unchanged in cause: `browser.e2e.py`, `refined-browser.e2e.py`, `staff-mobile.e2e.py`, `v06-mobile.e2e.py`, `v09-mobile.e2e.py` (old labels such as "Optional email or more guests", consent on the Pass tab, owner bootstrap expectations). The `a[data-claim]` selector was fixed in all of them.
 
+Rendered screenshots from this build: `docs/screens/pass-v2/` (guest and team, 390 and 1440 px). Figma: file "Pitch Night – Make Your Case (Edition 001)", page "OffScript Brand Identity", Board 12 (sticker pack as editable vectors) and Board 13 (Pass V2 guest and team).
+
 Not verified: real phones, physical QR scanning, Screen Wake Lock on iOS, the `.ics` file in every calendar app, screen readers beyond accessible names, and anything in production.
 
 ## Deploy (another agent)
