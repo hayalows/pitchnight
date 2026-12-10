@@ -35,6 +35,14 @@ function propSymbol(i){
   const inner=props[i].replace(/^<svg[^>]*>/,"").replace(/<\/svg>$/,"");
   return `<symbol id="prop-${i+1}" viewBox="0 0 720 480">${inner}</symbol>`;
 }
+// Pass sticker pack (V2): site/src/stickers/sticker-NN.svg, made by make-stickers.mjs. Same symbol approach as props.
+const stickers=Array.from({length:20},(_,i)=>read(`site/src/stickers/sticker-${String(i+1).padStart(2,"0")}.svg`).trim());
+function stickerSymbol(i){
+  const inner=stickers[i].replace(/^<svg[^>]*>/,"").replace(/<\/svg>$/,"");
+  const label=(stickers[i].match(/aria-label="([^"]*)"/)||[])[1]||"";
+  return `<symbol id="stk-${i+1}" viewBox="0 0 480 480" data-label="${label}">${inner}</symbol>`;
+}
+const sticker=i=>`<svg class="stk" viewBox="0 0 480 480" aria-hidden="true" focusable="false"><use href="#stk-${i+1}"/></svg>`;
 const prop=i=>`<svg class="prop-art" viewBox="0 0 720 480" aria-hidden="true" focusable="false"><use href="#prop-${i+1}"/></svg>`;
 function propTiles(){
   const tilts=[-4,3,-2,5,-3,2,-5,4,-2,3];
@@ -63,7 +71,10 @@ function render(src){
   const used=new Set();
   txt=txt.replace(/\{\{PROP_(\d\d)\}\}/g,(m,n)=>{used.add(Number(n)-1);return prop(Number(n)-1)});
   if(txt.includes("{{PROP_TILES}}")||/href="#prop-\d+"/.test(txt))propNames.forEach((_,i)=>{if(txt.includes(`href="#prop-${i+1}"`))used.add(i)});
-  txt=txt.replace("{{PROP_SYMBOLS}}",()=>[...used].sort((a,b)=>a-b).map(propSymbol).join(""));
+  const usedStk=new Set();
+  if(txt.includes("{{STICKER_ALL}}")){stickers.forEach((_,i)=>usedStk.add(i));txt=txt.replaceAll("{{STICKER_ALL}}","")}
+  txt=txt.replace(/\{\{STICKER_(\d\d)\}\}/g,(m,n)=>{usedStk.add(Number(n)-1);return sticker(Number(n)-1)});
+  txt=txt.replace("{{PROP_SYMBOLS}}",()=>[...used].sort((a,b)=>a-b).map(propSymbol).join("")+[...usedStk].sort((a,b)=>a-b).map(stickerSymbol).join(""));
   for(const [a,b] of Object.entries(logoTokens))txt=txt.replaceAll(a,()=>b);
   const left=txt.match(/\{\{[A-Z_0-9]+\}\}/);
   if(left)throw Error("Unreplaced template token "+left[0]);

@@ -27,7 +27,7 @@ with sync_playwright() as p:
   page.locator("#verified").check()
   page.get_by_role("button",name="Issue pass",exact=True).click()
   expect(page.locator("#issue-done")).to_be_visible()
-  link=page.locator("#issued a[data-claim]").get_attribute("href")
+  link=page.locator("#issued [data-claim]").get_attribute("data-claim-url")
   guest=c.new_page();guest.on("pageerror",lambda e:errors.append(str(e)));guest.goto(link)
   expect(guest.locator("#guest-dashboard")).to_be_visible()
   guest.locator("#consent").check()
