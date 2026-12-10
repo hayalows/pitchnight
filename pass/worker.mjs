@@ -218,6 +218,81 @@ async function throttle(db,env,request,slug,body){
  await limitBucket(db,env,slug+'|claim|'+ip,240,'Too many requests from this network. Try again in a minute.');
  await limitBucket(db,env,slug+'|claim|'+ip+'|'+normalize(body.code).slice(0,16),12,'Too many attempts for this pass. Try again in a minute.')
 }
+// Recovery is independent of event selection. No public event/contact lookup.
+const recoveryReply=()=>json({message:'If your access code and booking email match, a verification code will arrive shortly. If it does not arrive, contact the OffScript team.'},202);
+const recoveryDenied=()=>json({error:'Invalid or expired verification code. Try again or contact the OffScript team.'},401);
+function recoveryInput(b){
+ const normalized=normalize(b.code),email=clean(b.email,160).toLowerCase();
+ need(/^[0-9A-HJKMNP-TV-Z]{8}$/.test(normalized)&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),400,'Enter your access code and the email used to book.');
+ return {code:normalized.slice(0,4)+'-'+normalized.slice(4),email}
+}
+async function recoveryLimit(db,env,scope,max,window){
+ const bucket=await sign(env.PASS_SECRET,'recovery-v1|'+scope+'|'+Math.floor(now()/window));
+ const row=await q(db,'INSERT INTO pass_claim_limits(bucket,attempts,expires_at) VALUES(?,?,?) ON CONFLICT(bucket) DO UPDATE SET attempts=pass_claim_limits.attempts+1 RETURNING attempts',bucket,1,now()+window+60000).first();
+ return Number(row?.attempts)<=max
+}
+async function recoveryRow(db,env,code,email){
+ // Both predicates must match the SAME non-revoked ticket. Ambiguous matches fail closed.
+ const local=env.PASS_LOCAL==='1';
+ const predicate=local?"EXISTS (SELECT 1 FROM json_each(pass_events.state,'$.tickets') j WHERE json_extract(j.value,'$.code')=? AND lower(trim(COALESCE(json_extract(j.value,'$.email'),'')))=? AND COALESCE(json_extract(j.value,'$.revoked'),0)=0)":"EXISTS (SELECT 1 FROM jsonb_array_elements(state::jsonb->'tickets') AS t WHERE t->>'code'=? AND lower(btrim(COALESCE(t->>'email','')))=? AND COALESCE(t->>'revoked','false')='false')";
+ return q(db,'WITH matches AS (SELECT slug,version,state FROM pass_events WHERE '+predicate+' LIMIT 2) SELECT slug,version,state FROM matches WHERE (SELECT COUNT(*) FROM matches)=1',code,email).first()
+}
+const codeForRecovery=code;
+function recoveryOtp(){let value;do{value=crypto.getRandomValues(new Uint32Array(1))[0]}while(value>=4294000000);return String(value%1000000).padStart(6,'0')}
+const recoveryDigest=(env,slug,t,nonce,otp)=>sign(env.PASS_SECRET,'pass-recovery-v1|'+slug+'|'+t.id+'|'+t.generation+'|'+nonce+'|'+otp);
+async function sendRecoveryEmail(env,email,otp,nonce){
+ const r=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+env.PASS_RECOVERY_EMAIL_KEY,'Content-Type':'application/json','Idempotency-Key':'offscript-pass-recovery-'+nonce},signal:AbortSignal.timeout(8000),body:JSON.stringify({from:'OffScript <hello@offscriptgh.com>',to:[email],reply_to:'offscript.beyondtheusual@gmail.com',subject:'Your OffScript verification code',text:'Your OffScript verification code is '+otp+'.\n\nEnter it on the OffScript pass page within 10 minutes. Do not share it with anyone. If you did not request this, you can ignore this message. Your pass has not changed.\n\nThe OffScript team'})});
+ if(!r.ok)throw Error('Recovery email delivery rejected')
+}
+async function recoveryHandle(db,env,request,action,b,ctx){
+ need(request.method==='POST',405,'Method not allowed');
+ need(env.PASS_RECOVERY_EMAIL_KEY,503,'Email recovery is temporarily unavailable. Contact the OffScript team.');
+ const {code,email}=recoveryInput(b),ip=request.headers.get('CF-Connecting-IP')||'local',send=action==='request';
+ const rate=send?10:30;
+ need(await recoveryLimit(db,env,'ip|'+action+'|'+ip,rate,60000),429,'Too many recovery requests. Try again in a minute.');
+ // Rate limits are independent of whether the booking exists. Never reveal a match.
+ const allowed=await recoveryLimit(db,env,'booking|'+action+'|'+code+'|'+email,send?3:10,900000);
+ if(!allowed)return send?recoveryReply():recoveryDenied();
+
+ if(!send)need(typeof b.otp==='string'&&/^\d{6}$/.test(b.otp),400,'Enter the six-digit verification code.');
+ const started=now();let reserved=false;
+ for(let tries=0;tries<12;tries++){
+  const row=await recoveryRow(db,env,code,email);if(!row)return send?recoveryReply():recoveryDenied();
+  const s=JSON.parse(row.state),matches=s.tickets.filter(t=>!t.revoked&&t.code===code&&typeof t.email==='string'&&t.email.trim().toLowerCase()===email);
+  if(matches.length!==1)return send?recoveryReply():recoveryDenied();
+  const t=matches[0],at=now();
+  if(send){
+   if(t.recovery&&Number(t.recovery.sentAt)+60000>at)return recoveryReply();
+   // Global send ceiling protects the existing email service and its budget.
+   if(!reserved){if(!await recoveryLimit(db,env,'mail|'+email,5,86400000)||!await recoveryLimit(db,env,'global-send',80,86400000))return recoveryReply();reserved=true}
+   const nonce=random(16),otp=recoveryOtp();
+   t.recovery={nonce,digest:await recoveryDigest(env,row.slug,t,nonce,otp),generation:t.generation,expiresAt:at+600000,sentAt:at,attempts:0};
+   const saved=await q(db,'UPDATE pass_events SET state=?,version=version+1 WHERE slug=? AND version=?',JSON.stringify(s),row.slug,Number(row.version)).run();
+   if(saved.meta.changes!==1)continue;
+   // Only send after the winning durable write. Provider failure stays generic.
+   const delivery=sendRecoveryEmail(env,t.email.trim(),otp,nonce).catch(()=>{});
+   if(ctx?.waitUntil)ctx.waitUntil(delivery);else await delivery;
+   return recoveryReply()
+  }
+  const challenge=t.recovery;
+  if(!challenge||challenge.generation!==t.generation||challenge.expiresAt<=at||challenge.attempts>=5)return recoveryDenied();
+  const correct=same(challenge.digest,await recoveryDigest(env,row.slug,t,challenge.nonce,b.otp));
+  if(!correct){challenge.attempts++;if(challenge.attempts>=5)challenge.digest=null}
+  let session=null;
+  if(correct){
+   // Same ticket and attendance; all former access credentials become unusable.
+   session=random(24);t.sessionHash=await hash(session);t.sessionExpires=at+30*86400000;t.claimedAt=at;t.claimHash=null;t.claimExpires=0;t.generation++;t.recovery=null;
+   let replacement;do{replacement=codeForRecovery()}while(ticketByCode(s,replacement));t.code=replacement;
+   audit(s,'guest','self-recover',t.id)
+  }
+  if(now()-started>8000||now()>=challenge.expiresAt)return recoveryDenied();
+  const deadline=env.PASS_LOCAL==='1'?'? > ?':'CAST(? AS bigint) > GREATEST(CAST(? AS bigint),floor(extract(epoch FROM clock_timestamp())*1000)::bigint)';
+  const saved=await q(db,'UPDATE pass_events SET state=?,version=version+1 WHERE slug=? AND version=? AND '+deadline,JSON.stringify(s),row.slug,Number(row.version),challenge.expiresAt,now()).run();
+  if(saved.meta.changes!==1)continue;
+  return correct?json({recovered:true,event:row.slug},200,{'Set-Cookie':sessionCookie(row.slug,session,env.PASS_LOCAL==='1')}):recoveryDenied()
+ }
+ return send?recoveryReply():recoveryDenied()
+}
 const passportToken=request=>request.headers.get('Cookie')?.split(/;\s*/).find(x=>x.startsWith('os_passport='))?.split('=')[1];
 const passportCookie=(token,local,age=31536000)=>'os_passport='+token+'; Path=/api/pass/; HttpOnly; SameSite=Strict; Max-Age='+age+(local?'':'; Secure');
 async function passportRead(db,request,slug){const token=passportToken(request);if(!token||!/^[a-f0-9]{48}$/.test(token))return {stamps:[],saved:false};const id=await hash(token),row=await q(db,'SELECT state FROM pass_passports WHERE id=? AND expires_at>?',id,now()).first();const stamps=row?JSON.parse(row.state).stamps:[];return {stamps:stamps.map(({event,title,edition,at,verifiedDate})=>({event,title,edition,at,verifiedDate:!!verifiedDate})),saved:stamps.some(x=>x.event===slug&&x.verifiedDate)}}
@@ -288,7 +363,7 @@ async function requestBody(request){
  return body;
 }
 export function createPassWorker(assets={}){
- return {async fetch(request,env){
+ return {async fetch(request,env,ctx){
  try{const u=new URL(request.url),path=u.pathname;if(path==='/pass'||path==='/pass/team')return Response.redirect(u.origin+path+'/'+u.search,308);
  if(!path.startsWith('/api/pass/')){const asset=assets[path];if(!asset)return new Response('Not found',{status:404});const etag=asset[2];
  const cached=!!etag&&['GET','HEAD'].includes(request.method)&&request.headers.get('If-None-Match')?.split(',').some(value=>value.trim()==='*'||value.trim().replace(/^W\//,'')===etag);
@@ -298,6 +373,7 @@ export function createPassWorker(assets={}){
  need(env.PASS_SECRET&&env.PASS_SECRET.length>=32&&(env.PASS_DB||env.DATABASE_URL),503,'Pass is not configured');const db=env.PASS_DB||neonRoomDb(env.DATABASE_URL),legacyRole=roleFor(request,env);let role=null,staffId=null,staffRole=null;
  need(['GET','POST'].includes(request.method),405,'Method not allowed');let b={};if(request.method==='POST'){need(request.headers.get('Origin')===u.origin,403,'Request origin rejected');need(request.headers.get('Content-Type')?.startsWith('application/json'),415,'Use JSON');b=await requestBody(request)}
  if(slug==='staff-auth')return await authHandle(db,request,env,action,b);
+ if(slug==='recovery'&&['request','verify'].includes(action))return await recoveryHandle(db,env,request,action,b,ctx);
  if(request.headers.get('X-OffScript-Staff')==='1'){const account=await staffAccount(db,request);staffRole=account;role=account?permissionsFor(account):null;staffId=account?.id||null;}else if(env.PASS_LOCAL==='1')role=legacyRole;
  if(action==='create'){need(request.method==='POST',405,'Method not allowed');authorize(role,'admin');const title=clean(b.title,100),edition=clean(b.edition,30);need(title&&edition,400,'Event title and edition required');const s={title,edition,venue:clean(b.venue,200),programme:clean(b.programme,1000),...eventSchedule(b),tickets:[],payments:[],blocks:[],signals:[],plan:null,round:0,poll:null,audit:[]};audit(s,staffId?role+'#'+staffId:role,'create',slug);const r=await q(db,'INSERT INTO pass_events(slug,version,state) VALUES(?,0,?) ON CONFLICT(slug) DO NOTHING',slug,JSON.stringify(s)).run();need(r.meta.changes===1,409,'Event already exists');return json({event:publicEvent(s)},201)}
  if(action==='claim'){need(request.method==='POST',405,'Method not allowed');await throttle(db,env,request,slug,b)}
@@ -336,7 +412,7 @@ export function createPassWorker(assets={}){
     const passes=[];for(const g of b.guests){need(g&&typeof g==='object'&&!Array.isArray(g),400,'Enter guest details for each pass');const name=clean(g.name,120),phone=normalizePhone(g.phone),email=clean(g.email,160);need(name&&phone&&(!email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),400,'Valid name and phone required for each guest');let c;do{c=code()}while(ticketByCode(s,c));const claim=random(24),id=random(8);const t={id,code:c,name,phone,email,reference:ref,type:b.amount===0?'complimentary':'paid',claimHash:await hash(claim),claimExpires:now()+30*86400000,sessionHash:null,sessionExpires:0,generation:1,revoked:false,checkedIn:null,consent:false,nickname:'',interests:[],goal:'',participation:''};s.tickets.push(t);passes.push({id,code:c,name,phone,email,claim})}
     s.payments.push({reference:ref,amount:b.amount,quantity:passes.length,verifiedAt:now()});if(s.seating&&!s.seating.published)s.seating.dirty=true;else if(s.seating?.published){try{s.seating=seatingPlan(s,{rows:s.seating.rows,perRow:s.seating.perRow,seed:s.seating.seed??42})}catch(e){if(!(e instanceof Fault)||e.status!==409)throw e}}if(!s.round)invalidate(s);audit(s,staffId?role+'#'+staffId:role,'issue',ref);out={passes};status=201
   }else if(action==='claim'){const t=ticketByCode(s,b.code);if(t&&!t.revoked&&cookieValue(request,slug)){try{const current=await sessionGuest(s,request,slug);if(current.id===t.id)return json({claimed:true,reopened:true})}catch{}}need(t&&!t.revoked&&t.claimHash&&t.claimExpires>now()&&typeof b.token==='string'&&/^[a-f0-9]{48}$/.test(b.token)&&same(t.claimHash,await hash(b.token)),401,'Invalid or expired private link; ask the team for help');need(s.audit.length<10000,507,'Audit capacity reached; archive before continuing');const session=random(24),sessionHash=await hash(session);if(!await saveClaim(db,env,slug,s,t,sessionHash,now()))continue;return json({claimed:true},200,{'Set-Cookie':sessionCookie(slug,session,env.PASS_LOCAL==='1')})
-  }else if(action==='recover'||action==='revoke'){authorize(role,action==='recover'?'issuer':'admin');const t=ticketByCode(s,b.code);need(t&&!t.revoked,404,'Active pass not found');t.generation++;t.sessionHash=null;t.sessionExpires=0;t.claimHash=null;t.claimExpires=0;removeSignals(s,t.id);
+  }else if(action==='recover'||action==='revoke'){authorize(role,action==='recover'?'issuer':'admin');const t=ticketByCode(s,b.code);need(t&&!t.revoked,404,'Active pass not found');t.generation++;t.sessionHash=null;t.sessionExpires=0;t.claimHash=null;t.claimExpires=0;t.recovery=null;removeSignals(s,t.id);
     if(action==='revoke'){t.revoked=true;if(s.seating){if(!s.seating.published)s.seating.dirty=true;else{const i=s.seating.slots.indexOf(t.id);if(i>=0)s.seating.slots[i]=null;s.seating.metrics=null}}t.consent=false;t.interests=[];t.nickname='';t.goal='';t.participation='';for(const p of allPolls(s))delete p.votes[t.id];if(s.poll)delete s.poll.votes[t.id];invalidate(s);out={revoked:true}}else{let replacement;do{replacement=code()}while(ticketByCode(s,replacement));t.code=replacement;const claim=random(24);t.claimHash=await hash(claim);t.claimExpires=now()+30*86400000;out={pass:{id:t.id,code:t.code,name:t.name,phone:t.phone,email:t.email,claim}}}audit(s,staffId?role+'#'+staffId:role,action,t.id)
   }else if(action==='scan-preview'){authorize(role,'scanner');const a=clean(b.admission,120),short=!a.includes('.'),t=short?ticketByCode(s,a):s.tickets.find(t=>t.id===a.split('.')[0]&&!t.revoked);need(t&&!t.revoked&&(short||same(a,await admission(env,slug,t))),404,'Invalid or wrong-event admission pass');need(!t.checkedIn,409,'Already checked in');return json({ticket:viewTicket(t),seat:guestSeat(s,t)})
   }else if(action==='scan'){authorize(role,'scanner');const a=clean(b.admission,120);const short=!a.includes('.');const id=a.split('.')[0],t=short?ticketByCode(s,a):s.tickets.find(t=>t.id===id&&!t.revoked);need(t&&!t.revoked&&(short||same(a,await admission(env,slug,t))),404,'Invalid or wrong-event admission pass');if(short)need(b.confirmed===true,400,'Confirm the guest identity before check-in');need(!t.checkedIn,409,'Already checked in');need(!s.completedAt,409,'Event is completed');t.checkedIn=now();if(!s.round&&s.plan?.mode==='checked-in')invalidate(s);audit(s,staffId?role+'#'+staffId:role,'scan',t.id);out={ticket:viewTicket(t),seat:guestSeat(s,t)}

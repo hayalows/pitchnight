@@ -7,6 +7,7 @@ on:
       - feature/pass-v10-pilot
       - feature/pass-v11-reliability
       - feature/pass-v12-readiness
+      - feature/pass-v13-recovery
   workflow_dispatch:
 permissions:
   contents: read

@@ -12,6 +12,6 @@
     "check:design": "node site/check-design.mjs",
     "check:connection": "node connection/tests/engine.e2e.mjs && node connection/tests/room.e2e.mjs",
     "check:pass": "node pass/tests/api.e2e.mjs && node pass/tests/staff-auth.e2e.mjs && node pass/tests/v09.e2e.mjs && node pass/tests/v095-linked-stress.e2e.mjs",
-    "check:release": "npm run build && node pass/build-edge.mjs && npm run check && node pass/tests/v095-linked-stress.e2e.mjs --bundle && node pass/tests/v11-concurrency.e2e.mjs"
+    "check:release": "npm run build && node pass/build-edge.mjs && npm run check && node pass/tests/v095-linked-stress.e2e.mjs --bundle && node pass/tests/v11-concurrency.e2e.mjs && node pass/tests/v13-recovery.e2e.mjs"
   }
 }
