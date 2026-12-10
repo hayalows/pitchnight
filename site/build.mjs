@@ -77,7 +77,11 @@ function render(src){
   const usedStk=new Set();
   if(txt.includes("{{STICKER_ALL}}")){stickers.forEach((_,i)=>usedStk.add(i));txt=txt.replaceAll("{{STICKER_ALL}}","")}
   txt=txt.replace(/\{\{STICKER_(\d\d)\}\}/g,(m,n)=>{usedStk.add(Number(n)-1);return sticker(Number(n)-1)});
-  txt=txt.replace(/\{\{OBJECT_(\d\d)\}\}/g,(m,n)=>object(Number(n)-1));
+  let objectInstance=0;
+  txt=txt.replace(/\{\{OBJECT_(\d\d)\}\}/g,(m,n)=>{
+    const suffix='-p'+(++objectInstance);
+    return object(Number(n)-1).replace(/obj-cut-\d\d/g,id=>id+suffix).replace('class="obj-art"','class="obj-art" data-prop-object="'+n+'"');
+  });
   txt=txt.replace("{{PROP_SYMBOLS}}",()=>[...used].sort((a,b)=>a-b).map(propSymbol).join("")+[...usedStk].sort((a,b)=>a-b).map(stickerSymbol).join(""));
   for(const [a,b] of Object.entries(logoTokens))txt=txt.replaceAll(a,()=>b);
   const left=txt.match(/\{\{[A-Z_0-9]+\}\}/);
