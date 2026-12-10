@@ -35,6 +35,25 @@ export function optimizeSeats(people,blocks,rows,perRow,previous,seed=42){
   m=evaluate(v);if(!bestM||m.objective>bestM.objective){best=v;bestM=m}
  }
  if(!best)return{ok:false,error:'No safe arrangement found within the search budget. Add spare seats or review restrictions.'};
+ // Repair uncovered consenting guests with a bounded, deterministic best swap.
+ // Keep the full lexicographic objective monotone, including occupied edges.
+ const eligible=people.map((p,i)=>p.consent&&(p.interests||[]).length?i:-1);
+ for(let step=0;step<Math.min(12,n);step++){
+  let pickI=-1,pickJ=-1,gain=0;
+  for(const i of movable){const a=best[i];if(a<0||eligible[a]<0)continue;
+   const l=left[i]<0?-1:best[left[i]],r=right[i]<0?-1:best[right[i]];
+   if(w(a,l)>0||w(a,r)>0)continue;
+   for(const j of movable){if(i===j||best[i]===best[j])continue;
+    attempts++;const count=collect(i,j);let before=0;for(let x=0;x<count;x++)before+=contribution(best,affected[x]);
+    const b=best[j];best[i]=b;best[j]=a;
+    if(valid(best,i,b)&&valid(best,j,a)){let after=0;for(let x=0;x<count;x++)after+=contribution(best,affected[x]);if(after-before>gain){gain=after-before;pickI=i;pickJ=j}}
+    best[i]=a;best[j]=b;
+   }
+  }
+  if(pickI<0)break;
+  [best[pickI],best[pickJ]]=[best[pickJ],best[pickI]];accepted++;
+ }
+ bestM=evaluate(best);
  // Final independent feasibility check, including fixed published seats.
  if(best.filter(i=>i>=0).length!==n||new Set([...best].filter(i=>i>=0)).size!==n||[...best].some((a,i)=>!valid(best,i,a)||fixed[i]&&a!==empty[i]))return{ok:false,error:'Seat verification failed; no assignment was changed.'};
  const publicM=m=>({anchors:m.anchors,pairs:m.pairs,value:m.value});
