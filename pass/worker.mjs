@@ -308,7 +308,7 @@ async function keyRow(db,env,digest){
  const value=local?digest:JSON.stringify([digest]);
  return q(db,'WITH matches AS (SELECT slug,version,state FROM pass_events WHERE '+predicate+' LIMIT 2) SELECT slug,version,state FROM matches WHERE (SELECT COUNT(*) FROM matches)=1',value,value).first()
 }
-async function saveKeySession(db,env,slug,s,t,digest,assist,sessionHash,at){
+async function saveKeySession(db,env,slug,s,t,digest,assist,sessionHash,at,includeDashboard=false){
  const i=s.tickets.findIndex(x=>x.id===t.id),local=env.PASS_LOCAL==='1',tp=['tickets',i];
  need(i>=0&&/^[a-f0-9]{16}$/.test(t.id),401,'Invalid private code');
  const path=a=>local?"'"+'$'+a.map(x=>typeof x==='number'?'['+x+']':'."'+x+'"').join('')+"'":"'{"+a.join(',')+"}'";
@@ -323,6 +323,7 @@ async function saveKeySession(db,env,slug,s,t,digest,assist,sessionHash,at){
  const deadline=local?'?':'GREATEST(CAST(? AS bigint),floor(extract(epoch FROM clock_timestamp())*1000)::bigint)';
  const len=local?"json_array_length(state,'$.audit')":"jsonb_array_length(state::jsonb -> 'audit')";
  const sql='UPDATE pass_events SET state='+expr+',version=version+1 WHERE slug=? AND '+val([...tp,'id'])+'=? AND '+val([...tp,field])+'=? AND '+num([...tp,expires])+'>'+deadline+' AND '+num([...tp,'generation'])+'=CAST(? AS '+(local?'INTEGER':'bigint')+') AND '+falsey([...tp,'revoked'])+' AND '+len+'<10000';
+ if(includeDashboard)return q(db,sql+' RETURNING state,version',...args,slug,t.id,digest,at,t.generation).first();
  return (await q(db,sql,...args,slug,t.id,digest,at,t.generation).run()).meta.changes===1
 }
 async function keyHandle(db,env,request,b){
@@ -343,8 +344,12 @@ async function keyHandle(db,env,request,b){
  // Event cookies are path-scoped. Saved browser sessions resume on their event dashboard;
  // every explicit private-code sign-in establishes a fresh session.
  const session=random(24),sessionHash=await hash(session);
- if(!await saveKeySession(db,env,row.slug,s,t,digest,assist,sessionHash,at))return keyDenied();
- return json({opened:true,event:row.slug,assisted:assist},200,{'Set-Cookie':sessionCookie(row.slug,session,env.PASS_LOCAL==='1')})
+ const includeDashboard=b.includeDashboard===true,updated=await saveKeySession(db,env,row.slug,s,t,digest,assist,sessionHash,at,includeDashboard);if(!updated)return keyDenied();
+ const reply={opened:true,event:row.slug,assisted:assist};
+ // The committed row is the source of truth; never return raw event state or credential hashes.
+ // A snapshot failure must not strand a successfully authenticated guest.
+ if(includeDashboard){try{const state=JSON.parse(updated.state),guest=state.tickets.find(x=>x.id===t.id&&!x.revoked&&same(x.sessionHash,sessionHash));if(guest){const view=await guestView(state,guest,env,row.slug);const tag=await dashboardTag(state,guest,row.slug,updated.version);reply.dashboard=view;reply.dashboardTag=tag}}catch{}}
+ return json(reply,200,{'Set-Cookie':sessionCookie(row.slug,session,env.PASS_LOCAL==='1')})
 }
 const passportToken=request=>request.headers.get('Cookie')?.split(/;\s*/).find(x=>x.startsWith('os_passport='))?.split('=')[1];
 const passportCookie=(token,local,age=31536000)=>'os_passport='+token+'; Path=/api/pass/; HttpOnly; SameSite=Strict; Max-Age='+age+(local?'':'; Secure');

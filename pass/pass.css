@@ -636,4 +636,17 @@ body.ps-checked-in .px-stub-code .ui-fine{display:none}
   .px-ticket-sticker{width:88px;top:-44px}
 }
 @media (max-width:420px){.px-ticket-kicker{display:none}.px-ticket-head{padding-right:76px}.px-ticket-sticker{width:80px}}
-.px-hello h2[data-long]{font-size:clamp(1.9rem,5.6vw,3.4rem)}
+/* The message stays prominent, the full name sits below it. */
+.px-hello>div{min-width:0;flex:1}
+.px-hello h2{line-height:1;margin-bottom:0;overflow-wrap:anywhere}
+.px-greeting-line{display:block}
+.px-greeting-name{display:block;font:600 clamp(1.1rem,4.7vw,1.55rem)/1.25 var(--body);text-transform:none;letter-spacing:0;margin-top:9px;overflow-wrap:anywhere}
+.px-reel.is-paused .px-reel-col{will-change:auto}
+.ox-welcome{animation:none}
+.ox-welcome-art{animation:none}
+.ox-welcome-name{font-size:clamp(2rem,7.5vw,4rem);max-width:100%;line-height:1.02}
+@media(max-width:899px){
+ .px-view:not([hidden]),.ox-pane:not([hidden]),.px-ticket,.px-ticket-sticker .stk,.px-ticket-stamp,.ox-mast-art,.ox-confirm,#issue-payment,.px-style-panel,.px-phones,.px-phones-art{animation:none}
+ .px-live i,.ox-phase[data-phase=open]::before,.ox-onair-dot,.ops-tool-state.is-live::before{animation:none}
+ .px-reel.is-paused .px-reel-col{transform:none;animation:none}
+}

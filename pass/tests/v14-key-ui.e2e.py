@@ -22,7 +22,7 @@ with sync_playwright() as pw:
     page.locator("#private-code").fill("XXXX-XXXX-XXXX-XXXX")
     page.locator("#key-form button").click()
     expect(page.locator("#guest-status")).to_contain_text("invalid or expired")
-    assert requests==[{"key":"XXXX-XXXX-XXXX-XXXX"}]
+    assert requests==[{"key":"XXXX-XXXX-XXXX-XXXX","includeDashboard":True}]
     assert not page.locator("#claim-manual").get_attribute("open")
     assert not page.locator("#recovery-panel").get_attribute("open")
     page.get_by_text("I have my link",exact=True).click()

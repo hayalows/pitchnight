@@ -71,6 +71,27 @@ with sync_playwright() as p:
             t.evaluate(f"document.querySelector('[data-pane={pane}]').click()");t.wait_for_timeout(120);assert t.evaluate(EDGE)==0,("team",w,pane)
     # 8. The guest sees admission: greeting and stamp (dashboard refresh).
     g.reload();expect(g.locator("#guest-name-display")).to_contain_text("Fictional Paster")
+    # Mobile admission greeting, actual code sign-in and request budget.
+    fast=b.new_context(viewport={"width":320,"height":844},is_mobile=True,has_touch=True)
+    f=fast.new_page();f.on("pageerror",lambda e:errors.append(str(e)))
+    requests=[]
+    f.on("request",lambda r:requests.append(r.url) if "/api/pass/" in r.url else None)
+    f.goto(base+"/pass/")
+    expect(f.locator("[data-reel]")).to_have_class("px-reel is-paused")
+    assert f.locator("[data-reel] .stk").count()==8
+    f.locator("#private-code").fill(tickets[1]["key"])
+    f.locator("#key-form button").click()
+    expect(f.locator("#guest-dashboard")).to_be_visible()
+    expect(f.locator("#guest-name-display .px-greeting-line")).to_have_text("You're in.")
+    expect(f.locator("#guest-name-display .px-greeting-name")).to_have_text("Fictional Door")
+    assert f.locator("#guest-name-display .px-greeting-name").bounding_box()["y"]>f.locator("#guest-name-display .px-greeting-line").bounding_box()["y"]
+    assert not any(x.endswith("/dashboard") or x.endswith("/passport") for x in requests),requests
+    assert sum(x.endswith("/access/open") for x in requests)==1,requests
+    expect(f.locator("#ticket-person")).to_have_text("Fictional Door")
+    assert f.evaluate("document.documentElement.scrollWidth<=innerWidth+2")
+    f.screenshot(path="v21-mobile-welcome.png",full_page=True)
+    print("PASS V2.1 mobile: two-line greeting, 8 static reel elements, 1 access request, no initial dashboard/Passport request",flush=True)
+    fast.close()
     assert not errors,errors
     b.close()
 print("PASS V2 experience: link paste, door mode, personal look, one-screen issue, WhatsApp first, fresh New pass, check-in confirm/cancel/welcome, filters, shortcuts, 320-1280 edges",flush=True)
