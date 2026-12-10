@@ -80,3 +80,21 @@
 ::view-transition-old(root){animation-duration:.12s;animation-timing-function:ease-out}
 ::view-transition-new(root){animation-duration:.16s;animation-timing-function:ease-in}
 @media(prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation-duration:.01ms}}
+
+/* Prop Pack 02: editorial placements; art is decorative and never intercepts a control. */
+.obj-art{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
+.story-prop .obj-art{width:100%;height:100%}
+.object-editorial{width:clamp(132px,17vw,224px);margin:12px 0 0 auto;rotate:-5deg}
+.object-next-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(72px,120px);align-items:center;gap:10px;width:100%}
+.object-next-head h2{margin:0}
+.object-next{width:100%;rotate:5deg}
+.object-join,.object-connection{width:min(100%,250px);rotate:0deg}
+@media(max-width:720px){
+ .object-editorial{width:120px;margin:8px 0 0 auto}
+ .object-next-head{grid-template-columns:minmax(0,1fr) 86px}
+ .object-join-side{grid-template-columns:100px minmax(0,1fr);align-items:center;gap:14px}
+ .object-join{width:100%;margin:0}
+ .object-join-side .page-lede{margin:0}
+ .object-connection{width:min(54%,164px)}
+ .step-prop:has(.obj-art){width:min(64%,200px);margin-top:6px}
+}
