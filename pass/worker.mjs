@@ -31,7 +31,15 @@ const eventEnded=s=>!!s.completedAt||!!s.endsAt&&now()>=s.endsAt;
 const eventPhase=s=>eventEnded(s)?'completed':s.rehearsalEnd?'rehearsal':s.eventDate&&now()<Date.parse(s.eventDate+'T00:00:00Z')?'upcoming':'open';
 function applyEnd(s){if(!eventEnded(s))return;if(!s.completedAt)s.completedAt=s.endsAt;for(const p of allPolls(s))if(!p.closedAt||p.closedAt>s.completedAt)p.closedAt=Math.min(s.completedAt,p.closesAt||s.completedAt);s.polls=allPolls(s);s.roundPaused=!!s.round;s.roundEndsAt=null;s.rehearsalEnd=false}
 const publicEvent=s=>({title:s.title,edition:s.edition,venue:s.venue,programme:s.programme,eventDate:s.eventDate||null,endsAt:s.endsAt||null,completedAt:s.completedAt||null,phase:eventPhase(s),rehearsalEnd:!!s.rehearsalEnd});
-function eventSchedule(b){const date=clean(b.eventDate,10),end=clean(b.endsAt,16);need(!date||/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date+'T00:00:00Z'))&&new Date(date+'T00:00:00Z').toISOString().slice(0,10)===date,400,'Choose a valid event date');need(!end||date&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(end)&&Number.isFinite(Date.parse(end+'Z'))&&Date.parse(end+'Z')>=Date.parse(date+'T00:00:00Z'),400,'Choose an event end on or after the event date');return {eventDate:date||null,endsAt:date?(end?Date.parse(end+'Z'):Date.parse(date+'T00:00:00Z')+86400000):null}}
+function eventSchedule(b){
+ const date=b.eventDate??'',end=b.endsAt??'';
+ const midnight=Date.parse(date+'T00:00:00Z'),deadline=Date.parse(end+'Z');
+ const dateValid=typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(midnight)&&new Date(midnight).toISOString().slice(0,10)===date;
+ need(date===''||dateValid,400,'Choose a valid event date');
+ const endValid=dateValid&&typeof end==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(end)&&Number.isFinite(deadline)&&new Date(deadline).toISOString().slice(0,16)===end&&deadline>=midnight;
+ need(end===''||endValid,400,'Choose a valid end time on or after the event date');
+ return {eventDate:date||null,endsAt:date?(end?deadline:midnight+86400000):null};
+}
 const stampEligible=(s,t)=>!!(s.eventDate&&s.endsAt&&s.completedAt&&now()>=s.endsAt&&t.checkedIn&&!t.revoked&&!s.rehearsalEnd&&t.checkedIn>=Date.parse(s.eventDate+'T00:00:00Z')&&t.checkedIn<=s.endsAt&&t.checkedIn<=s.completedAt);
 const active=s=>s.tickets.filter(t=>!t.revoked);
 const viewTicket=t=>({id:t.id,code:t.code,name:t.name,checkedIn:!!t.checkedIn,revoked:!!t.revoked,type:t.type});
