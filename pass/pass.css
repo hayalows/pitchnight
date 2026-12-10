@@ -202,3 +202,10 @@ body[data-page=pass] .page-hero .page-title{line-height:1}
 .ps-claim #recovery-request,.ps-claim #recovery-verify{display:grid;gap:12px;margin:12px 0}
 .ps-claim #recovery-request[hidden],.ps-claim #recovery-verify[hidden]{display:none}
 .ps-claim #recovery-message{margin:12px 0;overflow-wrap:anywhere}
+
+/* V1.4: private credentials never appear in admission QR or guest lists. */
+#key-form{display:grid;gap:12px;margin:16px 0}
+#private-code,.ps-private-code,#key-result-value{font-family:var(--body);font-variant-numeric:tabular-nums;letter-spacing:.05em;overflow-wrap:anywhere}
+.ps-key-settings{margin:20px 0}
+#key-result{margin-top:14px;display:grid;gap:10px}
+#key-result[hidden],#assist-result[hidden]{display:none}

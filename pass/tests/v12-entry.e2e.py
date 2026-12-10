@@ -1,13 +1,14 @@
-﻿from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright, expect
 from pathlib import Path
 import json, urllib.request, urllib.parse, os
-base="http://127.0.0.1:8794"
+import os
+base="http://127.0.0.1:"+os.environ.get("PASS_TEST_PORT","8794")
 slug="fictional-v12-entry"
 def api(action,data):
     req=urllib.request.Request(base+"/api/pass/"+slug+"/"+action,data=json.dumps(data).encode(),headers={"Authorization":"Bearer fictional-admin","Content-Type":"application/json","Origin":base})
     with urllib.request.urlopen(req) as r:return json.load(r)
 api("create",{"title":"Fictional January rehearsal","edition":"TEST","eventDate":"2027-01-03","opensAt":"2027-01-03T17:00","endsAt":"2027-01-03T21:00"})
-tickets=api("issue",{"reference":"FICT-V12-ENTRY","amount":0,"verified":True,"guests":[{"name":"Fictional Direct","phone":"+12025550101"},{"name":"Fictional Paste","phone":"+12025550102"},{"name":"Fictional Retry","phone":"+12025550103"},{"name":"Fictional Resume","phone":"+12025550104"}]})["passes"]
+tickets=api("issue",{"reference":"FICT-V12-ENTRY","amount":0,"verified":True,"guests":[{"name":"Fictional Direct","phone":"+12025550101"},{"name":"Fictional Paste","phone":"+12025550102"},{"name":"Fictional Retry","phone":"+12025550103"},{"name":"Fictional Resume","phone":"+12025550104"},{"name":"Fictional Key Only","phone":"+12025550105"}]})["passes"]
 def link(t):return base+"/pass/?event="+slug+"#"+urllib.parse.urlencode({"code":t["code"],"claim":t["claim"]})
 def verify_geometry(p):
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth+2")
@@ -56,6 +57,22 @@ def test(browser,engine):
     # New browser with already consumed token cannot view another guest.
     c2=browser.new_context();r=c2.new_page();r.goto(link(tickets[2]));expect(r.locator("#claim-panel")).to_be_visible();expect(r.locator("#guest-status")).to_contain_text("Invalid or expired");expect(r.locator("#guest-dashboard")).to_be_hidden();c2.close()
     c3=browser.new_context(viewport={"width":1280,"height":900});r=c3.new_page();r.goto(link(tickets[0]));expect(r.locator("#guest-dashboard")).to_be_visible();verify_geometry(r);shot(r,"v12-desktop-"+engine+".png");r.locator("#guest-next-go").click();expect(r.locator("#profile-form")).to_be_visible();r.locator("#consent").check();r.get_by_label("music",exact=True).check();r.locator("#profile-save").click();expect(r.locator("#profile-saved-title")).to_contain_text("Preferences saved");c3.close()
+    # Fifth fictional ticket: no email, no event selection, real local API.
+    ck=browser.new_context(viewport={"width":390,"height":844})
+    k=ck.new_page()
+    k.on("pageerror",lambda e:errors.append(str(e)))
+    k.goto(base+"/pass/")
+    k.locator("#private-code").fill(tickets[4]["key"])
+    k.locator("#key-form button").click()
+    expect(k.locator("#guest-dashboard")).to_be_visible()
+    expect(k.locator("#guest-name-display")).to_contain_text("Fictional Key Only")
+    expect(k.locator("#private-code")).to_have_value("")
+    k.reload()
+    expect(k.locator("#guest-name-display")).to_contain_text("Fictional Key Only")
+    k.locator("#key-settings summary").click()
+    expect(k.locator("#key-settings-intro")).to_contain_text("active")
+    ck.close()
+    print("PASS real local browser private-code opening and saved return without email",flush=True)
     assert not errors,errors
     print("PASS",engine,"direct link, paste, foreign URL denial, no raw token in storage, 320/360/390/414/768/1280, privacy choice, saved return, network retry, replay rejection, desktop",flush=True)
 with sync_playwright() as p:

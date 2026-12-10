@@ -1,6 +1,7 @@
 from playwright.sync_api import sync_playwright, expect
 import uuid
-base="http://127.0.0.1:8794"
+import os
+base="http://127.0.0.1:"+os.environ.get("PASS_TEST_PORT","8794")
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=__import__("os").environ.get("CHROME",r"C:\Program Files\Google\Chrome\Application\chrome.exe"),headless=True)
  owner=b.new_context(viewport={"width":390,"height":844});page=owner.new_page();errors=[];page.on("pageerror",lambda e:errors.append(str(e)))

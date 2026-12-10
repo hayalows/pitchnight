@@ -1,6 +1,7 @@
-﻿from playwright.sync_api import sync_playwright, expect
+from playwright.sync_api import sync_playwright, expect
 import json, os
-base="http://127.0.0.1:8794"
+import os
+base="http://127.0.0.1:"+os.environ.get("PASS_TEST_PORT","8794")
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get("CHROME",r"C:\Program Files\Google\Chrome\Application\chrome.exe"),headless=True)
     ctx=browser.new_context(viewport={"width":320,"height":800})

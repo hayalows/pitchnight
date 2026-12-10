@@ -6,7 +6,8 @@ const TAGS=new Set('music finance technology design business photography travel 
 const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async x=>hex(await crypto.subtle.digest('SHA-256',encoder.encode(x)));
-const sign=async(k,x)=>hex(await crypto.subtle.sign('HMAC',await crypto.subtle.importKey('raw',encoder.encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']),encoder.encode(x)));
+let hmacSecret=null,hmacKey=null;
+const sign=async(k,x)=>{if(hmacSecret!==k||!hmacKey){hmacSecret=k;hmacKey=crypto.subtle.importKey('raw',encoder.encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign'])}const key=hmacKey;return hex(await crypto.subtle.sign('HMAC',await key,encoder.encode(x)))};
 const same=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let x=0;for(let i=0;i<a.length;i++)x|=a.charCodeAt(i)^b.charCodeAt(i);return x===0};
 const code=()=>{let x=0n;for(const b of crypto.getRandomValues(new Uint8Array(5)))x=(x<<8n)|BigInt(b);let s='';for(let i=0;i<8;i++){s=alphabet[Number(x&31n)]+s;x>>=5n}return s.slice(0,4)+'-'+s.slice(4)};
 const normalize=x=>typeof x==='string'?x.trim().toUpperCase().replace(/[ -]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1'):'';
@@ -80,7 +81,7 @@ function assignedEncounters(s, guest){
 // before considering it, and include time-driven state changes even without a DB write.
 async function dashboardTag(s,t,slug,version){
  const timeState=[eventPhase(s),!!(s.activity?.endsAt>now()),!!(s.roundEndsAt>now()),allPolls(s).map(p=>Number(pollClosed(p))).join('')].join('|');
- return '"'+await hash('dashboard-v12|'+slug+'|'+t.id+'|'+version+'|'+timeState)+'"'
+ return '"'+await hash('dashboard-v14|'+slug+'|'+t.id+'|'+version+'|'+timeState)+'"'
 }
 function nextGuestAction(s,t,seat,group,polls,activity){
  const phase=eventPhase(s);
@@ -109,7 +110,7 @@ async function guestView(s,t,env,slug){
  const matches=s.tickets.filter(b=>outgoing.has(b.id)&&incoming.has(b.id)&&canConnect(s,t,b)).map(b=>({id:b.id,alias:aliases.get(b.id)}));
  const recommendations=suggest(t,s.tickets,s.blocks,s.signals,assignedEncounters(s,t)).map(entry=>({...entry,alias:aliases.get(entry.id)}));
  const seat=guestSeat(s,t),polls=t.checkedIn?pollsView(s,t):[],activity=t.checkedIn&&!eventEnded(s)&&!s.rehearsalEnd&&s.activity?.endsAt>now()?s.activity:null;
- return {event:publicEvent(s),ticket:viewTicket(t),seat,profile:profile(t),connectionAlias:aliases.get(t.id),nextAction:nextGuestAction(s,t,seat,group,polls,activity),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:group.length?s.roundEndsAt:null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),waitingForGroup:!!t.checkedIn&&roundActive(s)&&!group.length,roundFinished:!!s.round&&!roundActive(s)&&!s.roundPaused&&!eventEnded(s),group:group.map(id=>({id,alias:id===t.id?'You ('+aliases.get(id)+')':aliases.get(id)||'Guest'})),recommendations,matches,activity,poll:t.checkedIn?pollView(s,t):null,polls,serverTime:now()};
+ return {event:publicEvent(s),ticket:viewTicket(t),privateKeyReady:!!(t.privateKeyHash&&t.privateKeyExpires>now()),seat,profile:profile(t),connectionAlias:aliases.get(t.id),nextAction:nextGuestAction(s,t,seat,group,polls,activity),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:group.length?s.roundEndsAt:null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),waitingForGroup:!!t.checkedIn&&roundActive(s)&&!group.length,roundFinished:!!s.round&&!roundActive(s)&&!s.roundPaused&&!eventEnded(s),group:group.map(id=>({id,alias:id===t.id?'You ('+aliases.get(id)+')':aliases.get(id)||'Guest'})),recommendations,matches,activity,poll:t.checkedIn?pollView(s,t):null,polls,serverTime:now()};
 }
 
 const seatLabel=(index,perRow)=>'R'+(Math.floor(index/perRow)+1)+'-'+String(index%perRow+1).padStart(2,'0');
@@ -281,7 +282,7 @@ async function recoveryHandle(db,env,request,action,b,ctx){
   let session=null;
   if(correct){
    // Same ticket and attendance; all former access credentials become unusable.
-   session=random(24);t.sessionHash=await hash(session);t.sessionExpires=at+30*86400000;t.claimedAt=at;t.claimHash=null;t.claimExpires=0;t.generation++;t.recovery=null;
+   session=random(24);t.sessionHash=await hash(session);t.sessionExpires=at+30*86400000;t.claimedAt=at;t.claimHash=null;t.claimExpires=0;t.generation++;t.recovery=null;clearPrivateKey(t);
    let replacement;do{replacement=codeForRecovery()}while(ticketByCode(s,replacement));t.code=replacement;
    audit(s,'guest','self-recover',t.id)
   }
@@ -292,6 +293,58 @@ async function recoveryHandle(db,env,request,action,b,ctx){
   return correct?json({recovered:true,event:row.slug},200,{'Set-Cookie':sessionCookie(row.slug,session,env.PASS_LOCAL==='1')}):recoveryDenied()
  }
  return send?recoveryReply():recoveryDenied()
+}
+// OffScript Key: 80 independently random bits, domain-separated keyed verifier.
+const PRIVATE_KEY_TTL=365*86400000,ASSIST_TTL=5*60000;
+const privateKey=()=>{const bytes=crypto.getRandomValues(new Uint8Array(10));let n=0n;for(const v of bytes)n=(n<<8n)|BigInt(v);let result='';for(let i=0;i<16;i++){result=alphabet[Number(n&31n)]+result;n>>=5n}return result.match(/.{4}/g).join('-')};
+const privateDigest=(env,value)=>sign(env.PASS_SECRET,'offscript-private-key-v1|'+normalize(value));
+const newPrivateKey=async(env,t)=>{const value=privateKey();t.privateKeyHash=await privateDigest(env,value);t.privateKeyExpires=now()+PRIVATE_KEY_TTL;return value};
+const clearPrivateKey=t=>{t.privateKeyHash=null;t.privateKeyExpires=0;t.assistHash=null;t.assistExpires=0};
+const keyDenied=()=>json({error:'That private code is invalid or expired. Check your booking message or ask the team for help.'},401);
+async function keyRow(db,env,digest){
+ const local=env.PASS_LOCAL==='1';
+ // Production has a targeted GIN expression index over verifier arrays only.
+ const predicate=local?"EXISTS (SELECT 1 FROM json_each(pass_events.state,'$.tickets') j WHERE json_extract(j.value,'$.privateKeyHash')=? OR json_extract(j.value,'$.assistHash')=?)":"(jsonb_path_query_array(state::jsonb,'$.tickets[*].privateKeyHash') @> CAST(? AS jsonb) OR jsonb_path_query_array(state::jsonb,'$.tickets[*].assistHash') @> CAST(? AS jsonb))";
+ const value=local?digest:JSON.stringify([digest]);
+ return q(db,'WITH matches AS (SELECT slug,version,state FROM pass_events WHERE '+predicate+' LIMIT 2) SELECT slug,version,state FROM matches WHERE (SELECT COUNT(*) FROM matches)=1',value,value).first()
+}
+async function saveKeySession(db,env,slug,s,t,digest,assist,sessionHash,at){
+ const i=s.tickets.findIndex(x=>x.id===t.id),local=env.PASS_LOCAL==='1',tp=['tickets',i];
+ need(i>=0&&/^[a-f0-9]{16}$/.test(t.id),401,'Invalid private code');
+ const path=a=>local?"'"+'$'+a.map(x=>typeof x==='number'?'['+x+']':'."'+x+'"').join('')+"'":"'{"+a.join(',')+"}'";
+ const val=a=>local?'json_extract(state,'+path(a)+')':'(state::jsonb #>> '+path(a)+')';
+ const num=a=>'CAST('+val(a)+' AS '+(local?'INTEGER':'bigint')+')';
+ const falsey=a=>local?'COALESCE('+val(a)+',0)=0':"COALESCE("+val(a)+",'false')='false'";
+ const field=assist?'assistHash':'privateKeyHash',expires=assist?'assistExpires':'privateKeyExpires';
+ const patch={sessionHash,sessionExpires:at+30*86400000,claimedAt:at,claimHash:null,claimExpires:0,generation:t.generation+1,recovery:null,assistHash:null,assistExpires:0,...(assist?{privateKeyHash:null,privateKeyExpires:0}:{})};
+ const entry={at,role:'guest',action:assist?'assist-open':'key-open',detail:t.id};
+ const params=Object.entries(patch),expr=local?'json_set(state,'+params.map(([k,v])=>path([...tp,k])+','+(v===null?'NULL':typeof v==='number'?'CAST(? AS INTEGER)':'?')).join(',')+",'$.audit[#]',json(?))":"(jsonb_set(jsonb_set(state::jsonb,"+path(tp)+",(state::jsonb #> "+path(tp)+") || CAST(? AS jsonb)), '{audit}', (state::jsonb -> 'audit') || CAST(? AS jsonb)))::text";
+ const args=local?[...params.filter(([,v])=>v!==null).map(([,v])=>v),JSON.stringify(entry)]:[JSON.stringify(patch),JSON.stringify([entry])];
+ const deadline=local?'?':'GREATEST(CAST(? AS bigint),floor(extract(epoch FROM clock_timestamp())*1000)::bigint)';
+ const len=local?"json_array_length(state,'$.audit')":"jsonb_array_length(state::jsonb -> 'audit')";
+ const sql='UPDATE pass_events SET state='+expr+',version=version+1 WHERE slug=? AND '+val([...tp,'id'])+'=? AND '+val([...tp,field])+'=? AND '+num([...tp,expires])+'>'+deadline+' AND '+num([...tp,'generation'])+'=CAST(? AS '+(local?'INTEGER':'bigint')+') AND '+falsey([...tp,'revoked'])+' AND '+len+'<10000';
+ return (await q(db,sql,...args,slug,t.id,digest,at,t.generation).run()).meta.changes===1
+}
+async function keyHandle(db,env,request,b){
+ need(request.method==='POST',405,'Method not allowed');
+ need(typeof b.key==='string'&&b.key.length<=40,400,'Enter your 16-character private code.');
+ const value=normalize(b.key);
+ need(/^[0-9A-HJKMNP-TV-Z]{16}$/.test(value),400,'Enter your 16-character private code, not the eight-character admission code.');
+ const ip=request.headers.get('CF-Connecting-IP')||'local';
+ // Shared event networks permit 500+ legitimate opens per minute; low per-key limit
+ // prevents replay abuse without revealing whether a code exists. Fixed-size IP buckets
+ // avoid writing arbitrary attacker-chosen credential digests for invalid keys.
+ need(await recoveryLimit(db,env,'key-ip|'+ip,600,60000),429,'Too many requests from this network. Try again in a minute.');
+ const digest=await privateDigest(env,value),row=await keyRow(db,env,digest);if(!row)return keyDenied();
+ const s=JSON.parse(row.state),at=now(),matches=s.tickets.filter(t=>!t.revoked&&((t.privateKeyExpires>at&&same(t.privateKeyHash,digest))||(t.assistExpires>at&&same(t.assistHash,digest))));
+ if(matches.length!==1)return keyDenied();
+ const t=matches[0],assist=same(t.assistHash,digest)&&t.assistExpires>at;
+ if(!await recoveryLimit(db,env,'key-valid|'+digest,12,60000))return keyDenied();
+ // Event cookies are path-scoped. Saved browser sessions resume on their event dashboard;
+ // every explicit private-code sign-in establishes a fresh session.
+ const session=random(24),sessionHash=await hash(session);
+ if(!await saveKeySession(db,env,row.slug,s,t,digest,assist,sessionHash,at))return keyDenied();
+ return json({opened:true,event:row.slug,assisted:assist},200,{'Set-Cookie':sessionCookie(row.slug,session,env.PASS_LOCAL==='1')})
 }
 const passportToken=request=>request.headers.get('Cookie')?.split(/;\s*/).find(x=>x.startsWith('os_passport='))?.split('=')[1];
 const passportCookie=(token,local,age=31536000)=>'os_passport='+token+'; Path=/api/pass/; HttpOnly; SameSite=Strict; Max-Age='+age+(local?'':'; Secure');
@@ -374,6 +427,7 @@ export function createPassWorker(assets={}){
  need(['GET','POST'].includes(request.method),405,'Method not allowed');let b={};if(request.method==='POST'){need(request.headers.get('Origin')===u.origin,403,'Request origin rejected');need(request.headers.get('Content-Type')?.startsWith('application/json'),415,'Use JSON');b=await requestBody(request)}
  if(slug==='staff-auth')return await authHandle(db,request,env,action,b);
  if(slug==='recovery'&&['request','verify'].includes(action))return await recoveryHandle(db,env,request,action,b,ctx);
+ if(slug==='access'&&action==='open')return await keyHandle(db,env,request,b);
  if(request.headers.get('X-OffScript-Staff')==='1'){const account=await staffAccount(db,request);staffRole=account;role=account?permissionsFor(account):null;staffId=account?.id||null;}else if(env.PASS_LOCAL==='1')role=legacyRole;
  if(action==='create'){need(request.method==='POST',405,'Method not allowed');authorize(role,'admin');const title=clean(b.title,100),edition=clean(b.edition,30);need(title&&edition,400,'Event title and edition required');const s={title,edition,venue:clean(b.venue,200),programme:clean(b.programme,1000),...eventSchedule(b),tickets:[],payments:[],blocks:[],signals:[],plan:null,round:0,poll:null,audit:[]};audit(s,staffId?role+'#'+staffId:role,'create',slug);const r=await q(db,'INSERT INTO pass_events(slug,version,state) VALUES(?,0,?) ON CONFLICT(slug) DO NOTHING',slug,JSON.stringify(s)).run();need(r.meta.changes===1,409,'Event already exists');return json({event:publicEvent(s)},201)}
  if(action==='claim'){need(request.method==='POST',405,'Method not allowed');await throttle(db,env,request,slug,b)}
@@ -409,11 +463,12 @@ export function createPassWorker(assets={}){
   }else if(action==='edit-event'){authorize(role,'admin');const title=clean(b.title,100),edition=clean(b.edition,30);need(title&&edition,400,'Event title and edition required');s.title=title;s.edition=edition;s.venue=clean(b.venue,200);s.programme=clean(b.programme,1000);if('eventDate' in b||'endsAt' in b||'opensAt' in b){const next=eventSchedule({...b,opensAt:b.opensAt??(b.eventDate===s.eventDate&&s.opensAt?new Date(s.opensAt).toISOString().slice(0,16):'')});need(!s.completedAt||next.eventDate===s.eventDate&&next.endsAt===s.endsAt&&next.opensAt===(s.opensAt??null),409,'Completed event dates are locked');need(!s.tickets.some(t=>t.checkedIn)||next.eventDate===s.eventDate&&openingTime(next)===openingTime(s),409,'The event date and doors-open time are locked after the first check-in');need(!s.tickets.some(t=>t.checkedIn&&next.endsAt&&t.checkedIn>next.endsAt),409,'The event end cannot precede a recorded check-in');Object.assign(s,next)}audit(s,staffId?role+'#'+staffId:role,'edit-event',slug);out={event:publicEvent(s)}
   }else if(action==='guest-detail'){authorize(role,'admin');const t=ticketByCode(s,b.code);need(t,404,'Guest not found');return json({ticket:{...viewTicket(t),phone:t.phone,email:t.email,reference:t.reference,claimed:!!t.claimedAt||!!t.sessionHash,checkedInAt:t.checkedIn||null},profile:t.consent?profile(t):{consent:false,saved:!!t.profileSavedAt},payment:s.payments.find(p=>p.reference===t.reference)||null})
   }else if(action==='issue'){authorize(role,'issuer');const ref=clean(b.reference,100).toUpperCase();need(ref&&b.verified===true&&Array.isArray(b.guests)&&b.guests.length>=1&&b.guests.length<=12&&Number.isSafeInteger(b.amount)&&b.amount>=0&&b.amount<=100000000,400,'Verified reference, amount and 1–12 guests required');need(!s.payments.some(p=>p.reference===ref)&&!(s.financeEntries||[]).some(e=>e.reference===ref),409,'Reference already recorded');need(s.tickets.length+b.guests.length<=200,409,'Pilot capacity is 200 tickets');
-    const passes=[];for(const g of b.guests){need(g&&typeof g==='object'&&!Array.isArray(g),400,'Enter guest details for each pass');const name=clean(g.name,120),phone=normalizePhone(g.phone),email=clean(g.email,160);need(name&&phone&&(!email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),400,'Valid name and phone required for each guest');let c;do{c=code()}while(ticketByCode(s,c));const claim=random(24),id=random(8);const t={id,code:c,name,phone,email,reference:ref,type:b.amount===0?'complimentary':'paid',claimHash:await hash(claim),claimExpires:now()+30*86400000,sessionHash:null,sessionExpires:0,generation:1,revoked:false,checkedIn:null,consent:false,nickname:'',interests:[],goal:'',participation:''};s.tickets.push(t);passes.push({id,code:c,name,phone,email,claim})}
+    const passes=[];for(const g of b.guests){need(g&&typeof g==='object'&&!Array.isArray(g),400,'Enter guest details for each pass');const name=clean(g.name,120),phone=normalizePhone(g.phone),email=clean(g.email,160);need(name&&phone&&(!email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)),400,'Valid name and phone required for each guest');let c;do{c=code()}while(ticketByCode(s,c));const claim=random(24),id=random(8);const t={id,code:c,name,phone,email,reference:ref,type:b.amount===0?'complimentary':'paid',claimHash:await hash(claim),claimExpires:now()+30*86400000,sessionHash:null,sessionExpires:0,generation:1,revoked:false,checkedIn:null,consent:false,nickname:'',interests:[],goal:'',participation:''};const key=await newPrivateKey(env,t);s.tickets.push(t);passes.push({id,code:c,name,phone,email,claim,key})}
     s.payments.push({reference:ref,amount:b.amount,quantity:passes.length,verifiedAt:now()});if(s.seating&&!s.seating.published)s.seating.dirty=true;else if(s.seating?.published){try{s.seating=seatingPlan(s,{rows:s.seating.rows,perRow:s.seating.perRow,seed:s.seating.seed??42})}catch(e){if(!(e instanceof Fault)||e.status!==409)throw e}}if(!s.round)invalidate(s);audit(s,staffId?role+'#'+staffId:role,'issue',ref);out={passes};status=201
   }else if(action==='claim'){const t=ticketByCode(s,b.code);if(t&&!t.revoked&&cookieValue(request,slug)){try{const current=await sessionGuest(s,request,slug);if(current.id===t.id)return json({claimed:true,reopened:true})}catch{}}need(t&&!t.revoked&&t.claimHash&&t.claimExpires>now()&&typeof b.token==='string'&&/^[a-f0-9]{48}$/.test(b.token)&&same(t.claimHash,await hash(b.token)),401,'Invalid or expired private link; ask the team for help');need(s.audit.length<10000,507,'Audit capacity reached; archive before continuing');const session=random(24),sessionHash=await hash(session);if(!await saveClaim(db,env,slug,s,t,sessionHash,now()))continue;return json({claimed:true},200,{'Set-Cookie':sessionCookie(slug,session,env.PASS_LOCAL==='1')})
-  }else if(action==='recover'||action==='revoke'){authorize(role,action==='recover'?'issuer':'admin');const t=ticketByCode(s,b.code);need(t&&!t.revoked,404,'Active pass not found');t.generation++;t.sessionHash=null;t.sessionExpires=0;t.claimHash=null;t.claimExpires=0;t.recovery=null;removeSignals(s,t.id);
-    if(action==='revoke'){t.revoked=true;if(s.seating){if(!s.seating.published)s.seating.dirty=true;else{const i=s.seating.slots.indexOf(t.id);if(i>=0)s.seating.slots[i]=null;s.seating.metrics=null}}t.consent=false;t.interests=[];t.nickname='';t.goal='';t.participation='';for(const p of allPolls(s))delete p.votes[t.id];if(s.poll)delete s.poll.votes[t.id];invalidate(s);out={revoked:true}}else{let replacement;do{replacement=code()}while(ticketByCode(s,replacement));t.code=replacement;const claim=random(24);t.claimHash=await hash(claim);t.claimExpires=now()+30*86400000;out={pass:{id:t.id,code:t.code,name:t.name,phone:t.phone,email:t.email,claim}}}audit(s,staffId?role+'#'+staffId:role,action,t.id)
+  }else if(action==='assist'){authorize(role,'issuer');need(b.confirmed===true,400,'Verify the guest identity before issuing a temporary code');const t=ticketByCode(s,b.code);need(t&&!t.revoked,404,'Active pass not found');const key=privateKey();t.assistHash=await privateDigest(env,key);t.assistExpires=now()+ASSIST_TTL;out={key,expiresAt:t.assistExpires};audit(s,staffId?role+'#'+staffId:role,'assist-issue',t.id)
+  }else if(action==='recover'||action==='revoke'){authorize(role,action==='recover'?'issuer':'admin');const t=ticketByCode(s,b.code);need(t&&!t.revoked,404,'Active pass not found');t.generation++;t.sessionHash=null;t.sessionExpires=0;t.claimHash=null;t.claimExpires=0;t.recovery=null;clearPrivateKey(t);removeSignals(s,t.id);
+    if(action==='revoke'){t.revoked=true;if(s.seating){if(!s.seating.published)s.seating.dirty=true;else{const i=s.seating.slots.indexOf(t.id);if(i>=0)s.seating.slots[i]=null;s.seating.metrics=null}}t.consent=false;t.interests=[];t.nickname='';t.goal='';t.participation='';for(const p of allPolls(s))delete p.votes[t.id];if(s.poll)delete s.poll.votes[t.id];invalidate(s);out={revoked:true}}else{let replacement;do{replacement=code()}while(ticketByCode(s,replacement));t.code=replacement;const claim=random(24);t.claimHash=await hash(claim);t.claimExpires=now()+30*86400000;const key=await newPrivateKey(env,t);out={pass:{id:t.id,code:t.code,name:t.name,phone:t.phone,email:t.email,claim,key}}}audit(s,staffId?role+'#'+staffId:role,action,t.id)
   }else if(action==='scan-preview'){authorize(role,'scanner');const a=clean(b.admission,120),short=!a.includes('.'),t=short?ticketByCode(s,a):s.tickets.find(t=>t.id===a.split('.')[0]&&!t.revoked);need(t&&!t.revoked&&(short||same(a,await admission(env,slug,t))),404,'Invalid or wrong-event admission pass');need(!t.checkedIn,409,'Already checked in');return json({ticket:viewTicket(t),seat:guestSeat(s,t)})
   }else if(action==='scan'){authorize(role,'scanner');const a=clean(b.admission,120);const short=!a.includes('.');const id=a.split('.')[0],t=short?ticketByCode(s,a):s.tickets.find(t=>t.id===id&&!t.revoked);need(t&&!t.revoked&&(short||same(a,await admission(env,slug,t))),404,'Invalid or wrong-event admission pass');if(short)need(b.confirmed===true,400,'Confirm the guest identity before check-in');need(!t.checkedIn,409,'Already checked in');need(!s.completedAt,409,'Event is completed');t.checkedIn=now();if(!s.round&&s.plan?.mode==='checked-in')invalidate(s);audit(s,staffId?role+'#'+staffId:role,'scan',t.id);out={ticket:viewTicket(t),seat:guestSeat(s,t)}
   }else if(action==='plan'){authorize(role,'host');need(['booked','checked-in'].includes(b.mode)&&Number.isInteger(b.size)&&b.size>=2&&b.size<=12&&Number.isInteger(b.rounds)&&b.rounds>=1&&b.rounds<=12,400,'Choose valid group size and rounds');need(!s.round,409,'Published rounds are locked; schedule changes require a later Flow release');const guests=active(s).filter(t=>b.mode==='booked'||t.checkedIn).map(t=>({id:t.id,optIn:t.consent,interests:t.interests,goal:t.goal,participation:t.participation}));need(guests.length>=2,409,'At least two eligible guests required');const ids=new Set(guests.map(t=>t.id)),avoid=s.blocks.filter(p=>p.every(x=>ids.has(x)));const result=interestPlan(guests,avoid,b.size,b.rounds,42,[],[],b.mode==='checked-in'?seatNeighborPairs(s.seating,guests):[]);need(result.ok,409,result.error);s.groupDefaults={...s.groupDefaults,size:b.size,rounds:b.rounds};s.planRevision=(s.planRevision??s.plan?.revision??0)+1;s.plan={...result,mode:b.mode,revision:s.planRevision};out={plan:s.plan};audit(s,staffId?role+'#'+staffId:role,'plan',b.mode)
@@ -427,6 +482,7 @@ export function createPassWorker(assets={}){
     }else if(action==='interest'){const other=s.tickets.find(x=>x.id===b.target);need(canConnect(s,t,other)&&typeof b.on==='boolean',403,'Introduction not available');s.signals=s.signals.filter(p=>!(p[0]===t.id&&p[1]===other.id));if(b.on)s.signals.push([t.id,other.id]);out={saved:true}
     }else if(action==='block'){const other=s.tickets.find(x=>x.id===b.target&&!x.revoked);need(other&&other.id!==t.id,400,'Invalid guest');if(!s.blocks.some(p=>pair(...p)===pair(t.id,other.id)))s.blocks.push([t.id,other.id]);s.signals=s.signals.filter(p=>pair(...p)!==pair(t.id,other.id));if(s.seating){const x=s.seating,a=x.slots.indexOf(t.id),b=x.slots.indexOf(other.id);if(a>=0&&b>=0&&Math.floor(a/x.perRow)===Math.floor(b/x.perRow)){x.slots[a]=null;x.slots[b]=null;x.metrics=null;x.dirty=!x.published;x.updated=now()}}invalidate(s);out={saved:true};audit(s,'guest','block',t.id)
     }else if(action==='vote'){const p=allPolls(s).find(p=>p.id===b.pollId);need(t.checkedIn&&p&&!pollClosed(p)&&Number.isInteger(b.option)&&b.option>=0&&b.option<p.options.length,409,'Voting is closed or unavailable');if(!await saveVote(db,env,slug,s,t,p,b.option))continue;p.votes[t.id]=b.option;const ack=questionView(p,t);delete ack.counts;return json({poll:ack})
+    }else if(action==='private-key'){need(b.confirmed===true,400,'Confirm creating a new private code');const key=await newPrivateKey(env,t);t.assistHash=null;t.assistExpires=0;t.claimHash=null;t.claimExpires=0;t.recovery=null;out={key,expiresAt:t.privateKeyExpires};audit(s,'guest','key-rotate',t.id)
     }else if(action==='logout'){t.sessionHash=null;t.sessionExpires=0;headers['Set-Cookie']=sessionCookie(slug,'',env.PASS_LOCAL==='1',0);out={signedOut:true}}
     else throw new Fault(404,'Not found')
   }

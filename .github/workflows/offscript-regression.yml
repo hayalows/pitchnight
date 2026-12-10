@@ -8,6 +8,7 @@ on:
       - feature/pass-v11-reliability
       - feature/pass-v12-readiness
       - feature/pass-v13-recovery
+      - feature/pass-v14-key
   workflow_dispatch:
 permissions:
   contents: read
