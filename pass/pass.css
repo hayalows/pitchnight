@@ -769,7 +769,7 @@ body.px-phones-hidden .px-phones{top:var(--pass-header-height)}
 @media(max-width:899px){.ox-prop{width:72px}.pp-leaf,.pp-book,.pp-strap{transition:none}.pp-cover-ready,.pp-press,.pp-slot.is-new .pp-stamp,.pp-slot.is-new::after,.pp.is-thump .pp-book{animation:none}}
 
 /* V2.4 optional device authentication; retain the paper/ink/blue Pass language. */
-.pk-entry{display:grid;gap:8px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid var(--rule,#e4dcc8)}
+.pk-entry{display:grid;gap:8px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid var(--rule)}
 .pk-entry[hidden],.pk-settings[hidden]{display:none!important}
 .pk-open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px}
 .pk-open svg{width:22px;height:22px;flex:0 0 22px}
@@ -777,5 +777,8 @@ body.px-phones-hidden .px-phones{top:var(--pass-header-height)}
 .pk-settings{margin:0 0 12px}
 .pk-settings .ui-field{margin:12px 0 8px}
 .pk-list{display:grid;gap:8px;margin:12px 0}
-.pk-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--rule,#e4dcc8);padding:10px 0}
+.pk-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--rule);padding:10px 0}
 .pk-row p{margin:3px 0 0}.pk-row button{min-height:44px;flex-shrink:0}
+
+/* V2.4.1 Team access */
+.pk-staff-dialog{box-sizing:border-box;width:min(92vw,520px);max-height:86dvh;overflow:auto;padding:clamp(16px,4vw,28px);color:var(--ink);background:var(--paper);border:2px solid var(--ink)}.pk-staff-dialog::backdrop{background:var(--ink);opacity:.65}.pk-staff-head{display:flex;align-items:start;justify-content:space-between;gap:12px}.pk-staff-dialog h3{margin:20px 0 8px}.pk-staff-dialog button{min-height:44px}.pk-staff-dialog p{overflow-wrap:anywhere}.pk-staff-dialog input{width:100%;box-sizing:border-box}.pk-staff-dialog .pk-row{flex-wrap:wrap}.pk-staff-dialog #staff-confirm-feedback,.pk-staff-dialog #staff-security-feedback{margin-top:12px}.ox-account{flex-wrap:wrap}.ox-account #staff-lock,.ox-account #staff-security{min-height:44px}
