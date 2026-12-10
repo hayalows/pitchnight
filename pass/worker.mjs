@@ -82,7 +82,7 @@ async function guestView(s,t,env,slug){
  }
  const matches=s.tickets.filter(b=>outgoing.has(b.id)&&incoming.has(b.id)&&canConnect(s,t,b)).map(b=>({id:b.id,alias:aliases.get(b.id)}));
  const recommendations=suggest(t,s.tickets,s.blocks,s.signals,assignedEncounters(s,t)).map(entry=>({...entry,alias:aliases.get(entry.id)}));
- return {event:publicEvent(s),ticket:viewTicket(t),seat:guestSeat(s,t),profile:profile(t),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:s.roundEndsAt||null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),group:group.map(id=>({id,alias:id===t.id?'You':aliases.get(id)||'Guest'})),recommendations,matches,activity:t.checkedIn&&!eventEnded(s)&&!s.rehearsalEnd&&s.activity?.endsAt>now()?s.activity:null,poll:t.checkedIn?pollView(s,t):null,polls:t.checkedIn?pollsView(s,t):[],serverTime:now()};
+ return {event:publicEvent(s),ticket:viewTicket(t),seat:guestSeat(s,t),profile:profile(t),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:s.roundEndsAt||null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),group:group.map(id=>({id,alias:id===t.id?'You ('+aliases.get(id)+')':aliases.get(id)||'Guest'})),recommendations,matches,activity:t.checkedIn&&!eventEnded(s)&&!s.rehearsalEnd&&s.activity?.endsAt>now()?s.activity:null,poll:t.checkedIn?pollView(s,t):null,polls:t.checkedIn?pollsView(s,t):[],serverTime:now()};
 }
 
 const seatLabel=(index,perRow)=>'R'+(Math.floor(index/perRow)+1)+'-'+String(index%perRow+1).padStart(2,'0');
@@ -206,7 +206,7 @@ export function createPassWorker(assets={}){
  return {async fetch(request,env){
  try{const u=new URL(request.url),path=u.pathname;if(path==='/pass'||path==='/pass/team')return Response.redirect(u.origin+path+'/'+u.search,308);
  if(!path.startsWith('/api/pass/')){const asset=assets[path];if(!asset)return new Response('Not found',{status:404});const etag=asset[2];
- const cached=!!etag&&['GET','HEAD'].includes(request.method)&&request.headers.get('If-None-Match')?.split(',').some(value=>value.trim().replace(/^W\//,'')===etag);
+ const cached=!!etag&&['GET','HEAD'].includes(request.method)&&request.headers.get('If-None-Match')?.split(',').some(value=>value.trim()==='*'||value.trim().replace(/^W\//,'')===etag);
  return new Response(cached||request.method==='HEAD'?null:asset[0],{status:cached?304:200,headers:{'Content-Type':asset[1],'Cache-Control':etag?'public, no-cache':'no-store',...(etag?{ETag:etag}:{}),'X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}})}
 
  const parts=path.match(/^\/api\/pass\/([a-z0-9][a-z0-9-]{0,39})\/([a-z-]+)$/);need(parts,404,'Not found');const [,slug,action]=parts;
