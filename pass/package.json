@@ -1,5 +1,11 @@
 {
   "dependencies": {
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "14.2.0",
     "qrcode-generator": "1.4.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "esbuild": "0.28.2"
   }
 }

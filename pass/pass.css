@@ -767,3 +767,15 @@ body.px-phones-hidden .px-phones{top:var(--pass-header-height)}
 #schedule-warning{margin:8px 0 0}
 .ox-prop{width:clamp(72px,10vw,112px);margin:0 0 8px auto;transform:rotate(5deg)}
 @media(max-width:899px){.ox-prop{width:72px}.pp-leaf,.pp-book,.pp-strap{transition:none}.pp-cover-ready,.pp-press,.pp-slot.is-new .pp-stamp,.pp-slot.is-new::after,.pp.is-thump .pp-book{animation:none}}
+
+/* V2.4 optional device authentication; retain the paper/ink/blue Pass language. */
+.pk-entry{display:grid;gap:8px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid var(--rule,#e4dcc8)}
+.pk-entry[hidden],.pk-settings[hidden]{display:none!important}
+.pk-open{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px}
+.pk-open svg{width:22px;height:22px;flex:0 0 22px}
+.pk-entry p{margin:0}
+.pk-settings{margin:0 0 12px}
+.pk-settings .ui-field{margin:12px 0 8px}
+.pk-list{display:grid;gap:8px;margin:12px 0}
+.pk-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--rule,#e4dcc8);padding:10px 0}
+.pk-row p{margin:3px 0 0}.pk-row button{min-height:44px;flex-shrink:0}

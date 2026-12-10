@@ -2,3 +2,5 @@ connection/edge.generated.mjs
 node_modules/
 
 pass/edge.generated.mjs
+
+pass/webauthn.generated.mjs

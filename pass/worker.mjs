@@ -1,4 +1,5 @@
 import {neonRoomDb} from '../connection/neon-adapter.mjs';
+import {makePasskeyHandler} from './passkey.mjs';
 import {interestPlan,suggest} from './intelligence-v095.mjs';
 import {optimizeSeats,seatNeighborPairs} from './seating-engine.mjs';
 const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ', encoder=new TextEncoder();
@@ -299,7 +300,8 @@ const PRIVATE_KEY_TTL=365*86400000,ASSIST_TTL=5*60000;
 const privateKey=()=>{const bytes=crypto.getRandomValues(new Uint8Array(10));let n=0n;for(const v of bytes)n=(n<<8n)|BigInt(v);let result='';for(let i=0;i<16;i++){result=alphabet[Number(n&31n)]+result;n>>=5n}return result.match(/.{4}/g).join('-')};
 const privateDigest=(env,value)=>sign(env.PASS_SECRET,'offscript-private-key-v1|'+normalize(value));
 const newPrivateKey=async(env,t)=>{const value=privateKey();t.privateKeyHash=await privateDigest(env,value);t.privateKeyExpires=now()+PRIVATE_KEY_TTL;return value};
-const clearPrivateKey=t=>{t.privateKeyHash=null;t.privateKeyExpires=0;t.assistHash=null;t.assistExpires=0};
+const clearPrivateKey=t=>{t.privateKeyHash=null;t.privateKeyExpires=0;t.assistHash=null;t.assistExpires=0;t.passkeys=null};
+const passkeyHandle=makePasskeyHandler({need,json,q,sessionGuest,sign,same,random,hash,privateDigest,normalize,recoveryLimit,sessionCookie,audit,now});
 const keyDenied=()=>json({error:'That private code is invalid or expired. Check your booking message or ask the team for help.'},401);
 async function keyRow(db,env,digest){
  const local=env.PASS_LOCAL==='1';
@@ -316,7 +318,7 @@ async function saveKeySession(db,env,slug,s,t,digest,assist,sessionHash,at,inclu
  const num=a=>'CAST('+val(a)+' AS '+(local?'INTEGER':'bigint')+')';
  const falsey=a=>local?'COALESCE('+val(a)+',0)=0':"COALESCE("+val(a)+",'false')='false'";
  const field=assist?'assistHash':'privateKeyHash',expires=assist?'assistExpires':'privateKeyExpires';
- const patch={sessionHash,sessionExpires:at+30*86400000,claimedAt:at,claimHash:null,claimExpires:0,generation:t.generation+1,recovery:null,assistHash:null,assistExpires:0,...(assist?{privateKeyHash:null,privateKeyExpires:0}:{})};
+ const patch={sessionHash,sessionExpires:at+30*86400000,claimedAt:at,claimHash:null,claimExpires:0,generation:t.generation+1,recovery:null,assistHash:null,assistExpires:0,...(assist?{privateKeyHash:null,privateKeyExpires:0,passkeys:null}:{})};
  const entry={at,role:'guest',action:assist?'assist-open':'key-open',detail:t.id};
  const params=Object.entries(patch),expr=local?'json_set(state,'+params.map(([k,v])=>path([...tp,k])+','+(v===null?'NULL':typeof v==='number'?'CAST(? AS INTEGER)':'?')).join(',')+",'$.audit[#]',json(?))":"(jsonb_set(jsonb_set(state::jsonb,"+path(tp)+",(state::jsonb #> "+path(tp)+") || CAST(? AS jsonb)), '{audit}', (state::jsonb -> 'audit') || CAST(? AS jsonb)))::text";
  const args=local?[...params.filter(([,v])=>v!==null).map(([,v])=>v),JSON.stringify(entry)]:[JSON.stringify(patch),JSON.stringify([entry])];
@@ -433,6 +435,7 @@ export function createPassWorker(assets={}){
  if(slug==='staff-auth')return await authHandle(db,request,env,action,b);
  if(slug==='recovery'&&['request','verify'].includes(action))return await recoveryHandle(db,env,request,action,b,ctx);
  if(slug==='access'&&action==='open')return await keyHandle(db,env,request,b);
+ if(['passkey-list','passkey-options','passkey-verify','passkey-register-options','passkey-register-verify','passkey-remove'].includes(action))return await passkeyHandle(db,env,request,slug,action,b);
  if(request.headers.get('X-OffScript-Staff')==='1'){const account=await staffAccount(db,request);staffRole=account;role=account?permissionsFor(account):null;staffId=account?.id||null;}else if(env.PASS_LOCAL==='1')role=legacyRole;
  if(action==='create'){need(request.method==='POST',405,'Method not allowed');authorize(role,'admin');const title=clean(b.title,100),edition=clean(b.edition,30);need(title&&edition,400,'Event title and edition required');const s={title,edition,venue:clean(b.venue,200),programme:clean(b.programme,1000),...eventSchedule(b),tickets:[],payments:[],blocks:[],signals:[],plan:null,round:0,poll:null,audit:[]};audit(s,staffId?role+'#'+staffId:role,'create',slug);const r=await q(db,'INSERT INTO pass_events(slug,version,state) VALUES(?,0,?) ON CONFLICT(slug) DO NOTHING',slug,JSON.stringify(s)).run();need(r.meta.changes===1,409,'Event already exists');return json({event:publicEvent(s)},201)}
  if(action==='claim'){need(request.method==='POST',405,'Method not allowed');await throttle(db,env,request,slug,b)}
@@ -501,7 +504,7 @@ export function createPassWorker(assets={}){
     }else if(action==='interest'){const other=s.tickets.find(x=>x.id===b.target);need(canConnect(s,t,other)&&typeof b.on==='boolean',403,'Introduction not available');s.signals=s.signals.filter(p=>!(p[0]===t.id&&p[1]===other.id));if(b.on)s.signals.push([t.id,other.id]);out={saved:true}
     }else if(action==='block'){const other=s.tickets.find(x=>x.id===b.target&&!x.revoked);need(other&&other.id!==t.id,400,'Invalid guest');if(!s.blocks.some(p=>pair(...p)===pair(t.id,other.id)))s.blocks.push([t.id,other.id]);s.signals=s.signals.filter(p=>pair(...p)!==pair(t.id,other.id));if(s.seating){const x=s.seating,a=x.slots.indexOf(t.id),b=x.slots.indexOf(other.id);if(a>=0&&b>=0&&Math.floor(a/x.perRow)===Math.floor(b/x.perRow)){x.slots[a]=null;x.slots[b]=null;x.metrics=null;x.dirty=!x.published;x.updated=now()}}invalidate(s);out={saved:true};audit(s,'guest','block',t.id)
     }else if(action==='vote'){const p=allPolls(s).find(p=>p.id===b.pollId);need(t.checkedIn&&p&&!pollClosed(p)&&Number.isInteger(b.option)&&b.option>=0&&b.option<p.options.length,409,'Voting is closed or unavailable');if(!await saveVote(db,env,slug,s,t,p,b.option))continue;p.votes[t.id]=b.option;const ack=questionView(p,t);delete ack.counts;return json({poll:ack})
-    }else if(action==='private-key'){need(b.confirmed===true,400,'Confirm creating a new private code');const key=await newPrivateKey(env,t);t.assistHash=null;t.assistExpires=0;t.claimHash=null;t.claimExpires=0;t.recovery=null;out={key,expiresAt:t.privateKeyExpires};audit(s,'guest','key-rotate',t.id)
+    }else if(action==='private-key'){need(b.confirmed===true,400,'Confirm creating a new private code');const key=await newPrivateKey(env,t);t.passkeys=null;t.assistHash=null;t.assistExpires=0;t.claimHash=null;t.claimExpires=0;t.recovery=null;out={key,expiresAt:t.privateKeyExpires};audit(s,'guest','key-rotate',t.id)
     }else if(action==='logout'){t.sessionHash=null;t.sessionExpires=0;headers['Set-Cookie']=sessionCookie(slug,'',env.PASS_LOCAL==='1',0);out={signedOut:true}}
     else throw new Fault(404,'Not found')
   }

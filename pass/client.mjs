@@ -159,7 +159,7 @@ async function refreshGuest(load=false){
  lastGuestRefresh=Date.now();if(!response.unchanged){dashboardTag=response.tag;renderGuest(response.data,load);rememberPass()}
  if(guestState&&!response.unchanged&&guestPane==='history'){passportChecked=guestState.ticket.checkedIn;void refreshPassport().catch(()=>{})}
 }
-function clearGuestValidator(){emit('passport-reset');passportSequence++;dashboardTag=null;dashboardSequence++;lastLiveSig=null;passportChecked=null;for(const id of ['recommendations','my-poll'])delete $(id).dataset.content}
+function clearGuestValidator(){if($('passkey-confirm-key'))$('passkey-confirm-key').value='';if($('passkey-settings'))$('passkey-settings').open=false;if($('passkey-list'))$('passkey-list').replaceChildren();emit('passport-reset');passportSequence++;dashboardTag=null;dashboardSequence++;lastLiveSig=null;passportChecked=null;for(const id of ['recommendations','my-poll'])delete $(id).dataset.content}
 const savedPassKey='offscript-last-private-pass';
 function savedPass(){try{return cleanSlug(localStorage.getItem(savedPassKey)||'')}catch{return null}}
 function rememberPass(){try{if(event)localStorage.setItem(savedPassKey,event)}catch{}}
@@ -204,17 +204,43 @@ function bindKey(){
   status(d.assisted?'Pass opened. Create a private code to keep in Manage my private code.':'Pass opened.')
  }));
  $('create-key').addEventListener('click',task(async()=>{
-  if(guestState?.privateKeyReady&&!confirm('Replace your old private code and booking link? Save the new private code before closing it.'))return;
-  clearKeyResult();const d=await api('private-key',{confirmed:true},false);
+  if(guestState?.privateKeyReady&&!confirm('Replace your old private code, booking link and passkeys? Save the new private code before closing it.'))return;
+  clearKeyResult();if($('passkey-confirm-key'))$('passkey-confirm-key').value='';const d=await api('private-key',{confirmed:true},false);
   $('key-result-value').value=d.key;$('key-result').hidden=false;$('key-result-value').focus();$('key-result-value').select();
-  try{await refreshGuest(true)}catch{}status('New private code created. Save it somewhere safe.')
+  try{await refreshGuest(true);await refreshPasskeys()}catch{}status('New private code created. Save it somewhere safe.')
  }));
  $('copy-key').addEventListener('click',task(async()=>{const field=$('key-result-value');if(!field.value)return;try{await navigator.clipboard.writeText(field.value);status('Private code copied.')}catch{field.focus();field.select();status('Copy the selected private code.')}}));
  $('dismiss-key').addEventListener('click',clearKeyResult);
  $('key-settings').addEventListener('toggle',()=>{if(!$('key-settings').open)clearKeyResult()});
 }
+
+function passkeySupported(){return window.isSecureContext&&typeof window.PublicKeyCredential==='function'&&typeof navigator.credentials?.get==='function'}
+let passkeyModule;
+const getPasskeyModule=()=>passkeyModule??=import('/pass/webauthn.mjs');
+async function passkeyRequest(action,body){
+ const r=await fetch('/api/pass/access/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',cache:'no-store'});
+ const d=await r.json();if(!r.ok)throw Error(d.error||'Could not open with passkey. Use your private code.');return d;
+}
+function passkeyError(e){return e?.name==='NotAllowedError'||e?.name==='AbortError'?'Passkey cancelled or unavailable. You can always use your private code.':e?.name==='InvalidStateError'?'A passkey is already saved by this authenticator. Try opening your pass with it.':e?.message||'Passkey unavailable. Use your private code.'}
+function showPasskeyList(d){
+ const n=$('passkey-list');n.replaceChildren();
+ if(!d.passkeys.length){n.append(el('p','No passkeys added yet.','ui-fine'));return}
+ for(const k of d.passkeys){const row=el('div',undefined,'pk-row'),info=el('div'),title=el('strong',k.label),detail=el('p',k.lastUsedAt?'Last used '+new Date(k.lastUsedAt).toLocaleDateString('en-GH'):'Added '+new Date(k.createdAt).toLocaleDateString('en-GH'),'ui-fine');info.append(title,detail);row.append(info,button('Remove',async()=>{if(!confirm('Remove this passkey? Your private code will still work.'))return;const field=$('passkey-confirm-key'),key=field.value.trim();if(!key){field.focus();throw Error('Enter your private code to remove a passkey.')}try{showPasskeyList(await api('passkey-remove',{id:k.id,key},false));status('Passkey removed.')}finally{field.value=''}}));n.append(row)}
+}
+async function refreshPasskeys(){if(!$('passkey-settings').open||!guestState)return;const slug=event,id=guestState.ticket.id,d=await api('passkey-list',undefined,false);if(event===slug&&guestState?.ticket.id===id&&$('passkey-settings').open)showPasskeyList(d)}
+function bindPasskeys(){
+ const supported=passkeySupported();$('passkey-entry').hidden=!supported;$('passkey-settings').hidden=!supported;if(!supported)return;
+ // Load the browser helper before the click where possible; native prompts only
+ // start from an explicit user action. No conditional or surprise enrollment.
+ void getPasskeyModule().catch(()=>{passkeyModule=null});
+ $('passkey-open').addEventListener('click',task(async()=>{try{const lib=await getPasskeyModule(),{options}=await passkeyRequest('passkey-options',{}),response=await lib.startAuthentication({optionsJSON:options}),d=await passkeyRequest('passkey-verify',{response});const slug=cleanSlug(d.event||'');if(!d.opened||!slug)throw Error('Could not open your pass.');setGuestEvent(slug);rememberPass();showSavedPass();await refreshGuest(true);status('Pass opened.')}catch(e){throw Error(passkeyError(e))}}));
+ $('passkey-settings').addEventListener('toggle',()=>{if($('passkey-settings').open)refreshPasskeys().catch(e=>status(e.message,true));else $('passkey-confirm-key').value=''});
+ $('passkey-add').addEventListener('click',task(async()=>{const field=$('passkey-confirm-key'),key=field.value.trim();if(!key){field.focus();throw Error('Enter your current private code.')}try{const lib=await getPasskeyModule(),{options}=await api('passkey-register-options',{key},false),response=await lib.startRegistration({optionsJSON:options}),d=await api('passkey-register-verify',{response},false);showPasskeyList(d);status('Passkey added. Next time, use your device to open your pass.')}catch(e){throw Error(passkeyError(e))}finally{field.value=''}}));
+}
+
 function bindGuest(){
  bindKey();
+ bindPasskeys();
  bindRecovery();
  $('guest-next-go').addEventListener('click',()=>{const target=$('guest-next-go').dataset.target;if(target)chooseGuestPane(target)});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&guestState&&!busy)refreshGuest().catch(()=>{})});window.addEventListener('online',()=>{if(guestState&&!busy)refreshGuest().catch(()=>{})});
@@ -228,7 +254,7 @@ function bindGuest(){
  $('consent').addEventListener('change',()=>{$('profile-save').textContent=$('consent').checked?'Save preferences':'Continue without sharing'});
  $('profile-form').addEventListener('submit',task(async()=>{const consent=$('consent').checked;const custom=$('custom-interests').value.split(',').map(v=>v.trim()).filter(Boolean);if(consent&&(custom.length>3||custom.some(v=>v.length>32))){status('Use up to three custom interests, each 32 characters or fewer.',true);return}await api('profile',{consent,nickname:$('nickname').value,interests:[...document.querySelectorAll('#interest-list input:checked')].map(x=>x.value),customInterests:$('custom-interests').value.split(',').map(v=>v.trim()).filter(Boolean),goal:$('goal').value,participation:$('participation').value},false);await refreshGuest(true);status('Preferences saved.')}));
  $('refresh-event').addEventListener('click',task(async()=>{await refreshGuest();status('Event refreshed.')}));
- $('logout').addEventListener('click',task(async()=>{await api('logout',{},false);forgetPass();showSavedPass();$('guest-dashboard').hidden=true;$('claim-panel').hidden=false;guestState=null;clearGuestValidator();profileLoaded=false;document.body.classList.remove('ps-claimed');clearKeyResult();status('Signed out. Use your private code, booking link or contact the team.')}));
+ $('logout').addEventListener('click',task(async()=>{await api('logout',{},false);forgetPass();showSavedPass();$('guest-dashboard').hidden=true;$('claim-panel').hidden=false;guestState=null;clearGuestValidator();profileLoaded=false;document.body.classList.remove('ps-claimed');clearKeyResult();status('Signed out. Use a passkey, your private code or booking link to return.')}));
  const fragment=new URLSearchParams(location.hash.slice(1));const code=fragment.get('code'),token=fragment.get('claim');if(location.hash){if(event&&code&&token)$('claim-link').value=location.href;history.replaceState(null,'',location.pathname+location.search)}
  if(event&&code&&token)task(async()=>{const link=parsePrivateLink($('claim-link').value);await claim(link.code,link.token)})();else if(event)resumeGuest(event).catch(e=>status(e.message,true));else if(savedPass())resumeGuest(savedPass()).catch(e=>status(e.message,true));
  let refreshing=false;setInterval(()=>{if(guestState&&!busy&&!document.hidden&&!refreshing&&Date.now()-lastGuestRefresh>=(guestPane==='live'?3000:12000)){lastGuestRefresh=Date.now();refreshing=true;refreshGuest().catch(e=>{if(e.status===401){forgetPass();showSavedPass();guestState=null;clearGuestValidator();profileLoaded=false;document.body.classList.remove('ps-claimed');$('guest-dashboard').hidden=true;$('claim-panel').hidden=false;clearKeyResult();status('Your session has ended. Use your private code or ask the team for help.',true)}}).finally(()=>{refreshing=false})}},1000);
