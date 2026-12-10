@@ -65,8 +65,16 @@ function assignedEncounters(s, guest){
 }
 async function guestView(s,t,env,slug){
  const group=!s.rehearsalEnd&&!eventEnded(s)&&!s.roundPaused&&s.plan?.mode==='checked-in'&&s.round>0?s.plan.schedule[s.round-1]?.find(g=>g.includes(t.id))||[]:[];
- const matches=s.tickets.filter(b=>canConnect(s,t,b)&&s.signals.some(p=>p[0]===t.id&&p[1]===b.id)&&s.signals.some(p=>p[0]===b.id&&p[1]===t.id)).map(b=>({id:b.id,alias:b.nickname||b.code}));
- return {event:publicEvent(s),ticket:viewTicket(t),seat:guestSeat(s,t),profile:profile(t),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:s.roundEndsAt||null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),group:group.map(id=>({id,alias:id===t.id?'You':s.tickets.find(x=>x.id===id)?.code||id})),recommendations:suggest(t,s.tickets,s.blocks,s.signals,assignedEncounters(s,t)),matches,activity:t.checkedIn&&!eventEnded(s)&&!s.rehearsalEnd&&s.activity?.endsAt>now()?s.activity:null,poll:t.checkedIn?pollView(s,t):null,polls:t.checkedIn?pollsView(s,t):[],serverTime:now()};
+ // Admission codes belong to the pass holder. Use a stable event alias for all social surfaces.
+ const aliases=new Map(s.tickets.map((guest,i)=>[guest.id,(guest.consent&&guest.nickname)||'Guest '+(i+1)]));
+ const outgoing=new Set(),incoming=new Set();
+ for(const [from,to] of s.signals){
+  if(from===t.id)outgoing.add(to);
+  if(to===t.id)incoming.add(from);
+ }
+ const matches=s.tickets.filter(b=>outgoing.has(b.id)&&incoming.has(b.id)&&canConnect(s,t,b)).map(b=>({id:b.id,alias:aliases.get(b.id)}));
+ const recommendations=suggest(t,s.tickets,s.blocks,s.signals,assignedEncounters(s,t)).map(entry=>({...entry,alias:aliases.get(entry.id)}));
+ return {event:publicEvent(s),ticket:viewTicket(t),seat:guestSeat(s,t),profile:profile(t),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:s.roundEndsAt||null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),group:group.map(id=>({id,alias:id===t.id?'You':aliases.get(id)||'Guest'})),recommendations,matches,activity:t.checkedIn&&!eventEnded(s)&&!s.rehearsalEnd&&s.activity?.endsAt>now()?s.activity:null,poll:t.checkedIn?pollView(s,t):null,polls:t.checkedIn?pollsView(s,t):[],serverTime:now()};
 }
 
 const seatLabel=(index,perRow)=>'R'+(Math.floor(index/perRow)+1)+'-'+String(index%perRow+1).padStart(2,'0');
