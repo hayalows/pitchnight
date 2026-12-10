@@ -8,7 +8,7 @@ import {extname,join,normalize} from "node:path";
 import {fileURLToPath} from "node:url";
 const root=fileURLToPath(new URL("..",import.meta.url));
 const port=Number(process.argv[2]||8787);
-const types={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".svg":"image/svg+xml",".png":"image/png",".jpeg":"image/jpeg",".jpg":"image/jpeg",".woff2":"font/woff2",".json":"application/json",".txt":"text/plain"};
+const types={".html":"text/html; charset=utf-8",".css":"text/css",".js":"text/javascript",".svg":"image/svg+xml",".png":"image/png",".jpeg":"image/jpeg",".jpg":"image/jpeg",".woff2":"font/woff2",".json":"application/json",".txt":"text/plain",".webp":"image/webp"};
 const realFetch=globalThis.fetch;
 globalThis.fetch=async(input,init)=>{
   const req=input instanceof Request?input:new Request(input,init);

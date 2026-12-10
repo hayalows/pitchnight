@@ -18,6 +18,7 @@
     <nav class="nav" aria-label="Main">
       <a href="/about/" data-nav="about">About</a>
       <a href="/events/" data-nav="events">Events</a>
+      <a href="/memories/" data-nav="memories">Memories</a>
       <a href="/events/pitch-night-001/" data-nav="pitch-night">Pitch Night 001</a>
       <a href="/join/" data-nav="join">Join us</a>
     </nav>
@@ -37,6 +38,7 @@
     <a href="/" data-nav="home"><span>Home</span></a>
     <a href="/about/" data-nav="about"><span>About</span></a>
     <a href="/events/" data-nav="events"><span>Events</span></a>
+    <a href="/memories/" data-nav="memories"><span>Memories</span></a>
     <a href="/events/pitch-night-001/" data-nav="pitch-night"><span>Pitch Night 001</span></a>
     <a href="/join/" data-nav="join"><span>Join us</span></a>
   </nav>
@@ -258,6 +260,7 @@
         return r.json().catch(function () { return {}; }).then(function (reply) {
           if (r.ok) {
             form.classList.add("is-done");
+            document.dispatchEvent(new CustomEvent("offscript:signup-success"));
             say(reply.message || "Check your inbox to confirm your email.", "ok");
             stamp(form);
             /* Every other copy of the form on the page shows the same result. */

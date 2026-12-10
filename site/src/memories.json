@@ -1,0 +1,437 @@
+[
+ {
+  "id": "doors",
+  "title": "Doors open.",
+  "line": "First faces, first seats, first laughs.",
+  "photos": [
+   {
+    "n": "9495",
+    "cap": "Waiting for it to start.",
+    "alt": "Two guests seated, waiting for the night to start",
+    "w": 640,
+    "h": 427,
+    "c": "#272627"
+   },
+   {
+    "n": "9496",
+    "cap": "Front row energy.",
+    "alt": "Three guests in the front row holding the programme",
+    "w": 640,
+    "h": 427,
+    "c": "#47464a"
+   },
+   {
+    "n": "9497",
+    "cap": "Sign here, stranger.",
+    "alt": "A guest signs a sheet while another looks on",
+    "w": 640,
+    "h": 580,
+    "c": "#2e2d37"
+   },
+   {
+    "n": "9499",
+    "cap": "Caught smiling.",
+    "alt": "A guest smiles straight at the camera",
+    "w": 640,
+    "h": 427,
+    "c": "#37393c"
+   },
+   {
+    "n": "9500",
+    "cap": "Something was funny.",
+    "alt": "A guest mid-laugh in the crowd",
+    "w": 640,
+    "h": 427,
+    "c": "#3a3d40"
+   },
+   {
+    "n": "9505",
+    "cap": "On the mic.",
+    "alt": "A speaker on the mic beside a laughing guest",
+    "w": 640,
+    "h": 427,
+    "c": "#636564"
+   },
+   {
+    "n": "9506",
+    "cap": "Hear me out.",
+    "alt": "The speaker on the mic as a guest holds a sheet",
+    "w": 640,
+    "h": 427,
+    "c": "#575959"
+   },
+   {
+    "n": "9507",
+    "cap": "Both of them, gone.",
+    "alt": "The mic moment continues, both laughing",
+    "w": 640,
+    "h": 427,
+    "c": "#595959"
+   },
+   {
+    "n": "9508",
+    "cap": "Snack diplomacy.",
+    "alt": "Two guests talk over a bowl of snacks",
+    "w": 640,
+    "h": 427,
+    "c": "#877664"
+   },
+   {
+    "n": "9511",
+    "cap": "One more chip.",
+    "alt": "A guest reaches for snacks mid-chat",
+    "w": 640,
+    "h": 427,
+    "c": "#8e8881"
+   },
+   {
+    "n": "9514",
+    "cap": "Fuel for the night.",
+    "alt": "Packs of snacks lined up on the table",
+    "w": 640,
+    "h": 427,
+    "c": "#737575"
+   }
+  ]
+ },
+ {
+  "id": "names",
+  "title": "New names.",
+  "line": "Pens out. Strangers, not for long.",
+  "photos": [
+   {
+    "n": "9518",
+    "cap": "Sheet in hand.",
+    "alt": "A guest in the crowd with a sheet in hand",
+    "w": 640,
+    "h": 427,
+    "c": "#494148"
+   },
+   {
+    "n": "9522",
+    "cap": "Catching up.",
+    "alt": "Two guests catch up near the wall",
+    "w": 640,
+    "h": 427,
+    "c": "#3e3b36"
+   },
+   {
+    "n": "9523",
+    "cap": "Under the lights.",
+    "alt": "Two guests in conversation under the lights",
+    "w": 640,
+    "h": 427,
+    "c": "#3e332e"
+   },
+   {
+    "n": "9534",
+    "cap": "That answer, though.",
+    "alt": "Two guests laugh over a sheet",
+    "w": 640,
+    "h": 427,
+    "c": "#8f9193"
+   },
+   {
+    "n": "9538",
+    "cap": "Taking a minute.",
+    "alt": "A guest at the table by the wall",
+    "w": 640,
+    "h": 427,
+    "c": "#4a5051"
+   }
+  ]
+ },
+ {
+  "id": "bar",
+  "title": "At the bar.",
+  "line": "String lights, cold cups and a long queue.",
+  "photos": [
+   {
+    "n": "9541",
+    "cap": "First sip.",
+    "alt": "A guest takes a drink under the string lights",
+    "w": 640,
+    "h": 427,
+    "c": "#847365"
+   },
+   {
+    "n": "9544",
+    "cap": "The gathering spot.",
+    "alt": "Guests gathered by the drinks table",
+    "w": 640,
+    "h": 427,
+    "c": "#60534d"
+   },
+   {
+    "n": "9545",
+    "cap": "Everyone ended up here.",
+    "alt": "Guests at the drinks table under the lights",
+    "w": 640,
+    "h": 427,
+    "c": "#594035"
+   },
+   {
+    "n": "9549",
+    "cap": "Make your case, in the background.",
+    "alt": "A queue at the drinks bowl with the Make Your Case banner behind",
+    "w": 640,
+    "h": 427,
+    "c": "#5e4945"
+   },
+   {
+    "n": "9550",
+    "cap": "Waiting our turn.",
+    "alt": "Guests waiting their turn at the bar",
+    "w": 640,
+    "h": 427,
+    "c": "#4f3637"
+   },
+   {
+    "n": "9551",
+    "cap": "Red shirt, good mood.",
+    "alt": "Guests at the bar, one in a red shirt",
+    "w": 640,
+    "h": 427,
+    "c": "#5a3b3f"
+   },
+   {
+    "n": "9552",
+    "cap": "Hi, camera.",
+    "alt": "A guest in a red shirt smiles at the camera",
+    "w": 640,
+    "h": 427,
+    "c": "#432024"
+   },
+   {
+    "n": "9553",
+    "cap": "Even bigger smile.",
+    "alt": "The same guest, an even bigger smile",
+    "w": 640,
+    "h": 427,
+    "c": "#471d20"
+   },
+   {
+    "n": "9555",
+    "cap": "From the big bowl.",
+    "alt": "Drinks served from the big bowl",
+    "w": 640,
+    "h": 427,
+    "c": "#4d322e"
+   },
+   {
+    "n": "9556",
+    "cap": "Bar talk.",
+    "alt": "Guests chat at the bar",
+    "w": 640,
+    "h": 427,
+    "c": "#6a504b"
+   },
+   {
+    "n": "9558",
+    "cap": "Pour it up.",
+    "alt": "Drinks being poured",
+    "w": 640,
+    "h": 427,
+    "c": "#4d443f"
+   },
+   {
+    "n": "9559",
+    "cap": "Cup in hand.",
+    "alt": "A guest smiles with a cup in hand",
+    "w": 640,
+    "h": 427,
+    "c": "#484341"
+   },
+   {
+    "n": "9560",
+    "cap": "That grin.",
+    "alt": "A guest grins by the bar",
+    "w": 640,
+    "h": 427,
+    "c": "#423026"
+   },
+   {
+    "n": "9562",
+    "cap": "Still laughing.",
+    "alt": "A guest laughs by the bar",
+    "w": 640,
+    "h": 427,
+    "c": "#42332f"
+   },
+   {
+    "n": "9563",
+    "cap": "Friends first.",
+    "alt": "Two friends pose by the bar",
+    "w": 640,
+    "h": 427,
+    "c": "#443630"
+   },
+   {
+    "n": "9564",
+    "cap": "Good company.",
+    "alt": "Two friends pose, arms around each other",
+    "w": 640,
+    "h": 427,
+    "c": "#342827"
+   },
+   {
+    "n": "9565",
+    "cap": "One more time.",
+    "alt": "The same pose, one more time",
+    "w": 640,
+    "h": 427,
+    "c": "#372a29"
+   }
+  ]
+ },
+ {
+  "id": "tower",
+  "title": "The cup tower.",
+  "line": "Steady hands, loud friends, one tall tower.",
+  "photos": [
+   {
+    "n": "9569",
+    "cap": "The whole room.",
+    "alt": "The crowd seated with their drinks",
+    "w": 640,
+    "h": 427,
+    "c": "#444b59"
+   },
+   {
+    "n": "9571",
+    "cap": "Make some noise.",
+    "alt": "Guests clap and cheer",
+    "w": 640,
+    "h": 427,
+    "c": "#544e58"
+   },
+   {
+    "n": "9573",
+    "cap": "From the side.",
+    "alt": "Guests watch from the side",
+    "w": 640,
+    "h": 427,
+    "c": "#272427"
+   },
+   {
+    "n": "9574",
+    "cap": "Ready.",
+    "alt": "Three guests ready by the game table",
+    "w": 640,
+    "h": 427,
+    "c": "#222023"
+   },
+   {
+    "n": "9575",
+    "cap": "First cup.",
+    "alt": "A player starts stacking cups",
+    "w": 640,
+    "h": 452,
+    "c": "#616169"
+   },
+   {
+    "n": "9576",
+    "cap": "Two at the table.",
+    "alt": "Two players at the cup table",
+    "w": 640,
+    "h": 427,
+    "c": "#48464a"
+   },
+   {
+    "n": "9577",
+    "cap": "No pressure.",
+    "alt": "A player stacks while her team watches",
+    "w": 640,
+    "h": 427,
+    "c": "#454147"
+   },
+   {
+    "n": "9578",
+    "cap": "Careful now.",
+    "alt": "A careful stack",
+    "w": 640,
+    "h": 427,
+    "c": "#48454c"
+   },
+   {
+    "n": "9579",
+    "cap": "Eye level.",
+    "alt": "A player leans in close to the tower",
+    "w": 640,
+    "h": 427,
+    "c": "#5c5c5e"
+   },
+   {
+    "n": "9580",
+    "cap": "It is working.",
+    "alt": "The team cheers as the tower grows",
+    "w": 640,
+    "h": 427,
+    "c": "#3f4246"
+   },
+   {
+    "n": "9581",
+    "cap": "Higher.",
+    "alt": "The tower gets taller and the team points",
+    "w": 640,
+    "h": 427,
+    "c": "#696b6f"
+   },
+   {
+    "n": "9582",
+    "cap": "Do not breathe.",
+    "alt": "The team watches the tower",
+    "w": 640,
+    "h": 427,
+    "c": "#434547"
+   },
+   {
+    "n": "9583",
+    "cap": "Leaning in.",
+    "alt": "Players lean over the table",
+    "w": 640,
+    "h": 427,
+    "c": "#4c5356"
+   },
+   {
+    "n": "9584",
+    "cap": "It held.",
+    "alt": "The tower holds and the team reacts",
+    "w": 640,
+    "h": 502,
+    "c": "#4d5256"
+   },
+   {
+    "n": "9586",
+    "cap": "A steady hand.",
+    "alt": "The last cups go on",
+    "w": 640,
+    "h": 427,
+    "c": "#575a5f"
+   }
+  ]
+ },
+ {
+  "id": "last",
+  "title": "Last word.",
+  "line": "One more time on the mic.",
+  "photos": [
+   {
+    "n": "9587",
+    "cap": "Goodnight, almost.",
+    "alt": "A speaker on the mic at the end of the night",
+    "w": 640,
+    "h": 427,
+    "c": "#454d58"
+   },
+   {
+    "n": "9588",
+    "cap": "Leaving like that.",
+    "alt": "A guest strikes a pose",
+    "w": 640,
+    "h": 427,
+    "c": "#4b4e5e"
+   }
+  ]
+ }
+]

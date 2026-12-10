@@ -65,12 +65,37 @@ function render(src){
   return txt;
 }
 
+// Memories (/memories/): one strip per part of the night, built from site/src/memories.json.
+const memData=JSON.parse(read("site/src/memories.json"));
+const memEsc=t=>t.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const memAll=memData.flatMap(p=>p.photos);
+const MEM_DIR="/assets/pitch-night-001/photos/img-";
+function memTokens(){
+  let k=0;
+  const parts=memData.map((p,i)=>`<li><a href="#part-${p.id}"><b>${String(i+1).padStart(2,"0")}</b>${memEsc(p.title.replace(/\.$/,""))}<small>${p.photos.length}</small></a></li>`).join("");
+  const roll=memData.map((p,i)=>{
+    const frames=p.photos.map((ph,j)=>{const idx=k++;const w=Math.round(ph.w/ph.h*100);return `<li class="mem-frame" data-k="${j}"><button type="button" data-i="${idx}" aria-label="Open photo ${idx+1} of ${memAll.length}: ${memEsc(ph.alt)}" style="aspect-ratio:${ph.w}/${ph.h};background:${ph.c}"><img src="${MEM_DIR}${ph.n}-sm.webp" alt="${memEsc(ph.alt)}" width="${ph.w}" height="${ph.h}" loading="lazy" decoding="async" draggable="false"></button><span class="mem-frame-meta"><span class="mem-fno">${String(idx+1).padStart(2,"0")}A</span><span class="mem-cap">${memEsc(ph.cap)}</span></span></li>`}).join("");
+    return `<section class="mem-part" id="part-${p.id}" aria-labelledby="part-${p.id}-t"><div class="wrap mem-part-head"><span class="mem-part-n" aria-hidden="true">${String(i+1).padStart(2,"0")}</span><div><h2 id="part-${p.id}-t">${memEsc(p.title)}</h2><p class="mem-part-line">${memEsc(p.line)}</p></div><div class="mem-part-side"><span class="mem-part-count">${p.photos.length} photos</span><button class="mem-part-play" type="button" data-play="${i}">Play this part</button></div></div><div class="mem-strip"><div class="mem-strip-scroll" tabindex="0" role="region" aria-label="${memEsc(p.title.replace(/\.$/,""))}, ${p.photos.length} photos. Scroll sideways."><ol>${frames}</ol></div><div class="wrap mem-strip-ctrl"><button type="button" data-dir="-1" aria-label="Scroll back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-dir="1" aria-label="Scroll on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div></section>`;
+  }).join("\n");
+  // The light table: hand-placed prints, positions in % of the table.
+  const pile=[["9564",2,4,-6],["9497",54,0,5],["9581",0,50,4],["9552",55,46,-4],["9586",30,60,-2],["9507",27,23,2]];
+  const hero=pile.map(([n,l,t,r],z)=>{const ph=memAll.find(x=>x.n===n);return `<button type="button" class="mem-print" data-n="${n}" style="left:${l}%;top:${t}%;transform:rotate(${r}deg);z-index:${z+1}" aria-label="Open photo: ${memEsc(ph.alt)}"><img src="${MEM_DIR}${n}-sm.webp" alt="" width="${ph.w}" height="${ph.h}" draggable="false"><span>${memEsc(ph.cap)}</span></button>`}).join("");
+  const json=JSON.stringify(memData.map(p=>({id:p.id,title:p.title,line:p.line,photos:p.photos.map(({n,cap,alt})=>({n,cap,alt}))}))).replace(/</g,"\\u003c");
+  return {"{{MEM_PARTS}}":parts,"{{MEM_ROLL}}":roll,"{{MEM_HERO}}":hero,"{{MEM_DATA}}":json,"{{MEM_TOTAL}}":String(memAll.length),"{{MEM_NEXT}}":String(memAll.length+1),"{{MEM_JS}}":read("site/src/memories.js")};
+}
+function renderMemories(){
+  let src=read("site/src/memories.html");
+  for(const [a,b] of Object.entries(memTokens()))src=src.replaceAll(a,()=>b);
+  return render(src);
+}
+
 const sharedCss=read("site/src/pages.css")+"\n"+read("site/src/experience.css")+"\n"+read("site/src/shared.css");
 const home=render(read("site/src/index.html")).replace("</style>",()=>sharedCss+"</style>");
 const css=home.match(/<style>([\s\S]*?)<\/style>/)?.[1];
 if(!css)throw Error("CSS missing");
 const pages={};
 for(const p of ["about","events","join","privacy"]){pages[p]=render(read("site/src/"+p+".html"));write("site/"+p+".html",pages[p])}
+pages.memories=renderMemories();write("site/memories.html",pages.memories);
 const notFound=render(read("site/src/404.html"));
 write("site/404.html",notFound);
 write("site/index.html",home);
@@ -84,7 +109,7 @@ const bridgeBar=render(read("site/src/bridge/bar.html").replace("{{CRUMBS}}","%%
 const bridgeFoot=render(footer+"\n"+listSheet).trim();
 
 let worker=read("cloudflare/offscriptgh-site-worker.js");
-const constants={HOME:home,BRAND_CSS:css,PAGE_ABOUT:pages.about,PAGE_EVENTS:pages.events,PAGE_JOIN:pages.join,PAGE_PRIVACY:pages.privacy,PAGE_NOT_FOUND:notFound,
+const constants={HOME:home,BRAND_CSS:css,PAGE_ABOUT:pages.about,PAGE_EVENTS:pages.events,PAGE_JOIN:pages.join,PAGE_PRIVACY:pages.privacy,PAGE_MEMORIES:pages.memories,PAGE_NOT_FOUND:notFound,
   BRIDGE_CSS:bridgeCss,BRIDGE_JS:sharedJs,BRIDGE_BAR:bridgeBar,BRIDGE_FOOT:bridgeFoot,FAVICON_SVG:favicon,TOUCH_ICON_B64:touchIcon.toString("base64"),FONT_SERIF_B64:fontSerif,OFFSCRIPT_ANALYTICS_JS:analyticsCollector};
 for(const [name,value] of Object.entries(constants)){
   const regex=new RegExp("^const "+name+"=.*;\\n","m");
