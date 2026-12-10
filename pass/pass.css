@@ -637,3 +637,106 @@ body.ps-checked-in .px-stub-code .ui-fine{display:none}
 }
 @media (max-width:420px){.px-ticket-kicker{display:none}.px-ticket-head{padding-right:76px}.px-ticket-sticker{width:80px}}
 .px-hello h2[data-long]{font-size:clamp(1.9rem,5.6vw,3.4rem)}
+
+/* Passport book (History). Closed cover, tap to open, leaves turn on the left spine. Stamps are inline SVG. */
+.pp-defs{position:absolute;width:0;height:0;overflow:hidden}
+.pp{--pw:min(340px,82vw);--ph:calc(var(--pw) * 1.4);position:relative;margin:4px 0 28px}
+.pp-stage{display:flex;justify-content:center;padding:10px 0 18px;perspective:2200px;touch-action:pan-y}
+.pp-book{position:relative;width:var(--pw);height:var(--ph);transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.pp.is-wide.is-open .pp-book{transform:translateX(calc(var(--pw) / 2))}
+.pp-leaf{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .3s ease .55s}
+.pp-leaf.is-turned{transform:rotateY(-180deg)}
+.pp:not(.is-wide) .pp-leaf.is-turned{opacity:0;pointer-events:none}
+.pp-still .pp-leaf,.pp-still .pp-book{transition:none}
+.pp-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.pp-back{transform:rotateY(180deg)}
+.pp-leaf:not(.is-turned) .pp-front{box-shadow:6px 6px 0 var(--ink)}
+.pp-leaf[data-leaf="0"]:not(.is-turned) .pp-front{cursor:pointer}
+.pp-leaf[data-leaf="0"] .pp-front:focus-visible{outline:3px solid var(--red);outline-offset:6px}
+
+/* Cover */
+.pp-cover{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px 22px;background:var(--blue);color:var(--yellow);border:2px solid var(--ink);text-align:center;
+ background-image:repeating-radial-gradient(circle at 50% 42%,transparent 0 9px,color-mix(in srgb,var(--ink) 16%,transparent) 9px 10px)}
+.pp-cover::before{content:"";position:absolute;inset:12px;border:2px solid color-mix(in srgb,var(--yellow) 55%,transparent)}
+.pp-cover-k{font:700 .72rem/1 var(--body);letter-spacing:.22em}
+.pp-emblem{width:46%;aspect-ratio:1;display:grid;place-items:center;border:3px solid var(--yellow);border-radius:50%;padding:14%;background:var(--blue)}
+.pp-emblem svg{width:100%;height:auto;display:block}
+.pp-cover-t{font:400 clamp(2rem,9vw,2.8rem)/.9 var(--display);letter-spacing:.12em;padding-left:.12em}
+.pp-cover-s{font:italic 400 1.35rem/1 var(--serif);color:var(--chalk)}
+.pp-strap{position:absolute;top:-2px;bottom:-2px;right:6%;width:20px;background:var(--red);border-left:2px solid var(--ink);border-right:2px solid var(--ink);transition:transform .45s ease,opacity .3s ease}
+.pp.is-open .pp-strap{transform:translateX(60px);opacity:0}
+.pp-cover-ready{position:absolute;left:-6px;bottom:24px;padding:8px 12px;background:var(--yellow);color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font:400 1.1rem/1 var(--display);text-transform:uppercase;transform:rotate(-6deg);animation:pp-nudge 2.4s ease-in-out infinite}
+.pp-backcover{background:var(--blue)}
+.pp-backcover .pp-cover-k{margin-top:auto;color:var(--yellow)}
+
+/* Pages */
+.pp-page{position:relative;height:100%;padding:18px 18px 16px;background:var(--chalk);color:var(--ink);border:2px solid var(--ink);display:flex;flex-direction:column}
+.pp-guil{position:absolute;inset:0;pointer-events:none;opacity:.55;
+ background:repeating-radial-gradient(ellipse at 30% 110%,transparent 0 14px,color-mix(in srgb,var(--blue) 10%,transparent) 14px 15px),repeating-radial-gradient(ellipse at 90% -10%,transparent 0 18px,color-mix(in srgb,var(--red) 8%,transparent) 18px 19px)}
+.pp-page>*{position:relative}
+.pp-ph{display:flex;justify-content:space-between;gap:10px;padding-bottom:8px;margin-bottom:12px;border-bottom:2px solid var(--ink);font:700 .66rem/1 var(--body);letter-spacing:.16em;text-transform:uppercase}
+.pp-ph span:last-child{color:var(--red-text)}
+.pp-inside{justify-content:center;gap:12px;text-align:center;background:var(--paper)}
+.pp-inside-t{margin:0;font:400 1.7rem/1 var(--display);text-transform:uppercase}
+.pp-inside-s{margin:0;font:italic 400 1.2rem/1.15 var(--serif);color:var(--red-text)}
+.pp-fine{margin-top:18px;font:700 .62rem/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--smoke)}
+.pp-blank{background:var(--paper);justify-content:center;align-items:center;gap:14px;text-align:center}
+.pp-wm{width:42%;color:var(--rule)}
+.pp-wm svg{width:100%;height:auto;display:block}
+.pp-blank-t{margin:0;font:italic 400 1.25rem/1.15 var(--serif);color:var(--smoke);max-width:16em}
+.pp-blank .pp-pno{position:absolute;right:16px;bottom:14px}
+.pp-pno{font:700 .7rem/1 var(--body);letter-spacing:.14em;color:var(--smoke)}
+
+/* ID page */
+.pp-id-grid{display:grid;grid-template-columns:38% 1fr;gap:14px;align-items:start}
+.pp-photo{aspect-ratio:3/4;border:2px solid var(--ink);background:var(--paper);display:grid;place-items:center;padding:6px}
+.pp-photo .stk{width:100%;height:auto;transform:rotate(-5deg)}
+.pp-id dl{margin:0;display:grid;gap:2px}
+.pp-id dt{font:700 .58rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--smoke);margin-top:6px}
+.pp-id dd{margin:0;font:700 .9rem/1.15 var(--body);overflow-wrap:anywhere}
+.pp-id dd.pp-name{font:400 1.45rem/1 var(--display);text-transform:uppercase}
+.pp-sign{margin-top:auto;padding-top:8px;border-bottom:2px solid var(--ink);display:flex;align-items:flex-end;justify-content:space-between}
+.pp-sign span{font:700 .58rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--smoke);padding-bottom:6px}
+.pp-sign i{font:italic 400 2rem/1 var(--serif);color:var(--blue)}
+.pp-mrz{margin:10px 0 0;font:700 .6rem/1.5 var(--body);letter-spacing:.06em;white-space:pre;overflow:hidden;color:var(--ink)}
+
+/* Stamp pages */
+.pp-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}
+.pp-slot{position:relative;display:grid;place-items:center;min-height:0;min-width:0;text-align:center}
+.pp-slot.is-empty{border:2px dashed var(--rule)}
+.pp-slot.is-empty span{font:700 .62rem/1 var(--body);letter-spacing:.16em;color:var(--smoke)}
+.pp-stamp-wrap{width:min(100%,150px)}
+.pp-stamp{width:100%;height:auto;display:block;transform:rotate(var(--r,0deg));mix-blend-mode:multiply}
+.pp-cap{position:absolute;bottom:-2px;left:0;right:0;font:700 .55rem/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--smoke);opacity:0;transition:opacity .2s}
+.pp-slot.is-full:hover .pp-cap,.pp-slot.is-full:focus-within .pp-cap{opacity:1}
+.pp-slot.is-ready{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;border:2px solid var(--ink);background:var(--yellow);box-shadow:4px 4px 0 var(--ink);color:var(--ink);cursor:pointer;font:inherit;min-height:44px}
+.pp-slot.is-ready b{font:400 1.5rem/1 var(--display);text-transform:uppercase}
+.pp-slot.is-ready span:not(.pp-press){font:600 .7rem/1.25 var(--body)}
+.pp-slot.is-ready:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.pp-press{width:34px;height:44px;background:linear-gradient(var(--ink) 0 0) 50% 0/12px 24px no-repeat,linear-gradient(var(--red) 0 0) 50% 100%/34px 16px no-repeat;animation:pp-bob 1.6s ease-in-out infinite}
+.pp-slot.is-new .pp-stamp{animation:pp-stamp .55s cubic-bezier(.2,1.4,.4,1) both}
+.pp-slot.is-new::after{content:"";position:absolute;inset:10%;border:3px solid var(--red);border-radius:50%;animation:pp-ring .6s ease-out .3s both;pointer-events:none}
+.pp.is-thump .pp-book{animation:pp-thump .5s ease .32s}
+
+/* House rules */
+.pp-rules ol{margin:6px 0 0;padding:0 0 0 1.2em;display:grid;gap:10px;font:400 1.6rem/1 var(--display);text-transform:uppercase}
+.pp-rules li::marker{font:700 .8rem var(--body);color:var(--red-text)}
+.pp-rules-s{margin-top:auto;font:italic 400 1.3rem/1.1 var(--serif);color:var(--red-text)}
+
+/* Controls */
+.pp-ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+.pp-ctl button{min-height:44px;padding:0 16px;border:var(--line);background:var(--chalk);color:var(--ink);font:700 .72rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;box-shadow:3px 3px 0 var(--ink);cursor:pointer}
+.pp-ctl button:disabled{opacity:.35;box-shadow:none;cursor:default}
+.pp-ctl button[hidden]{display:none}
+.pp-where{min-width:130px;text-align:center;font:700 .72rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--smoke)}
+.pp:not(.is-open) .pp-ctl [data-pp-prev],.pp:not(.is-open) .pp-ctl [data-pp-next]{visibility:hidden}
+.px-passport-list{margin:6px 0 12px}
+
+@keyframes pp-stamp{0%{transform:scale(2.3) rotate(calc(var(--r,0deg) - 18deg));opacity:0}60%{transform:scale(.94) rotate(var(--r,0deg));opacity:1}100%{transform:scale(1) rotate(var(--r,0deg))}}
+@keyframes pp-ring{from{transform:scale(.6);opacity:1}to{transform:scale(1.5);opacity:0}}
+@keyframes pp-thump{0%,100%{transform:translateX(var(--tx,0))}30%{transform:translateX(var(--tx,0)) translateY(4px) scale(.99)}}
+@keyframes pp-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+@keyframes pp-nudge{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(-2deg) translateY(-3px)}}
+.pp.is-wide.is-open{--tx:calc(var(--pw) / 2)}
+@media (min-width:860px){.pp{--pw:min(380px,40vw)}}
+@media (prefers-reduced-motion:reduce){.pp-leaf,.pp-book,.pp-strap{transition:none}.pp-cover-ready,.pp-press,.pp-slot.is-new .pp-stamp,.pp-slot.is-new::after,.pp.is-thump .pp-book{animation:none}}

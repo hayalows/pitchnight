@@ -207,4 +207,107 @@ function bindTeamExtras(){
   });
 }
 
-if(team)bindTeamExtras();else bindGuest();
+// ---------- Passport book (History tab) ----------
+// A closed OffScript passport. Tap to open, flip pages, and every edition lands as its own ink stamp.
+// Data: client.mjs emits `pass:passport` with {stamps,eligible,saved}. Saving a stamp still goes through the
+// existing #passport-stamp button (consent prompt + server check). This layer only draws.
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PP_INK=['var(--red)','var(--blue)','var(--ink)'];
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const ppDate=t=>{const d=new Date(t);return isNaN(d)?'':pad(d.getUTCDate())+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+const PP_ICONS={
+  mic:'<rect x="-9" y="-22" width="18" height="28" rx="9"/><path d="M-15 -2a15 15 0 0 0 30 0M0 13v9M-8 22h16" fill="none" stroke="currentColor" stroke-width="4"/>',
+  card:'<rect x="-14" y="-20" width="28" height="40" transform="rotate(-10)" fill="none" stroke="currentColor" stroke-width="4"/><path d="M0 -9l7 9-7 9-7-9z" transform="rotate(-10)"/>',
+  peak:'<path d="M-24 18L-6 -14L4 2L10 -6L24 18Z"/>',
+  fork:'<path d="M-10 -22v14a5 5 0 0 0 10 0v-14M-5 -22v14M-5 -4v26M12 -22c-8 6-8 20 0 22v22" fill="none" stroke="currentColor" stroke-width="4"/>',
+  note:'<path d="M-6 12V-18l20-5v28" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="-12" cy="13" r="7"/><circle cx="8" cy="8" r="7"/>',
+  star:'<path d="M0 -22l6 14 15 1-11 10 4 15-14-8-14 8 4-15-11-10 15-1z"/>'
+};
+const ppIcon=title=>{const t=String(title).toLowerCase();return t.includes('pitch')?'mic':/wild|card|game/.test(t)?'card':/road|hike|walk/.test(t)?'peak':/menu|dinner|food/.test(t)?'fork':/beat|music|sing/.test(t)?'note':'star'};
+function stampSVG(st,uid){
+  const seed=hash((st.event||'')+'|'+(st.edition||'')),ink=/pitch/i.test(st.title)?PP_INK[0]:seed%5===0?PP_INK[2]:PP_INK[(seed>>1)%2],shape=(seed>>3)%4,rot=((seed>>6)%25)-12;
+  const title=esc(String(st.title||'OffScript').toUpperCase().replace(/[.:]+$/,'').slice(0,16)),ed='ED. '+esc(String(st.edition||'').toUpperCase().slice(0,6)),date=esc(ppDate(st.at));
+  const fsz=title.length>11?20:title.length>8?24:28,icon=`<g transform="translate(100 ${shape===1?66:72}) scale(.95)" fill="currentColor">${PP_ICONS[ppIcon(st.title)]}</g>`;
+  const T=(x,y,size,txt,font='var(--display)',w=400,ls=0)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="currentColor" style="font:${w} ${size}px/1 ${font};letter-spacing:${ls}em">${txt}</text>`;
+  let body='';
+  if(shape===0){body=`<circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="100" cy="100" r="68" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <path id="${uid}-t" d="M24 100a76 76 0 0 1 152 0" fill="none"/><path id="${uid}-b" d="M18 100a82 82 0 0 0 164 0" fill="none"/>
+    <text fill="currentColor" style="font:700 12px/1 var(--body);letter-spacing:.2em"><textPath href="#${uid}-t" startOffset="50%" text-anchor="middle">OFFSCRIPT · GHANA</textPath></text>
+    <text fill="currentColor" style="font:700 12px/1 var(--body);letter-spacing:.2em"><textPath href="#${uid}-b" startOffset="50%" text-anchor="middle">ATTENDED · ${date}</textPath></text>
+    ${icon}${T(100,124,fsz,title)}${T(100,145,12,ed,'var(--body)',700,.14)}`}
+  else if(shape===1){body=`<path d="M22 22h156v40a10 10 0 0 0 0 20v96H22V82a10 10 0 0 0 0-20z" fill="none" stroke="currentColor" stroke-width="6"/><rect x="34" y="34" width="132" height="132" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
+    ${T(100,52,11,'OFFSCRIPT · GHANA','var(--body)',700,.18)}${icon}${T(100,118,fsz,title)}${T(100,136,12,ed+' · '+date,'var(--body)',700,.06)}
+    <rect x="40" y="144" width="120" height="20" fill="currentColor"/><text x="100" y="159" text-anchor="middle" style="font:700 12px/1 var(--body);letter-spacing:.24em;fill:var(--chalk)">ADMITTED</text>`}
+  else if(shape===2){body=`<path d="M100 8l80 46v92l-80 46-80-46V54z" fill="none" stroke="currentColor" stroke-width="6"/><path d="M100 26l64 37v74l-64 37-64-37V63z" fill="none" stroke="currentColor" stroke-width="2"/>
+    ${T(100,52,10,'OFFSCRIPT','var(--body)',700,.24)}${icon}${T(100,120,fsz,title)}${T(100,138,11,ed,'var(--body)',700,.14)}${T(100,152,10,date,'var(--body)',700,.1)}`}
+  else{body=`<ellipse cx="100" cy="100" rx="94" ry="74" fill="none" stroke="currentColor" stroke-width="6"/><ellipse cx="100" cy="100" rx="80" ry="60" fill="none" stroke="currentColor" stroke-width="2"/>
+    ${T(100,52,9,'ARRIVAL','var(--body)',700,.3)}<g transform="translate(0 -2) scale(.85)" style="transform-origin:100px 72px">${icon}</g>${T(100,112,fsz,title)}${T(100,130,10,ed+' · '+date,'var(--body)',700,.06)}`}
+  return `<svg class="pp-stamp" viewBox="0 0 200 200" aria-hidden="true" focusable="false" style="color:${ink};--r:${rot}deg"><g filter="url(#pp-ink)">${body}</g>${st.verifiedDate?'':`<text x="100" y="108" text-anchor="middle" transform="rotate(-24 100 100)" style="font:400 44px/1 var(--display);fill:var(--smoke);opacity:.8">TEST</text>`}</svg>`;
+}
+const ppMrz=(name,no,n)=>{const nm=String(name||'GUEST').toUpperCase().normalize('NFD').replace(/[^A-Z ]/g,'').trim().replace(/\s+/g,'<');return [('P<OFS<'+nm+'<'.repeat(44)).slice(0,44),(no.replace('-','')+'<GHA<'+pad(n)+'<BEYOND<THE<USUAL'+'<'.repeat(44)).slice(0,44)]};
+let pp={turned:0,data:null,keys:null,leaves:0,wide:false};
+function passportBook(){
+  const host=$('passport-book');if(!host)return;
+  const wideQ=matchMedia('(min-width: 860px)');
+  const render=(fresh)=>{
+    const d=pp.data||{stamps:[]},stamps=d.stamps||[],ready=!!(d.eligible&&!d.saved);
+    const name=guest?.ticket?.name||'OffScript guest',no='OS-'+String(hash((guest?.ticket?.code||name)+'pp')%1e6).padStart(6,'0');
+    const since=stamps.length?ppDate(Math.min(...stamps.map(s=>s.at))):'Your first night';
+    const slots=Math.max(8,Math.ceil((stamps.length+1)/4)*4),pages=slots/4;
+    const look=store.get(lookKey)||{},pick=look.sticker===0?14:look.sticker||PICKS[hash(guest?.ticket?.code||'x')%PICKS.length];
+    const mrz=ppMrz(name,no,stamps.length);
+    const guil='<div class="pp-guil" aria-hidden="true"></div>',LINES=['Valid for good company.','Not valid for small talk.','Keep this page for the next good story.','Some nights deserve a souvenir.','Bring a friend next time.'],wm=`<div class="pp-wm" aria-hidden="true"><svg viewBox="20 40 218 200"><path d="${q('#pp-logo')?.getAttribute('d')||''}" fill="currentColor" fill-rule="evenodd"/></svg></div>`,blank=(n,i)=>`<div class="pp-page pp-blank">${guil}${wm}<p class="pp-blank-t">${LINES[i%LINES.length]}</p><span class="pp-pno">${pad(n)}</span></div>`;
+    let L=[];
+    L.push({front:`<div class="pp-cover"><span class="pp-cover-k">OFFSCRIPT · GHANA</span><div class="pp-emblem"><svg viewBox="20 40 218 200" aria-hidden="true"><path d="${q('#pp-logo')?.getAttribute('d')||''}" fill="currentColor" fill-rule="evenodd"/></svg></div><b class="pp-cover-t">PASSPORT</b><i class="pp-cover-s">Beyond the usual.</i><span class="pp-strap" aria-hidden="true"></span>${ready?'<span class="pp-cover-ready">1 stamp ready.</span>':''}</div>`,
+      back:`<div class="pp-page pp-inside">${guil}<p class="pp-inside-t">This passport belongs to someone who went off script.</p><p class="pp-inside-s">If found, please return them to good company.</p><span class="pp-fine">Issued by OffScript Ghana</span></div>`});
+    L.push({front:`<div class="pp-page pp-id">${guil}<header class="pp-ph"><span>OFFSCRIPT PASSPORT</span><span>${esc(no)}</span></header>
+      <div class="pp-id-grid"><div class="pp-photo">${''}</div><dl>
+      <dt>Holder</dt><dd class="pp-name">${esc(name)}</dd><dt>Member since</dt><dd>${esc(since)}</dd><dt>Stamps</dt><dd>${stamps.length}</dd><dt>Home</dt><dd>Good company</dd></dl></div>
+      <div class="pp-sign"><span>Signature</span><i>${esc(name.split(/\s+/)[0])}</i></div><pre class="pp-mrz" aria-hidden="true">${esc(mrz[0])}\n${esc(mrz[1])}</pre></div>`,
+      back:blank(1,0)});
+    for(let pg=0;pg<pages;pg++){
+      let cells='';
+      for(let k=0;k<4;k++){const i=pg*4+k,st=stamps[i];
+        if(st)cells+=`<div class="pp-slot is-full" data-key="${esc(st.event+'|'+st.edition)}"><div class="pp-stamp-wrap">${stampSVG(st,'pps'+i)}</div><span class="pp-cap">${esc(st.title)} · ${esc(st.edition)}</span></div>`;
+        else if(i===stamps.length&&ready)cells+=`<button class="pp-slot is-ready" type="button" data-pp-stamp><span class="pp-press" aria-hidden="true"></span><b>Stamp it.</b><span>Your stamp for this edition is ready.</span></button>`;
+        else cells+=`<div class="pp-slot is-empty"><span>№ ${pad(i+1)}</span></div>`}
+      L.push({front:`<div class="pp-page pp-visa">${guil}<header class="pp-ph"><span>Stamps</span><span>Page ${pg+1}</span></header><div class="pp-grid">${cells}</div></div>`,
+        back:blank(pg+2,pg+1)});
+    }
+    L.push({front:`<div class="pp-page pp-rules">${guil}<header class="pp-ph"><span>House rules</span><span>Read me</span></header><ol><li>Show up.</li><li>Say hi first.</li><li>Phones down when asked.</li><li>Leave with one new name.</li></ol><p class="pp-rules-s">See you at the next edition.</p></div>`,
+      back:`<div class="pp-cover pp-backcover"><span class="pp-cover-k">offscriptgh.com</span></div>`});
+    pp.leaves=L.length;pp.turned=Math.min(pp.turned,L.length);
+    host.innerHTML=`<div class="pp-stage"><div class="pp-book" data-book>${L.map((l,i)=>`<section class="pp-leaf" data-leaf="${i}"><div class="pp-face pp-front">${l.front}</div><div class="pp-face pp-back">${l.back}</div></section>`).join('')}</div></div>
+      <div class="pp-ctl"><button type="button" data-pp-prev aria-label="Previous page">Back</button><span class="pp-where" role="status" aria-live="polite" data-pp-where></span><button type="button" data-pp-next aria-label="Next page">Next</button><button type="button" class="pp-closebtn" data-pp-close>Close</button></div>`;
+    if(pick){const ph=q('.pp-photo',host);if(ph)ph.append(sticker(pick))}
+    host.querySelector('.pp-cover')?.closest('.pp-leaf')?.setAttribute('data-cover','');
+    sync(false);
+  };
+  const sync=(anim=true)=>{
+    pp.wide=wideQ.matches;host.classList.toggle('is-wide',pp.wide);host.classList.toggle('is-open',pp.turned>0);host.classList.toggle('pp-still',!anim||calm.matches);
+    qa('.pp-leaf',host).forEach((leaf,i)=>{const t=i<pp.turned;leaf.classList.toggle('is-turned',t);leaf.style.zIndex=t?i+1:pp.leaves-i+1;
+      const vis=i===pp.turned||(pp.wide&&i===pp.turned-1);leaf.querySelector('.pp-front').inert=!(i===pp.turned);leaf.querySelector('.pp-back').inert=true;leaf.setAttribute('aria-hidden',String(!vis))});
+    const w=q('[data-pp-where]',host),cover=q('.pp-leaf[data-leaf="0"] .pp-front',host);
+    if(w)w.textContent=pp.turned===0?'Closed':pp.turned>=pp.leaves?'Back cover':pp.turned===1?'Your details':pp.turned===pp.leaves-1?'House rules':'Stamps, page '+(pp.turned-1);
+    q('[data-pp-prev]',host).disabled=pp.turned===0;q('[data-pp-next]',host).disabled=pp.turned>=pp.leaves-1;q('[data-pp-close]',host).hidden=pp.turned===0;
+    if(cover){cover.setAttribute('role','button');cover.tabIndex=pp.turned===0?0:-1;cover.setAttribute('aria-label','Open your OffScript passport')}
+  };
+  const go=n=>{pp.turned=Math.max(0,Math.min(pp.leaves-1,n));sync()};
+  host.addEventListener('click',e=>{const t=e.target.closest('button,[data-leaf="0"] .pp-front');if(!t)return;
+    if(t.matches('[data-pp-next]'))go(pp.turned+1);else if(t.matches('[data-pp-prev]'))go(pp.turned-1);else if(t.matches('[data-pp-close]'))go(0);
+    else if(t.matches('[data-pp-stamp]'))$('passport-stamp')?.click();else if(t.closest('[data-leaf="0"]')&&pp.turned===0)go(1)});
+  host.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(pp.turned+1);e.preventDefault()}else if(e.key==='ArrowLeft'){go(pp.turned-1);e.preventDefault()}else if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-leaf="0"] .pp-front')&&pp.turned===0){go(1);e.preventDefault()}});
+  let sx=null;host.addEventListener('pointerdown',e=>{if(e.target.closest('.pp-stage'))sx=e.clientX});host.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>45&&pp.turned>0)go(pp.turned+(dx<0?1:-1))});
+  wideQ.addEventListener('change',()=>sync(false));
+  on('guest',()=>{if(!pp.data)return;const n=q('.pp-name',host);if(!n||n.textContent!==guest.ticket.name)render()});
+  on('passport',d=>{
+    const keys=new Set((d.stamps||[]).map(s=>s.event+'|'+s.edition)),prev=pp.keys;pp.data=d;pp.keys=keys;render();
+    const fresh=prev?[...keys].filter(k=>!prev.has(k)):[];
+    if(fresh.length){const idx=(d.stamps||[]).findIndex(s=>s.event+'|'+s.edition===fresh[0]);pp.turned=2+Math.floor(idx/4);sync();
+      const slot=qa('.pp-slot.is-full',host).find(x=>x.dataset.key===fresh[0]);if(slot&&!calm.matches){slot.classList.add('is-new');host.classList.add('is-thump');setTimeout(()=>host.classList.remove('is-thump'),900)}
+      try{navigator.vibrate?.([20,40,30])}catch{}}
+  });
+  render();
+}
+
+if(team)bindTeamExtras();else{bindGuest();passportBook()}

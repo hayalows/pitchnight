@@ -1,0 +1,170 @@
+[
+ {
+  "id": 1,
+  "slug": "the-script",
+  "name": "The script.",
+  "line": "Lines? Optional.",
+  "use": "About, hero or story"
+ },
+ {
+  "id": 2,
+  "slug": "clapperboard",
+  "name": "Take one.",
+  "line": "Real life has no retakes.",
+  "use": "About, how a night works"
+ },
+ {
+  "id": 3,
+  "slug": "red-pen",
+  "name": "Cross it out.",
+  "line": "The usual? Struck out.",
+  "use": "Home story, About"
+ },
+ {
+  "id": 4,
+  "slug": "name-tag",
+  "name": "First name only.",
+  "line": "No titles. No LinkedIn.",
+  "use": "Join, Pass preferences"
+ },
+ {
+  "id": 5,
+  "slug": "polaroid",
+  "name": "First hello.",
+  "line": "Proof it happened.",
+  "use": "About, gallery"
+ },
+ {
+  "id": 6,
+  "slug": "admit-two",
+  "name": "Admit two strangers.",
+  "line": "Leave as friends.",
+  "use": "Events, Pass ticket"
+ },
+ {
+  "id": 7,
+  "slug": "wristband",
+  "name": "All access.",
+  "line": "All access to good people.",
+  "use": "Pass guest page, Checked in"
+ },
+ {
+  "id": 8,
+  "slug": "coat-check",
+  "name": "Coat check.",
+  "line": "Leave your small talk here.",
+  "use": "Pass, before doors"
+ },
+ {
+  "id": 9,
+  "slug": "boarding-pass",
+  "name": "Now boarding.",
+  "line": "From usual to OffScript.",
+  "use": "Events, Pass countdown"
+ },
+ {
+  "id": 10,
+  "slug": "fortune",
+  "name": "Your fortune.",
+  "line": "You will talk to someone new tonight.",
+  "use": "Pass live, conversation starters"
+ },
+ {
+  "id": 11,
+  "slug": "matchbook",
+  "name": "Strike up.",
+  "line": "Strike up a conversation.",
+  "use": "Connection page, About"
+ },
+ {
+  "id": 12,
+  "slug": "cassette",
+  "name": "Side B.",
+  "line": "Small talk? Skip to side B.",
+  "use": "Off Beat, music nights"
+ },
+ {
+  "id": 13,
+  "slug": "walkie",
+  "name": "Copy that.",
+  "line": "Door to host. Over.",
+  "use": "Team workspace"
+ },
+ {
+  "id": 14,
+  "slug": "clicker",
+  "name": "Every click counts.",
+  "line": "Every click is a person.",
+  "use": "Team check-in, arrivals meter"
+ },
+ {
+  "id": 15,
+  "slug": "on-air",
+  "name": "On air.",
+  "line": "Live room. Be kind.",
+  "use": "Team live room"
+ },
+ {
+  "id": 16,
+  "slug": "spike-mark",
+  "name": "Hit your mark.",
+  "line": "Your spot. Stand here.",
+  "use": "Live room, host mode"
+ },
+ {
+  "id": 17,
+  "slug": "red-string",
+  "name": "Tied.",
+  "line": "Some threads are worth pulling.",
+  "use": "Connection page"
+ },
+ {
+  "id": 18,
+  "slug": "tin-cans",
+  "name": "No signal needed.",
+  "line": "Phones down. Talk up.",
+  "use": "Phones down moment"
+ },
+ {
+  "id": 19,
+  "slug": "map",
+  "name": "Getting there.",
+  "line": "You are here. They are there.",
+  "use": "Pass \"The night\" card, directions"
+ },
+ {
+  "id": 20,
+  "slug": "puzzle",
+  "name": "You fit.",
+  "line": "Some people just fit.",
+  "use": "Connection page, groups"
+ },
+ {
+  "id": 21,
+  "slug": "rubber-stamp",
+  "name": "Stamped.",
+  "line": "Proof you showed up.",
+  "use": "Pass history, passport"
+ },
+ {
+  "id": 22,
+  "slug": "mini-passport",
+  "name": "Got my stamp.",
+  "line": "One book. Every edition.",
+  "use": "Pass history, About"
+ },
+ {
+  "id": 23,
+  "slug": "next-stop",
+  "name": "Next stop.",
+  "line": "Next stop: the next edition.",
+  "use": "Events, countdown"
+ },
+ {
+  "id": 24,
+  "slug": "invite",
+  "name": "You are invited.",
+  "line": "Open when ready.",
+  "use": "Join, list sign-up"
+ }
+]

@@ -168,8 +168,10 @@
 
   <!-- HISTORY -->
   <section data-guest-view="history" class="px-view ps-section" aria-labelledby="passport-title" hidden>
-   <header class="ui-head px-view-head"><div><span class="ui-kicker">Passport / Pilot</span><h2 id="passport-title">Your OffScript history.</h2><p>Optional attendance stamps, kept on this browser across events. Separate from your event preferences.</p></div></header>
-   <article class="ui-card px-passport" id="passport-card"><div id="passport-list" class="px-stamps"><p>Attendance stamps become available after the event is completed.</p></div><button id="passport-stamp" class="btn" type="button" hidden>Save attendance stamp</button><button id="passport-delete" type="button" hidden>Delete my Passport</button><p class="ui-fine">Use your own device. This browser-linked pilot does not yet sync to other phones.</p></article>
+   <header class="ui-head px-view-head"><div><span class="ui-kicker">Passport</span><h2 id="passport-title">Your OffScript passport.</h2><p>One stamp for every edition you came to. Tap the cover to open it.</p></div></header>
+   <svg class="pp-defs" aria-hidden="true" focusable="false" width="0" height="0"><defs><path id="pp-logo" d="{{LOGO_STACKED}}"/><filter id="pp-ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.6" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="c"/><feTurbulence type="turbulence" baseFrequency=".04" numOctaves="1" seed="3" result="w"/><feDisplacementMap in="c" in2="w" scale="2.4"/></filter></defs></svg>
+   <div id="passport-book" class="pp" aria-label="OffScript passport"></div>
+   <article class="ui-card px-passport" id="passport-card"><button id="passport-stamp" class="btn" type="button" hidden>Save attendance stamp</button><details class="ui-more px-passport-list"><summary>Stamps as a list</summary><div id="passport-list" class="px-stamps"><p>Attendance stamps become available after the event is completed.</p></div></details><button id="passport-delete" type="button" hidden>Delete my Passport</button><p class="ui-fine">Stamps are saved only when you choose. Use your own device: this pilot does not yet sync to other phones.</p></article>
   </section>
 
   <footer class="px-account">

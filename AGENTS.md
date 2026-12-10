@@ -13,4 +13,6 @@ Short version:
 5. Keep the original logo exactly as it is. Keep privacy, consent and CSP rules intact.
 6. A Git push does not deploy. Deployment steps are in DESIGN.md section 7.
 
+**New (Dec 2026):** the OffScript Passport book on `/pass/` History, 24 Object props (`{{OBJECT_NN}}`) and a motion piece. Start with [docs/NEW-2026-12-passport-and-objects.md](docs/NEW-2026-12-passport-and-objects.md).
+
 Project notes: `site/README.md` (main site and email backend), `connection/DEPLOYMENT.md` (Connection Lab), `ANALYTICS.md`.
