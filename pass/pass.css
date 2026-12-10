@@ -179,3 +179,21 @@ body[data-page=pass-team] main.ops,body[data-page=pass-team].ops-open main.ops{p
  body.ps-claimed .ps-live-intro{font-size:.86rem;line-height:1.35}
  body.ps-claimed #guest-dashboard [data-guest-view=live] .ui-card{padding:14px!important}
 }
+
+/* v1.2 guest entry: intentional line break, single private-link fallback. */
+body[data-page=pass] .ps-hero-line{display:block;white-space:nowrap}
+body[data-page=pass] .page-hero .page-title{line-height:1}
+.ps-claim #saved-pass{margin:16px 0}
+.ps-claim #claim-form{display:grid;gap:12px;margin:12px 0}
+.ps-claim .ui-more summary{min-height:44px;display:list-item;padding:12px 0;cursor:pointer}
+.ps-claim #claim-link{width:100%;min-width:0}
+@media(max-width:430px){body[data-page=pass] .page-hero .page-title{font-size:clamp(2.8rem,13vw,4.5rem);line-height:1.02}}
+
+.ps-profile-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#profile-private{min-height:44px}
+@media(max-width:480px){.ps-profile-actions>*{width:100%}}
+
+@media(max-width:380px){.ps-guest-nav button{font-size:.72rem!important;padding:8px 3px!important}}
+
+.ps-ticket-grid{align-items:start}
+#issued textarea{display:block;max-width:100%;width:100%;min-height:90px;margin-top:12px;overflow-wrap:anywhere}

@@ -5,6 +5,8 @@ on:
     branches:
       - feature/pass-v095-intelligence
       - feature/pass-v10-pilot
+      - feature/pass-v11-reliability
+      - feature/pass-v12-readiness
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,8 +16,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm ci --prefix pass --ignore-scripts
       - run: npm run check:release
+      - run: node pass/tests/v12-simulation.e2e.mjs
+      - run: node pass/tests/v12-simulation.e2e.mjs
+        env:
+          V12_HOLDOUT: "1"
+          V12_SEED: "751933"
+      - run: node pass/tests/v11-rehearsal.e2e.mjs

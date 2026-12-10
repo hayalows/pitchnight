@@ -54,10 +54,48 @@ export function optimizeSeats(people,blocks,rows,perRow,previous,seed=42){
   [best[pickI],best[pickJ]]=[best[pickJ],best[pickI]];accepted++;
  }
  bestM=evaluate(best);
+ // Scarcity-aware seed: guests with few compatible choices get first access
+ // to adjacent empty seats. This is an optional competing candidate, not a
+ // relaxation of the hard constraints or a change to published assignments.
+ const compatibleDegree=people.map((_,i)=>{let d=0;for(let j=0;j<n;j++)if(w(i,j)>0)d++;return d});
+ const possible=compatibleDegree.filter(d=>d>0).length;
+ let scarcityGain=0;
+ if(!locked&&bestM.anchors<possible){
+  for(let trial=0;trial<3;trial++){
+   const v=empty.slice(),used=new Uint8Array(n);
+   const order=shuffle(pending).sort((a,b)=>(compatibleDegree[a]||n+1)-(compatibleDegree[b]||n+1)||degree[b]-degree[a]);
+   for(const a of order){
+    if(used[a]||!compatibleDegree[a])continue;
+    const partners=order.filter(b=>!used[b]&&w(a,b)>0).sort((b,c)=>compatibleDegree[b]-compatibleDegree[c]||w(a,c)-w(a,b));
+    let placed=false;
+    for(const b of partners){
+     for(const i of movable){const j=right[i];if(j<0||v[i]>=0||v[j]>=0||!valid(v,i,a))continue;v[i]=a;if(!valid(v,j,b)){v[i]=-1;continue}v[j]=b;used[a]=used[b]=1;placed=true;break}
+     if(placed)break
+    }
+   }
+   let feasible=true;
+   for(const a of order.filter(a=>!used[a]).sort((a,b)=>degree[b]-degree[a])){
+    let pick=-1,score=-1;
+    for(const i of movable){if(v[i]>=0||!valid(v,i,a))continue;const l=left[i]<0?-1:v[left[i]],r=right[i]<0?-1:v[right[i]],value=w(a,l)+w(a,r);if(value>score){score=value;pick=i}}
+    if(pick<0){feasible=false;break}v[pick]=a
+   }
+   if(!feasible)continue;
+   let m=evaluate(v);
+   // Bounded local improvement uses the exact incremental objective.
+   for(let step=0;step<Math.min(3500,Math.max(500,n*20));step++){
+    const i=movable[rand(movable.length)],j=movable[rand(movable.length)];if(i===j||v[i]===v[j])continue;
+    const count=collect(i,j);let before=0;for(let x=0;x<count;x++)before+=contribution(v,affected[x]);
+    const a=v[i],b=v[j];v[i]=b;v[j]=a;let after=0;for(let x=0;x<count;x++)after+=contribution(v,affected[x]);
+    if(after>before&&valid(v,i,b)&&valid(v,j,a)){accepted++;continue}v[i]=a;v[j]=b
+   }
+   m=evaluate(v);if(m.objective>bestM.objective){scarcityGain+=m.anchors-bestM.anchors;best=v;bestM=m}
+   if(bestM.anchors===possible)break
+  }
+ }
  // Final independent feasibility check, including fixed published seats.
  if(best.filter(i=>i>=0).length!==n||new Set([...best].filter(i=>i>=0)).size!==n||[...best].some((a,i)=>!valid(best,i,a)||fixed[i]&&a!==empty[i]))return{ok:false,error:'Seat verification failed; no assignment was changed.'};
  const publicM=m=>({anchors:m.anchors,pairs:m.pairs,value:m.value});
- return{ok:true,slots:[...best].map(i=>i<0?null:ids[i]),metrics:{...publicM(bestM),baseline:publicM(baseline),eligible:people.filter(t=>t.consent&&(t.interests||[]).length).length,algorithm:'shared compatibility graph + incremental adjacency search',attempts,accepted}};
+ return{ok:true,slots:[...best].map(i=>i<0?null:ids[i]),metrics:{...publicM(bestM),baseline:publicM(baseline),eligible:people.filter(t=>t.consent&&(t.interests||[]).length).length,algorithm:'shared compatibility graph + incremental adjacency and scarcity-first search',scarcityGain,compatibleEligible:possible,attempts,accepted}};
 }
 // Assigned adjacent seats are a diversity signal, not proof that two people actually met.
 export function seatNeighborPairs(seating,eligible){const out=[];if(!seating?.published)return out;const ids=new Set(eligible.map(t=>t.id));for(let i=0;i<seating.slots.length;i++){const a=seating.slots[i],b=seating.slots[i+1];if(i%seating.perRow<seating.perRow-1&&a&&b&&ids.has(a)&&ids.has(b))out.push([a,b])}return out}

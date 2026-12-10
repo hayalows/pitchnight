@@ -50,7 +50,22 @@ export function interestPlan(guests,avoid,size,rounds,seed=42,history=[],draft=[
  if(seatDelta>=0)continue;
  A[a]=y;B[b]=x;const m=evaluate(schedule);if(m.seatedNeighborRepeats<best.seatedNeighborRepeats&&m.uniquePairs>=quality.uniquePairs&&m.minContacts>=quality.minContacts&&spread(m)<=spread(quality)&&m.interestAnchors>=quality.interestAnchors&&m.guestsWithAnchor>=quality.guestsWithAnchor&&m.affinity>=quality.affinity&&m.semanticAnchors>=quality.semanticAnchors&&m.semanticCoveredGuests>=quality.semanticCoveredGuests&&m.semanticMinRounds>=quality.semanticMinRounds&&m.semanticAffinity>=quality.semanticAffinity&&m.retainedDraftPairs>=quality.retainedDraftPairs){best=m;seatingAccepted++}else{A[a]=x;B[b]=y}}
  }
- best={...best,seatingBaseline,seatingAccepted};
+ // Targeted fairness repair: only consider a swap involving a compatible
+ // guest without a topic anchor in that round; accept only Pareto-safe gains.
+ const fairnessFloor={...best};let fairnessAccepted=0;
+ if(seatPairs.length&&best.semanticAnchors<compatible.reduce((a,b)=>a+b,0)*rounds){
+  const preserve=m=>m.uniquePairs>=fairnessFloor.uniquePairs&&m.minContacts>=fairnessFloor.minContacts&&spread(m)<=spread(fairnessFloor)&&m.interestAnchors>=fairnessFloor.interestAnchors&&m.guestsWithAnchor>=fairnessFloor.guestsWithAnchor&&m.affinity>=fairnessFloor.affinity&&m.semanticCoveredGuests>=fairnessFloor.semanticCoveredGuests&&m.semanticMinRounds>=fairnessFloor.semanticMinRounds&&m.semanticAnchors>=fairnessFloor.semanticAnchors&&m.semanticAffinity>=fairnessFloor.semanticAffinity&&m.retainedDraftPairs>=fairnessFloor.retainedDraftPairs&&m.seatedNeighborRepeats<=fairnessFloor.seatedNeighborRepeats;
+  for(let t=0;t<Math.min(700,Math.max(140,Math.floor(18000/n)));t++){
+   const r=schedule[rand(rounds)];if(r.length<2)break;
+   const gi=rand(r.length),gj=rand(r.length);if(gi===gj)continue;const A=r[gi],B=r[gj];
+   const missing=A.map((x,i)=>compatible[x]&&!A.some((v,j)=>i!==j&&semantic[x*n+v]>0)?i:-1).filter(i=>i>=0);if(!missing.length)continue;
+   const a=missing[rand(missing.length)],x=A[a],choices=B.map((y,j)=>B.some((v,k)=>k!==j&&semantic[x*n+v]>0)?j:-1).filter(j=>j>=0);if(!choices.length)continue;
+   const b=choices[rand(choices.length)],y=B[b];if(A.some((v,i)=>i!==a&&forbid[y*n+v])||B.some((v,i)=>i!==b&&forbid[x*n+v]))continue;
+   A[a]=y;B[b]=x;const m=evaluate(schedule);
+   if(preserve(m)&&m.semanticCoveredGuests>=best.semanticCoveredGuests&&m.semanticMinRounds>=best.semanticMinRounds&&m.semanticAnchors>=best.semanticAnchors&&m.seatedNeighborRepeats<=best.seatedNeighborRepeats&&(m.semanticCoveredGuests>best.semanticCoveredGuests||m.semanticMinRounds>best.semanticMinRounds||m.semanticAnchors>best.semanticAnchors)){best=m;fairnessAccepted++}else{A[a]=x;B[b]=y}
+  }
+ }
+ best={...best,seatingBaseline,seatingAccepted,fairnessAccepted};
 
  return {...base,schedule:schedule.map(r=>r.map(g=>g.map(i=>ids[i]))),metrics:best,semanticBaseline:floor,semanticAccepted:accepted,algorithm:base.algorithm+' + shared compatibility graph and history-aware search',optimalUniquePairs:best.uniquePairs===best.upperBound};
 }

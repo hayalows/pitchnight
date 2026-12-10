@@ -80,13 +80,14 @@ function assignedEncounters(s, guest){
 // before considering it, and include time-driven state changes even without a DB write.
 async function dashboardTag(s,t,slug,version){
  const timeState=[eventPhase(s),!!(s.activity?.endsAt>now()),!!(s.roundEndsAt>now()),allPolls(s).map(p=>Number(pollClosed(p))).join('')].join('|');
- return '"'+await hash('dashboard-v1|'+slug+'|'+t.id+'|'+version+'|'+timeState)+'"'
+ return '"'+await hash('dashboard-v12|'+slug+'|'+t.id+'|'+version+'|'+timeState)+'"'
 }
 function nextGuestAction(s,t,seat,group,polls,activity){
  const phase=eventPhase(s);
- if(phase==='completed')return {title:'Thanks for coming.',body:'Your attendance history is available after the event.',pane:'history',label:'View Passport'};
+ if(phase==='completed')return t.checkedIn?{title:'Thanks for coming.',body:'Your attendance history is available after the event.',pane:'history',label:'View Passport'}:{title:'This event has ended.',body:'Your pass is no longer valid for admission.',pane:null};
  if(phase==='rehearsal')return {title:'This is a rehearsal.',body:'The team is previewing the end of the event.',pane:null};
  if(activity)return {title:'Enjoy the conversation.',body:'No action on your phone is needed.',pane:null};
+ if(phase==='upcoming'&&!profile(t).saved)return {title:'Help us plan your seat.',body:'Share a few interests if you would like. You can keep them private and still attend.',pane:'connect',label:'Save preferences'};
  if(!t.checkedIn)return {title:'Your pass is ready.',body:seat?'Show your pass at the door, then take your assigned seat.':'Show your pass at the door. Your seat appears here when published.',pane:'ticket',label:'Show pass'};
  if(polls.some(p=>!p.closed&&p.myVote===null))return {title:'A live question is open.',body:'Share your answer if you would like to.',pane:'live',label:'View question'};
  if(group.length)return {title:'Your group is ready.',body:'Find your group and meet the people in it.',pane:'live',label:'View my group'};
