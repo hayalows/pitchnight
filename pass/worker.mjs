@@ -189,7 +189,10 @@ async function requestBody(request){
 export function createPassWorker(assets={}){
  return {async fetch(request,env){
  try{const u=new URL(request.url),path=u.pathname;if(path==='/pass'||path==='/pass/team')return Response.redirect(u.origin+path+'/'+u.search,308);
- if(!path.startsWith('/api/pass/')){const asset=assets[path];if(!asset)return new Response('Not found',{status:404});return new Response(request.method==='HEAD'?null:asset[0],{headers:{'Content-Type':asset[1],'Cache-Control':'no-store','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}})}
+ if(!path.startsWith('/api/pass/')){const asset=assets[path];if(!asset)return new Response('Not found',{status:404});const etag=asset[2];
+ const cached=!!etag&&['GET','HEAD'].includes(request.method)&&request.headers.get('If-None-Match')?.split(',').some(value=>value.trim().replace(/^W\//,'')===etag);
+ return new Response(cached||request.method==='HEAD'?null:asset[0],{status:cached?304:200,headers:{'Content-Type':asset[1],'Cache-Control':etag?'public, no-cache':'no-store',...(etag?{ETag:etag}:{}),'X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}})}
+
  const parts=path.match(/^\/api\/pass\/([a-z0-9][a-z0-9-]{0,39})\/([a-z-]+)$/);need(parts,404,'Not found');const [,slug,action]=parts;
  need(env.PASS_SECRET&&env.PASS_SECRET.length>=32&&(env.PASS_DB||env.DATABASE_URL),503,'Pass is not configured');const db=env.PASS_DB||neonRoomDb(env.DATABASE_URL),legacyRole=roleFor(request,env);let role=null,staffId=null,staffRole=null;
  need(['GET','POST'].includes(request.method),405,'Method not allowed');let b={};if(request.method==='POST'){need(request.headers.get('Origin')===u.origin,403,'Request origin rejected');need(request.headers.get('Content-Type')?.startsWith('application/json'),415,'Use JSON');b=await requestBody(request)}
