@@ -1,7 +1,6 @@
-# THAT FRIDAY. / Pitch Night 001 photo archive review
+# THAT FRIDAY. / Pitch Night 001
+Working review branch, not deployed. The corrected Drive folder has 63 images, including one exact duplicate. All 63 web-resolution images were retrieved (up to 1600 pixels on the long side). 36 were selected after visual review, omitting redundant images and clear close-ups of forms. The site uses actual photographs, not synthetic imagery. Selected images are re-encoded as WebP and have no source metadata. The initial five thumbnail payload is 121 KiB; all selected image variants total 5.23 MiB. Larger viewer photos load on demand.
+ 
+Homepage teaser, event contact sheet, expanded archive, keyboard-accessible viewer, and desktop/mobile layouts are implemented. Browser tests passed at 1440px and 390px with zero JS errors, including photo load, expand/collapse, viewer, keyboard, focus restore, horizontal overflow and home-to-event navigation. Screenshots capture actual browser output, with the floating navigation and skip link hidden only during component capture.
 
-This branch is a design and interaction prototype, not a release. The supplied Drive folder returned HTTP 404 in all three connected accounts and an unauthenticated request from the desktop. No actual event photographs were retrieved or published. The colored frames are clearly labeled placeholders, and the file picker previews local photos in browser memory only; it never uploads or persists them. Browser QA used seven generated solid-color test fixtures, not attendee images.
-
-Desktop and mobile screenshots show the empty editorial contact sheet; the floating menu and skip link were hidden only during component screenshot capture. Browser checks passed for seven-image import, overflow, opening and closing the viewer, arrow navigation, Escape, and focus restoration at 1440px and 390px.
-
-Before release: retrieve approved photos, curate and verify captions, convert to WebP with small and full-sized variants, strip unnecessary metadata, publish with consent, use a static manifest instead of the local preview picker, and validate production routing. The GitHub main branch is older than the local V2.2 deployment work; port these scoped changes onto the current release rather than deploying this branch directly.
+GitHub main is behind the deployed V2.2 code. Port this scoped change onto the current release before deploying; verify the assets are served via the existing event origin and obtain any remaining publication consent. No production change was made.

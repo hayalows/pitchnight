@@ -153,6 +153,22 @@ a,button{-webkit-tap-highlight-color:transparent}
   .btn{transition:none}
   .btn:hover,.btn:active{transform:none}
 }
+.os-archive-teaser{background:#faf4e7;color:#171717;padding:clamp(24px,5vw,76px);border-block:2px solid #171717;overflow:hidden}
+.os-archive-kicker{display:flex;justify-content:space-between;gap:10px;border-block:1px solid #171717;padding:12px 0;font:700 12px Space,Arial,sans-serif;letter-spacing:.08em}
+.os-archive-layout{display:grid;grid-template-columns:minmax(230px,.8fr) minmax(0,1.35fr);gap:clamp(24px,5vw,76px);align-items:center;padding:36px 0 10px}
+.os-archive-tag{font:700 12px Space,Arial,sans-serif;display:inline-block;background:#ffd63b;padding:5px 8px}
+.os-archive-copy h2{font:400 clamp(62px,9vw,130px)/.9 Anton,Impact,sans-serif;margin:18px 0 22px;letter-spacing:-.02em}
+.os-archive-copy h2 em{font:inherit;color:#1036af}
+.os-archive-copy p{max-width:340px;font-size:17px;line-height:1.5;margin:0 0 18px}
+.os-archive-pics{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;position:relative;align-items:start;padding:10px}
+.os-archive-pics figure{margin:0;padding:7px;background:#171717;color:#faf4e7;box-shadow:3px 5px 0 #b8ad9c;transform:rotate(2deg)}
+.os-archive-pics figure:first-child{grid-row:span 2;transform:rotate(-3deg);align-self:center}
+.os-archive-pics figure:last-of-type{transform:rotate(-2deg)}
+.os-archive-pics img{width:100%;height:auto;aspect-ratio:1.5;object-fit:cover;display:block}
+.os-archive-pics figcaption{font:700 10px monospace;padding:8px 2px 2px;letter-spacing:.04em}
+.os-archive-sticker{position:absolute;right:0;top:43%;transform:rotate(9deg);background:#ffd63b;color:#171717;font:400 44px/.8 Anton,Impact,sans-serif;padding:10px 12px;border:2px solid #171717;box-shadow:3px 3px #171717;text-align:center;pointer-events:none}
+.os-archive-sticker small{font:700 10px Space,Arial,sans-serif}
+@media(max-width:740px){.os-archive-layout{grid-template-columns:1fr;gap:22px}.os-archive-copy h2{font-size:clamp(64px,17vw,100px)}.os-archive-pics{gap:9px;padding:5px}.os-archive-kicker{font-size:10px}.os-archive-sticker{font-size:31px;padding:7px}.os-archive-copy p{font-size:16px}}
 </style>
 </head>
 <body data-page="home">
@@ -287,6 +303,11 @@ a,button{-webkit-tap-highlight-color:transparent}
     </div>
   </section>
 
+<section class="os-archive-teaser" aria-labelledby="os-archive-title">
+<div class="os-archive-kicker"><span>FROM THE ARCHIVE / 001</span><span>13 NOV 2026</span></div>
+<div class="os-archive-layout"><div class="os-archive-copy"><span class="os-archive-tag">PITCH NIGHT / IN PICTURES</span><h2 id="os-archive-title">THAT<br><em>FRIDAY.</em></h2><p>Some things are better remembered in pictures. Take another look at the first Pitch Night.</p><a class="btn btn--sm" href="/events/pitch-night-001/#photo-archive">Open the photo archive <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+<div class="os-archive-pics"><figure><img src="/assets/pitch-night-001/photos/img-9507-sm.webp" alt="Two guests on the microphone" loading="lazy" width="640" height="427"><figcaption>01 / ON THE MIC</figcaption></figure><figure><img src="/assets/pitch-night-001/photos/img-9564-sm.webp" alt="Two smiling guests" loading="lazy" width="640" height="427"><figcaption>02 / GOOD COMPANY</figcaption></figure><figure><img src="/assets/pitch-night-001/photos/img-9586-sm.webp" alt="A guest carefully stacking cups" loading="lazy" width="640" height="427"><figcaption>03 / GAME TIME</figcaption></figure><span class="os-archive-sticker" aria-hidden="true">001<br><small>ON FILM</small></span></div></div>
+</section>
   <section class="propwall" aria-labelledby="propwall-title">
     <div class="wrap propwall-head" data-reveal>
       <div>
