@@ -46,7 +46,7 @@ export function optimizeSeats(people,blocks,rows,perRow,previous,seed=42){
    for(const j of movable){if(i===j||best[i]===best[j])continue;
     attempts++;const count=collect(i,j);let before=0;for(let x=0;x<count;x++)before+=contribution(best,affected[x]);
     const b=best[j];best[i]=b;best[j]=a;
-    if(valid(best,i,b)&&valid(best,j,a)){let after=0;for(let x=0;x<count;x++)after+=contribution(best,affected[x]);if(after-before>gain){gain=after-before;pickI=i;pickJ=j}}
+    let after=0;for(let x=0;x<count;x++)after+=contribution(best,affected[x]);if(after-before>gain&&valid(best,i,b)&&valid(best,j,a)){gain=after-before;pickI=i;pickJ=j}
     best[i]=a;best[j]=b;
    }
   }

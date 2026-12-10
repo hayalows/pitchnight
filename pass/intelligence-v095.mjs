@@ -23,8 +23,23 @@ export function interestPlan(guests,avoid,size,rounds,seed=42,history=[],draft=[
  let schedule=start,best=floor,accepted=0,state=(seed^0x9e3779b9)>>>0;const rand=m=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state/4294967296*m)};
  // Warm start from unpublished groups. Never alter the published prefix or violate constraints.
  if(prior.length===rounds){const candidate=[];let valid=true;for(let r=0;r<rounds;r++){const gs=base.groupSizes.map(()=>[]),used=new Set();for(let i=0;i<prior[r].length&&i<gs.length;i++)for(const a of prior[r][i])if(!used.has(a)&&gs[i].length<base.groupSizes[i]&&gs[i].every(b=>!forbid[a*n+b])){gs[i].push(a);used.add(a)}for(let a=0;a<n;a++)if(!used.has(a)){let k=-1,score=-Infinity;for(let i=0;i<gs.length;i++)if(gs[i].length<base.groupSizes[i]&&gs[i].every(b=>!forbid[a*n+b])){const s=gs[i].reduce((v,b)=>v+semantic[a*n+b],0);if(s>score){score=s;k=i}}if(k<0){valid=false;break}gs[k].push(a)}candidate.push(gs);if(!valid)break}if(valid){const m=evaluate(candidate);if(safe(m)&&better(m,best)){schedule=candidate;best=m;accepted++}}}
+ // Maintain exact unordered pair multiplicities over the immutable history and draft.
+ // A swap within a round touches only the two groups; their other members are disjoint.
+ const multiplicity=new Uint16Array(n*n),edge=(a,b)=>Math.min(a,b)*n+Math.max(a,b);
+ for(const rounds of [past,schedule])for(const round of rounds)for(const group of round)pairs(group,(a,b)=>multiplicity[edge(a,b)]++);
+ function uniqueDelta(A,B,a,b,x,y,commit=false){
+  let delta=0;
+  const update=(oldGuest,newGuest,other)=>{
+   const remove=edge(oldGuest,other),add=edge(newGuest,other);
+   delta+=Number(multiplicity[add]===0)-Number(multiplicity[remove]===1);
+   if(commit){multiplicity[remove]--;multiplicity[add]++}
+  };
+  for(let i=0;i<A.length;i++)if(i!==a)update(x,y,A[i]);
+  for(let i=0;i<B.length;i++)if(i!==b)update(y,x,B[i]);
+  return delta
+ }
  const limit=Math.min(1800,Math.max(260,Math.floor(110000/(n*rounds))));
- for(let t=0;t<limit;t++){const ri=rand(rounds),r=schedule[ri];if(r.length<2)break;const gi=rand(r.length),gj=rand(r.length);if(gi===gj)continue;const A=r[gi],B=r[gj],a=rand(A.length),b=rand(B.length),x=A[a],y=B[b];if(A.some((v,i)=>i!==a&&forbid[y*n+v])||B.some((v,i)=>i!==b&&forbid[x*n+v]))continue;A[a]=y;B[b]=x;const m=evaluate(schedule);if(safe(m)&&better(m,best)){best=m;accepted++}else{A[a]=x;B[b]=y}}
+ for(let t=0;t<limit;t++){const ri=rand(rounds),r=schedule[ri];if(r.length<2)break;const gi=rand(r.length),gj=rand(r.length);if(gi===gj)continue;const A=r[gi],B=r[gj],a=rand(A.length),b=rand(B.length),x=A[a],y=B[b];if(A.some((v,i)=>i!==a&&forbid[y*n+v])||B.some((v,i)=>i!==b&&forbid[x*n+v]))continue;if(uniqueDelta(A,B,a,b,x,y)<0)continue;A[a]=y;B[b]=x;const m=evaluate(schedule);if(safe(m)&&better(m,best)){uniqueDelta(A,B,a,b,x,y,true);best=m;accepted++}else{A[a]=x;B[b]=y}}
  // Only a secondary diversity signal. Never trade away v0.8 fairness/compatibility for it.
  const seatingBaseline=best.seatedNeighborRepeats;let seatingAccepted=0;
  if(seatingBaseline>0){const quality={...best};for(let step=0;step<Math.min(1000,Math.max(200,Math.floor(30000/n)))&&best.seatedNeighborRepeats>0;step++){
