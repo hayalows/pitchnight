@@ -29,6 +29,10 @@ export function interestPlan(guests,avoid,size,rounds,seed=42,history=[],draft=[
  const seatingBaseline=best.seatedNeighborRepeats;let seatingAccepted=0;
  if(seatingBaseline>0){const quality={...best};for(let step=0;step<Math.min(1000,Math.max(200,Math.floor(30000/n)))&&best.seatedNeighborRepeats>0;step++){
  const ri=rand(rounds),r=schedule[ri];if(r.length<2)break;const gi=rand(r.length),gj=rand(r.length);if(gi===gj)continue;const A=r[gi],B=r[gj],a=rand(A.length),b=rand(B.length),x=A[a],y=B[b];if(A.some((v,i)=>i!==a&&forbid[y*n+v])||B.some((v,i)=>i!==b&&forbid[x*n+v]))continue;
+ // Only edges touching the swapped guests can change the seated-neighbor count.
+ let seatDelta=0;for(let i=0;i<A.length;i++)if(i!==a)seatDelta+=seatMatrix[y*n+A[i]]-seatMatrix[x*n+A[i]];
+ for(let i=0;i<B.length;i++)if(i!==b)seatDelta+=seatMatrix[x*n+B[i]]-seatMatrix[y*n+B[i]];
+ if(seatDelta>=0)continue;
  A[a]=y;B[b]=x;const m=evaluate(schedule);if(m.seatedNeighborRepeats<best.seatedNeighborRepeats&&m.uniquePairs>=quality.uniquePairs&&m.minContacts>=quality.minContacts&&spread(m)<=spread(quality)&&m.interestAnchors>=quality.interestAnchors&&m.guestsWithAnchor>=quality.guestsWithAnchor&&m.affinity>=quality.affinity&&m.semanticAnchors>=quality.semanticAnchors&&m.semanticCoveredGuests>=quality.semanticCoveredGuests&&m.semanticMinRounds>=quality.semanticMinRounds&&m.semanticAffinity>=quality.semanticAffinity&&m.retainedDraftPairs>=quality.retainedDraftPairs){best=m;seatingAccepted++}else{A[a]=x;B[b]=y}}
  }
  best={...best,seatingBaseline,seatingAccepted};
