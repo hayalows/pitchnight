@@ -27,7 +27,7 @@ export function fixture(n,kind,seed){
  return x;
 }
 // Independent reconstruction from emitted seat IDs, schedules and active roster.
-function audit(x,p){
+export function audit(x,p){
  const {rows,schedule,metrics:m}=p,ids=x.guests.map(g=>g.id),index=new Map(ids.map((a,i)=>[a,i]));
  const blocked=new Set(x.blocks.map(([a,b])=>edge(a,b))),partners=new Map(ids.map(a=>[a,new Set]));
  const graph=compatibilityGraph(x.guests,g=>g.consent),hit=new Set,adj=new Set;
@@ -68,7 +68,7 @@ function audit(x,p){
  assert.equal(slots-unique,m.repeats);assert.equal(m.overlap,overlap);assert(Math.abs(m.affinity-quality)<1e-6);assert.equal(m.retained,retained);
  return {out:{...m,eligible,covered:hit.size,unique,min:Math.min(...degrees),max:Math.max(...degrees),disruption:old-retained,expected80:dropout,violations:0},rowSet,roundHits,degrees};
 }
-function compare(a,b){
+export function compare(a,b){
  for(const k of ['rowSet','roundHits'])for(const v of a[k])assert(b[k].has(v));
  assert(a.degrees.every((d,i)=>b.degrees[i]>=d));
  for(const k of ['affinity','raw','seatValue','robust','retained'])assert(b.out[k]>=a.out[k]-1e-7,k);
