@@ -174,6 +174,8 @@ function improve(x,c,rows,schedule){
    }
    if(i===j)continue;
    const B=r[j],v=stats[j],b=B[rand(B.length)];
+   // Only edges incident to the departing members can disappear.
+   if(x.mode==='universal'&&(A.some(z=>z!==a&&c.pair(a,z).sem>0)||B.some(z=>z!==b&&c.pair(b,z).sem>0)))continue;
    const C=A.map(z=>z===a?b:z),D=B.map(z=>z===b?a:z);
    if(!c.allowed(C)||!c.allowed(D))continue;
    // Exact per-guest change in distinct degree, including published history.
@@ -239,14 +241,14 @@ function reorder(x,c,rows,enc){
  }
 }
 export function solve(x){
- const mode=x.mode??'joint';check(['base','repair','joint','sparse','scale','guarded','stable'].includes(mode),'mode');
+ const mode=x.mode??'joint';check(['base','repair','joint','sparse','scale','guarded','stable','universal'].includes(mode),'mode');
  const c=context(x),{rows,schedule,restored=false}=initial(x,c,['sparse','scale'].includes(mode));
  verify(x,c,rows,schedule);
  for(const r of schedule)for(const g of r)c.update(g,1);
  const accepted=['base','sparse'].includes(mode)?0:improve(x,c,rows,schedule);
  const encounters=new Map;
  for(const r of schedule)for(const g of r)pairs(g,(a,b)=>{const k=key(a,b);encounters.set(k,(encounters.get(k)||0)+1)});
- if(['joint','scale','guarded','stable'].includes(mode))reorder(x,c,rows,encounters);
+ if(['joint','scale','guarded','stable','universal'].includes(mode))reorder(x,c,rows,encounters);
  verify(x,c,rows,schedule);
  const seats=new Set(adjacent(rows).map(e=>key(...e)));
  const metrics={anchors:0,seatAnchors:0,overlap:0,repeats:0,affinity:0,raw:0,robust:0,retained:0,seatValue:0};
