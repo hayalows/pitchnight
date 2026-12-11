@@ -1,0 +1,38 @@
+presence base {'anchors': 13771, 'covered': 4185, 'overlap': 997, 'affinity': 12432.509, 'repeats': 423, 'expected80': 10076.375, 'lost': 0} 0
+presence guarded {'anchors': 14986, 'covered': 4189, 'overlap': 382, 'affinity': 14497.001, 'repeats': 409, 'expected80': 11225.989, 'lost': 8619} 37
+presence universal {'anchors': 14788, 'covered': 4189, 'overlap': 436, 'affinity': 13629.248, 'repeats': 419, 'expected80': 10908.948, 'lost': 0} 0
+witness (53, 41011, 'similar', '0|p13|p43')
+False base {'anchors': 24401, 'covered': 2913, 'unique': 103076, 'overlap': 2585, 'repeats': 15688, 'affinity': 12102.165, 'expected80': 18541.058, 'violations': 0} anchor losses vs base 0
+False geometry {'anchors': 24277, 'covered': 2909, 'unique': 118764, 'overlap': 1593, 'repeats': 0, 'affinity': 11670.641, 'expected80': 18428.176, 'violations': 0} anchor losses vs base 34
+False orbit {'anchors': 25256, 'covered': 2909, 'unique': 118764, 'overlap': 1593, 'repeats': 0, 'affinity': 11670.641, 'expected80': 18999.954, 'violations': 0} anchor losses vs base 5
+nonzero repeat base 39
+True base {'anchors': 24010, 'covered': 2858, 'unique': 103107, 'overlap': 2653, 'repeats': 15657, 'affinity': 12033.6, 'expected80': 18257.449, 'violations': 0} anchor losses vs base 0
+True geometry {'anchors': 23922, 'covered': 2856, 'unique': 118764, 'overlap': 1598, 'repeats': 0, 'affinity': 11551.749, 'expected80': 18145.635, 'violations': 0} anchor losses vs base 31
+True orbit {'anchors': 24891, 'covered': 2856, 'unique': 118764, 'overlap': 1598, 'repeats': 0, 'affinity': 11551.749, 'expected80': 18721.565, 'violations': 0} anchor losses vs base 5
+nonzero repeat base 40
+oracle base optimal 1 gap % 7.69 distinct shortfall 25
+oracle joint optimal 1 gap % 7.69 distinct shortfall 25
+oracle repair optimal 1 gap % 7.69 distinct shortfall 25
+oracle sparse optimal 0 gap % 5.81 distinct shortfall 16
+oracle scale optimal 2 gap % 4.21 distinct shortfall 12
+oracle guarded optimal 1 gap % 7.69 distinct shortfall 25
+oracle universal optimal 1 gap % 7.69 distinct shortfall 25
+20 base 5 median ms 104.5 peak MiB 59.0
+20 guarded 5 median ms 114.6 peak MiB 59.3
+20 scale 5 median ms 18.0 peak MiB 50.3
+100 base 5 median ms 93.3 peak MiB 65.2
+100 guarded 5 median ms 136.6 peak MiB 70.0
+100 scale 5 median ms 78.7 peak MiB 67.6
+200 base 5 median ms 144.5 peak MiB 67.5
+200 guarded 5 median ms 297.2 peak MiB 89.3
+200 scale 5 median ms 190.2 peak MiB 85.4
+1000 sparse 2 median ms 54.0 peak MiB 56.3
+1000 scale 2 median ms 305.8 peak MiB 105.8
+10000 sparse 2 median ms 446.2 peak MiB 149.6
+10000 scale 2 median ms 6570.6 peak MiB 443.5
+21 [('base', 0, 14, 52), ('guarded', 0, 13, 81), ('scale', 4, 1, 28)]
+25 [('base', 0, 20, 24), ('guarded', 0, 20, 33), ('scale', 45, 0, 13)]
+64 [('base', 249, 48, 605), ('guarded', 249, 40, 529), ('scale', 444, 1, 72)]
+200 [('base', 1, 43, 204), ('guarded', 0, 20, 448), ('scale', 6, 0, 202)]
+192 [('base', 1331, 127, 403), ('guarded', 1331, 99, 897), ('scale', 2617, 0, 524)]
+40 [('base', None, None, 0), ('guarded', None, None, 0), ('scale', None, None, 0)]

@@ -1,0 +1,175 @@
+connection/tests/engine.e2e.mjs 11
+pass/tests/v10-seating-comparison.e2e.mjs {'cases': 30, 'improved': 11, 'regressed': 0, 'mixedAnchorsBefore': 1053, 'mixedAnchorsAfter': 1102, 'oldMedianMsSum': 166.22, 'newMedianMsSum': 222.39}
+pass/v095-group-evaluation.mjs {'exact': {'cases': 15, 'relatedBefore': 3527, 'relatedAfter': 3527, 'eligible': 4656, 'improved': 0, 'retainedBefore': 0, 'retainedAfter': 0, 'repeatPairs': 0, 'maxMs': 87, 'oldMs': 1352, 'newMs': 371}, 'semantic': {'cases': 15, 'relatedBefore': 3395, 'relatedAfter': 3395, 'eligible': 4656, 'improved': 0, 'retainedBefore': 0, 'retainedAfter': 0, 'repeatPairs': 0, 'maxMs': 71, 'oldMs': 1271, 'newMs': 344}, 'repair': {'cases': 4, 'relatedBefore': 280, 'relatedAfter': 280, 'eligible': 696, 'improved': 0, 'retainedBefore': 131, 'retainedAfter': 131, 'repeatPairs': 7, 'maxMs': 16, 'oldMs': 231, 'newMs': 52}}
+pass/tests/v10-group-prefilter.e2e.mjs historical comparison fails on added fairnessAccepted
+795b9f0e218b7b93e12d114d5ddc1c40149c825d {'cases': 6, 'oldMedianMsSum': 250.41, 'newMedianMsSum': 235.97}
+pass/tests/v10-delta-comparison.e2e.mjs historical comparison fails on added fairnessAccepted
+0503d751357087ae11035479dfe69815ba5e9163 {'cases': 6, 'oldMedianMsSum': 211.64, 'newMedianMsSum': 175.85}
+historical { before: 91, after: 72 }
+
+current { before: 92, after: 71 }
+
+{
+  "cases": 10,
+  "output": [
+    {
+      "n": 20,
+      "mode": "mixed",
+      "baseline": 2,
+      "optimized": 16,
+      "eligible": 16,
+      "ms": 23,
+      "blockedViolations": 0
+    },
+    {
+      "n": 20,
+      "mode": "private",
+      "baseline": 0,
+      "optimized": 0,
+      "eligible": 0,
+      "ms": 18,
+      "blockedViolations": 0
+    },
+    {
+      "n": 50,
+      "mode": "mixed",
+      "baseline": 7,
+      "optimized": 40,
+      "eligible": 40,
+      "ms": 5,
+      "blockedViolations": 0
+    },
+    {
+      "n": 50,
+      "mode": "private",
+      "baseline": 0,
+      "optimized": 0,
+      "eligible": 0,
+      "ms": 4,
+      "blockedViolations": 0
+    },
+    {
+      "n": 80,
+      "mode": "mixed",
+      "baseline": 12,
+      "optimized": 64,
+      "eligible": 64,
+      "ms": 7,
+      "blockedViolations": 0
+    },
+    {
+      "n": 80,
+      "mode": "private",
+      "baseline": 0,
+      "optimized": 0,
+      "eligible": 0,
+      "ms": 7,
+      "blockedViolations": 0
+    },
+    {
+      "n": 120,
+      "mode": "mixed",
+      "baseline": 10,
+      "optimized": 96,
+      "eligible": 96,
+      "ms": 10,
+      "blockedViolations": 0
+    },
+    {
+      "n": 120,
+      "mode": "private",
+      "baseline": 0,
+      "optimized": 0,
+      "eligible": 0,
+      "ms": 8,
+      "blockedViolations": 0
+    },
+    {
+      "n": 200,
+      "mode": "mixed",
+      "baseline": 29,
+      "optimized": 160,
+      "eligible": 160,
+      "ms": 24,
+      "blockedViolations": 0
+    },
+    {
+      "n": 200,
+      "mode": "private",
+      "baseline": 0,
+      "optimized": 0,
+      "eligible": 0,
+      "ms": 20,
+      "blockedViolations": 0
+    }
+  ]
+}
+
+{
+  "linked": [
+    {
+      "n": 20,
+      "before": 11,
+      "after": 11,
+      "accepted": 0,
+      "unique": 148
+    },
+    {
+      "n": 40,
+      "before": 15,
+      "after": 14,
+      "accepted": 1,
+      "unique": 320
+    },
+    {
+      "n": 50,
+      "before": 16,
+      "after": 14,
+      "accepted": 2,
+      "unique": 400
+    },
+    {
+      "n": 80,
+      "before": 17,
+      "after": 10,
+      "accepted": 7,
+      "unique": 640
+    },
+    {
+      "n": 120,
+      "before": 11,
+      "after": 6,
+      "accepted": 4,
+      "unique": 960
+    },
+    {
+      "n": 200,
+      "before": 22,
+      "after": 16,
+      "accepted": 6,
+      "unique": 1600
+    }
+  ],
+  "summary": {
+    "cases": 6,
+    "before": 92,
+    "after": 71
+  }
+}
+{
+  "stress": {
+    "cases": 1000,
+    "feasibleAssigned": 1000,
+    "reportedNoPlan": 0,
+    "guestsAssigned": 20984,
+    "blockedViolations": 0,
+    "medianMs": 5.88,
+    "p95Ms": 10.47,
+    "maxMs": 14.7
+  }
+}
+
+1 benchmark matched within tolerance
+1 stress matched within tolerance
+2 benchmark matched within tolerance
+2 attention matched within tolerance

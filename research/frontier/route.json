@@ -1,0 +1,845 @@
+{
+  "revision": "279922ce3446fa5b952d7226fd152b28425529aa",
+  "intent": {
+    "mode": "create",
+    "host": "none",
+    "substantial": true,
+    "productDesign": false,
+    "measureProduct": true,
+    "validateModel": true,
+    "hostedBuild": false,
+    "releaseAuthorized": false,
+    "freshnessRequired": true,
+    "releaseToolAvailable": false,
+    "specialists": [
+      "deep-intelligence/SKILL.md",
+      "personal-craft/SKILL.md",
+      "persistent-craft/SKILL.md",
+      "model-assurance/SKILL.md",
+      "product-evidence/SKILL.md",
+      "engineering-workshop/SKILL.md"
+    ],
+    "explicitSkills": [
+      "deep-intelligence/SKILL.md",
+      "personal-craft/SKILL.md",
+      "persistent-craft/SKILL.md"
+    ],
+    "specialistRoles": {
+      "engineering-workshop/SKILL.md": "lead"
+    }
+  },
+  "blobs": {
+    "master-craft/SKILL.md": "82017d499f2672e6143eea8ac59d3854562d8ca8",
+    "master-craft/scripts/plan.mjs": "5430b8c1a00ae72b883c0725fdf756df7bee3e92",
+    "master-craft/references/routing.md": "eff90d60e3d7c49d3d796d4178ec88d9c620dc24",
+    "master-craft/references/execution.md": "3154748f7511f81f501b60e48b07bbf8b660c648",
+    "master-craft/references/playbooks.md": "12c44f129ec1635aabeca8f402862efba058d06d",
+    "master-craft/references/quality-gates.md": "bb92e23bd0070770f1635f4c693b9ebaa8150e82",
+    "deep-intelligence/SKILL.md": "ff4cd10cff1889448ae391afb2785e8d8399701d",
+    "personal-craft/SKILL.md": "a13a111c4d8d82c61b29ab8a7f9074ec502ae8d4",
+    "persistent-craft/SKILL.md": "b77e79d8e79b0b7db641ce78a5cb865791f30501",
+    "model-assurance/SKILL.md": "4cc5a06dafd46894ed64e11f47f9752d5549e476",
+    "product-evidence/SKILL.md": "0209e1798bab2b66b15ea6138735995d89282b22",
+    "engineering-workshop/SKILL.md": "e83e7e91e13330a4e7932fcd5ff2d4f0e4afaa1f",
+    "deep-intelligence/references/collection.md": "6baaaada0f434f053fb26f5226193644e7b29613",
+    "deep-intelligence/references/analysis.md": "7d86cbac3f7e156387d8f8c665ddbf11743452ef",
+    "deep-intelligence/references/evidence.md": "2ee6402674655fecac19330284b2428b96bc8ea7",
+    "deep-intelligence/references/playbooks.md": "12489c3c5c6c88e887a9207d29dec2075eeff1b2",
+    "personal-craft/references/research-artifacts.md": "2b8ae94c4ae6862ddb4901d055833150068ba0d2",
+    "personal-craft/references/execution-control.md": "6880f871b6fbf669a645597600c1c54bd771dbf4",
+    "personal-craft/references/verification.md": "641e281d5f3f4193ecf395c48bb917447aa486a9",
+    "personal-craft/references/acceptance-review.md": "310bd75a02e407493705ebec2721ab57d1f45f82",
+    "personal-craft/references/sources.md": "2884c33bb3a3e0e32f0113cc36414093798fad34",
+    "persistent-craft/references/reverse-tracing.md": "ce3730f43fc3cf905742ac7f43fcb52068fc972e",
+    "persistent-craft/references/continuity.md": "ff2155367105a2bbb93f0feaf001424e6c1bceb8",
+    "model-assurance/references/checks.md": "c844d0bb8fad4aeb78341951cdca2c861f856a63",
+    "product-evidence/references/methods.md": "b1f7cc7213b03e7fdb11e9f2ab326a8f1256ed1f",
+    "engineering-workshop/references/field-notes.md": "9094ef6782b915568a5a06e430ecf30b05d0eace"
+  },
+  "execution": {
+    "objective": "Test Offscript constrained seating and group optimization on identical synthetic cases",
+    "target": "hayalows/pitchnight research branch",
+    "targetRevision": "d2e28b2de5457fcff4eed1cef406b14406b69593",
+    "scope": "Isolated research branch only, no deployment or main writes",
+    "allowedEffects": [
+      "inspect",
+      "read-external",
+      "write-artifact",
+      "write-target",
+      "run-target"
+    ],
+    "primary": "engineering-workshop/SKILL.md",
+    "contracts": {
+      "deep-intelligence/SKILL.md": {
+        "why": "Trace algorithms to original literature",
+        "procedure": "Trace algorithms to original literature",
+        "restrictions": "Only research files, synthetic inputs, no release",
+        "references": [
+          "deep-intelligence/references/collection.md",
+          "deep-intelligence/references/analysis.md",
+          "deep-intelligence/references/evidence.md",
+          "deep-intelligence/references/playbooks.md"
+        ],
+        "loadEvidence": "Pinned git checkout cat deep-intelligence/SKILL.md",
+        "revision": "279922ce3446fa5b952d7226fd152b28425529aa",
+        "blob": "ff4cd10cff1889448ae391afb2785e8d8399701d",
+        "stages": [
+          "sources"
+        ]
+      },
+      "personal-craft/SKILL.md": {
+        "why": "Test first and check consent and release boundaries",
+        "procedure": "Test first and check consent and release boundaries",
+        "restrictions": "Only research files, synthetic inputs, no release",
+        "references": [
+          "personal-craft/references/research-artifacts.md",
+          "personal-craft/references/execution-control.md",
+          "personal-craft/references/verification.md",
+          "personal-craft/references/acceptance-review.md",
+          "personal-craft/references/sources.md"
+        ],
+        "loadEvidence": "Pinned git checkout cat personal-craft/SKILL.md",
+        "revision": "279922ce3446fa5b952d7226fd152b28425529aa",
+        "blob": "a13a111c4d8d82c61b29ab8a7f9074ec502ae8d4",
+        "stages": [
+          "verify"
+        ]
+      },
+      "persistent-craft/SKILL.md": {
+        "why": "Trace missing records via dependencies and independent providers",
+        "procedure": "Trace missing records via dependencies and independent providers",
+        "restrictions": "Only research files, synthetic inputs, no release",
+        "references": [
+          "persistent-craft/references/reverse-tracing.md",
+          "persistent-craft/references/continuity.md"
+        ],
+        "loadEvidence": "Pinned git checkout cat persistent-craft/SKILL.md",
+        "revision": "279922ce3446fa5b952d7226fd152b28425529aa",
+        "blob": "b77e79d8e79b0b7db641ce78a5cb865791f30501",
+        "stages": [
+          "trace"
+        ]
+      },
+      "model-assurance/SKILL.md": {
+        "why": "Derive bounds and compare exact optimum to heuristic",
+        "procedure": "Derive bounds and compare exact optimum to heuristic",
+        "restrictions": "Only research files, synthetic inputs, no release",
+        "references": [
+          "model-assurance/references/checks.md"
+        ],
+        "loadEvidence": "Pinned git checkout cat model-assurance/SKILL.md",
+        "revision": "279922ce3446fa5b952d7226fd152b28425529aa",
+        "blob": "4cc5a06dafd46894ed64e11f47f9752d5549e476",
+        "stages": [
+          "model-inputs"
+        ]
+      },
+      "product-evidence/SKILL.md": {
+        "why": "Compare matched tasks, failures and denominators before adoption",
+        "procedure": "Compare matched tasks, failures and denominators before adoption",
+        "restrictions": "Only research files, synthetic inputs, no release",
+        "references": [
+          "product-evidence/references/methods.md"
+        ],
+        "loadEvidence": "Pinned git checkout cat product-evidence/SKILL.md",
+        "revision": "279922ce3446fa5b952d7226fd152b28425529aa",
+        "blob": "0209e1798bab2b66b15ea6138735995d89282b22",
+        "stages": [
+          "measurement-design"
+        ]
+      },
+      "engineering-workshop/SKILL.md": {
+        "why": "Implement synthetic CLI and test against baseline",
+        "procedure": "Implement synthetic CLI and test against baseline",
+        "restrictions": "Only research files, synthetic inputs, no release",
+        "references": [
+          "engineering-workshop/references/field-notes.md"
+        ],
+        "loadEvidence": "Pinned git checkout cat engineering-workshop/SKILL.md",
+        "revision": "279922ce3446fa5b952d7226fd152b28425529aa",
+        "blob": "e83e7e91e13330a4e7932fcd5ff2d4f0e4afaa1f",
+        "stages": [
+          "synthesis"
+        ]
+      }
+    },
+    "beforeWork": [
+      {
+        "id": "replay",
+        "owner": "engineering-workshop/SKILL.md",
+        "effect": "run-target"
+      },
+      {
+        "id": "sources",
+        "owner": "deep-intelligence/SKILL.md",
+        "effect": "read-external"
+      },
+      {
+        "id": "trace",
+        "owner": "persistent-craft/SKILL.md",
+        "effect": "read-external"
+      }
+    ],
+    "beforeVerify": [
+      {
+        "id": "bench",
+        "owner": "engineering-workshop/SKILL.md",
+        "effect": "run-target"
+      },
+      {
+        "id": "synthesis",
+        "owner": "engineering-workshop/SKILL.md",
+        "effect": "write-artifact"
+      }
+    ],
+    "toolPlan": {
+      "baseline": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "define-evidence": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "measurement-design": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "measurement-integrity": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "model-inputs": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "model-baseline": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "replay": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "sources": {
+        "capability": "Public web and GitHub",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "trace": {
+        "capability": "Public web and GitHub",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "implement": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "comparison-and-limits": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "model-independent-recalculation": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "model-limits": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "bench": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "synthesis": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "verify": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      },
+      "report": {
+        "capability": "Local Python, Node and manual review",
+        "status": "ready",
+        "basis": "Tools available for requested research and private artifacts"
+      }
+    },
+    "checker": {
+      "status": "ran",
+      "evidence": "node ../skills/master-craft/scripts/plan.mjs < start.json returned 0 planned, no issues"
+    },
+    "tools": {
+      "git": "GitHub and git pinned refs and Cloudflare deployment readbacks",
+      "web": "Original literature URLs in MATH.md with reverse tracing",
+      "node": "Local Node v24.24.0 CLI and benchmark outputs",
+      "py": "Python 3.12, SciPy HiGHS, enumeration and aggregation",
+      "review": "Manual code and document checks"
+    },
+    "results": {
+      "baseline": {
+        "status": "passed",
+        "tools": [
+          "git"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "V242 foundation and production version ID match",
+        "proves": "Release identified at metadata level"
+      },
+      "define-evidence": {
+        "status": "passed",
+        "tools": [
+          "review"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "PROTOCOL.md comparison gates",
+        "proves": "Synthetic opportunity measures defined"
+      },
+      "measurement-design": {
+        "status": "passed",
+        "tools": [
+          "review"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "PROTOCOL.md and CHALLENGE.md separate seeds",
+        "proves": "Development separated from confirmation"
+      },
+      "measurement-integrity": {
+        "status": "passed",
+        "tools": [
+          "node"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "bench.mjs and test.mjs membership and safety assertions",
+        "proves": "Checked returned synthetic plans"
+      },
+      "model-inputs": {
+        "status": "passed",
+        "tools": [
+          "node"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "fixture generation in bench.mjs",
+        "proves": "No participant data required"
+      },
+      "model-baseline": {
+        "status": "passed",
+        "tools": [
+          "review"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "MATH.md objective and pipeline",
+        "proves": "Baseline stages reconstructed"
+      },
+      "replay": {
+        "status": "passed",
+        "tools": [
+          "py"
+        ],
+        "effects": [
+          "run-target"
+        ],
+        "evidence": "replay.txt and replay.py including two historical schema failures",
+        "proves": "Reproduction scope and discrepancies documented"
+      },
+      "sources": {
+        "status": "passed",
+        "tools": [
+          "web"
+        ],
+        "effects": [
+          "read-external"
+        ],
+        "evidence": "MATH.md cited original literature",
+        "proves": "Established methods identified"
+      },
+      "trace": {
+        "status": "passed",
+        "tools": [
+          "git"
+        ],
+        "effects": [
+          "read-external"
+        ],
+        "evidence": "Historical revisions and deployment metadata in AUDIT.md",
+        "proves": "Baseline recovered across branches"
+      },
+      "implement": {
+        "status": "passed",
+        "tools": [
+          "node"
+        ],
+        "effects": [
+          "write-target"
+        ],
+        "evidence": "frontier.mjs, design.mjs and cli.mjs",
+        "proves": "Executable offline research candidate"
+      },
+      "comparison-and-limits": {
+        "status": "passed",
+        "tools": [
+          "py"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "confirmation.txt and analysis.txt",
+        "proves": "Paired results with failures retained"
+      },
+      "model-independent-recalculation": {
+        "status": "passed",
+        "tools": [
+          "py"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "exact.py enumeration and exact.jsonl, certificate.mjs 231 partitions",
+        "proves": "Cross-check restricted exact cases"
+      },
+      "model-limits": {
+        "status": "passed",
+        "tools": [
+          "review"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "MATH.md attendance counterexample and scope",
+        "proves": "Limits of robustness claim identified"
+      },
+      "bench": {
+        "status": "passed",
+        "tools": [
+          "node"
+        ],
+        "effects": [
+          "run-target"
+        ],
+        "evidence": "results.jsonl, challenge.jsonl, orbit.jsonl and stress.jsonl",
+        "proves": "Synthetic scale and adversarial trials executed"
+      },
+      "synthesis": {
+        "status": "passed",
+        "tools": [
+          "review"
+        ],
+        "effects": [
+          "write-artifact"
+        ],
+        "evidence": "README.md decision tables and scope",
+        "proves": "Proposed pilot and fallback defined"
+      },
+      "verify": {
+        "status": "passed",
+        "tools": [
+          "node"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "node test.mjs, certificate.mjs, syntax checks, three summary diffs",
+        "proves": "Research CLI and saved aggregations checked"
+      },
+      "report": {
+        "status": "passed",
+        "tools": [
+          "review"
+        ],
+        "effects": [
+          "inspect"
+        ],
+        "evidence": "README.md, MATH.md, replay.txt and audit record",
+        "proves": "Research results distinguished from deployment"
+      }
+    }
+  },
+  "opening": {
+    "revision": "279922ce3446fa5b952d7226fd152b28425529aa",
+    "skills": [
+      "personal-craft/SKILL.md",
+      "product-evidence/SKILL.md",
+      "model-assurance/SKILL.md",
+      "deep-intelligence/SKILL.md",
+      "persistent-craft/SKILL.md",
+      "engineering-workshop/SKILL.md"
+    ],
+    "specialistRoles": {
+      "personal-craft/SKILL.md": "supporting",
+      "product-evidence/SKILL.md": "specialist",
+      "model-assurance/SKILL.md": "specialist",
+      "deep-intelligence/SKILL.md": "specialist",
+      "persistent-craft/SKILL.md": "supporting",
+      "engineering-workshop/SKILL.md": "lead"
+    },
+    "stages": [
+      "baseline",
+      "define-evidence",
+      "implement",
+      "verify",
+      "report"
+    ],
+    "blockers": [],
+    "execution": {
+      "auditMode": null,
+      "stages": [
+        {
+          "id": "baseline",
+          "owner": null,
+          "effect": "inspect",
+          "dependsOn": []
+        },
+        {
+          "id": "define-evidence",
+          "owner": null,
+          "effect": "inspect",
+          "dependsOn": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "measurement-design",
+          "owner": "product-evidence/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "define-evidence"
+          ]
+        },
+        {
+          "id": "measurement-integrity",
+          "owner": "product-evidence/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "measurement-design"
+          ]
+        },
+        {
+          "id": "model-inputs",
+          "owner": "model-assurance/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "measurement-integrity"
+          ]
+        },
+        {
+          "id": "model-baseline",
+          "owner": "model-assurance/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "model-inputs"
+          ]
+        },
+        {
+          "id": "replay",
+          "owner": "engineering-workshop/SKILL.md",
+          "effect": "run-target",
+          "dependsOn": [
+            "model-baseline"
+          ]
+        },
+        {
+          "id": "sources",
+          "owner": "deep-intelligence/SKILL.md",
+          "effect": "read-external",
+          "dependsOn": [
+            "replay"
+          ]
+        },
+        {
+          "id": "trace",
+          "owner": "persistent-craft/SKILL.md",
+          "effect": "read-external",
+          "dependsOn": [
+            "sources"
+          ]
+        },
+        {
+          "id": "implement",
+          "owner": null,
+          "effect": "write-target",
+          "dependsOn": [
+            "trace"
+          ]
+        },
+        {
+          "id": "comparison-and-limits",
+          "owner": "product-evidence/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "implement"
+          ]
+        },
+        {
+          "id": "model-independent-recalculation",
+          "owner": "model-assurance/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "comparison-and-limits"
+          ]
+        },
+        {
+          "id": "model-limits",
+          "owner": "model-assurance/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "model-independent-recalculation"
+          ]
+        },
+        {
+          "id": "bench",
+          "owner": "engineering-workshop/SKILL.md",
+          "effect": "run-target",
+          "dependsOn": [
+            "model-limits"
+          ]
+        },
+        {
+          "id": "synthesis",
+          "owner": "engineering-workshop/SKILL.md",
+          "effect": "write-artifact",
+          "dependsOn": [
+            "bench"
+          ]
+        },
+        {
+          "id": "verify",
+          "owner": null,
+          "effect": "inspect",
+          "dependsOn": [
+            "define-evidence",
+            "measurement-design",
+            "measurement-integrity",
+            "model-inputs",
+            "model-baseline",
+            "replay",
+            "sources",
+            "trace",
+            "implement",
+            "comparison-and-limits",
+            "model-independent-recalculation",
+            "model-limits",
+            "bench",
+            "synthesis"
+          ]
+        },
+        {
+          "id": "report",
+          "owner": null,
+          "effect": "inspect",
+          "dependsOn": []
+        }
+      ],
+      "blockers": [],
+      "state": "planned",
+      "issues": [],
+      "toolBlockers": []
+    }
+  },
+  "closing": {
+    "revision": "279922ce3446fa5b952d7226fd152b28425529aa",
+    "skills": [
+      "personal-craft/SKILL.md",
+      "product-evidence/SKILL.md",
+      "model-assurance/SKILL.md",
+      "deep-intelligence/SKILL.md",
+      "persistent-craft/SKILL.md",
+      "engineering-workshop/SKILL.md"
+    ],
+    "specialistRoles": {
+      "personal-craft/SKILL.md": "supporting",
+      "product-evidence/SKILL.md": "specialist",
+      "model-assurance/SKILL.md": "specialist",
+      "deep-intelligence/SKILL.md": "specialist",
+      "persistent-craft/SKILL.md": "supporting",
+      "engineering-workshop/SKILL.md": "lead"
+    },
+    "stages": [
+      "baseline",
+      "define-evidence",
+      "implement",
+      "verify",
+      "report"
+    ],
+    "blockers": [],
+    "execution": {
+      "auditMode": null,
+      "stages": [
+        {
+          "id": "baseline",
+          "owner": null,
+          "effect": "inspect",
+          "dependsOn": []
+        },
+        {
+          "id": "define-evidence",
+          "owner": null,
+          "effect": "inspect",
+          "dependsOn": [
+            "baseline"
+          ]
+        },
+        {
+          "id": "measurement-design",
+          "owner": "product-evidence/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "define-evidence"
+          ]
+        },
+        {
+          "id": "measurement-integrity",
+          "owner": "product-evidence/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "measurement-design"
+          ]
+        },
+        {
+          "id": "model-inputs",
+          "owner": "model-assurance/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "measurement-integrity"
+          ]
+        },
+        {
+          "id": "model-baseline",
+          "owner": "model-assurance/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "model-inputs"
+          ]
+        },
+        {
+          "id": "replay",
+          "owner": "engineering-workshop/SKILL.md",
+          "effect": "run-target",
+          "dependsOn": [
+            "model-baseline"
+          ]
+        },
+        {
+          "id": "sources",
+          "owner": "deep-intelligence/SKILL.md",
+          "effect": "read-external",
+          "dependsOn": [
+            "replay"
+          ]
+        },
+        {
+          "id": "trace",
+          "owner": "persistent-craft/SKILL.md",
+          "effect": "read-external",
+          "dependsOn": [
+            "sources"
+          ]
+        },
+        {
+          "id": "implement",
+          "owner": null,
+          "effect": "write-target",
+          "dependsOn": [
+            "trace"
+          ]
+        },
+        {
+          "id": "comparison-and-limits",
+          "owner": "product-evidence/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "implement"
+          ]
+        },
+        {
+          "id": "model-independent-recalculation",
+          "owner": "model-assurance/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "comparison-and-limits"
+          ]
+        },
+        {
+          "id": "model-limits",
+          "owner": "model-assurance/SKILL.md",
+          "effect": "inspect",
+          "dependsOn": [
+            "model-independent-recalculation"
+          ]
+        },
+        {
+          "id": "bench",
+          "owner": "engineering-workshop/SKILL.md",
+          "effect": "run-target",
+          "dependsOn": [
+            "model-limits"
+          ]
+        },
+        {
+          "id": "synthesis",
+          "owner": "engineering-workshop/SKILL.md",
+          "effect": "write-artifact",
+          "dependsOn": [
+            "bench"
+          ]
+        },
+        {
+          "id": "verify",
+          "owner": null,
+          "effect": "inspect",
+          "dependsOn": [
+            "define-evidence",
+            "measurement-design",
+            "measurement-integrity",
+            "model-inputs",
+            "model-baseline",
+            "replay",
+            "sources",
+            "trace",
+            "implement",
+            "comparison-and-limits",
+            "model-independent-recalculation",
+            "model-limits",
+            "bench",
+            "synthesis"
+          ]
+        },
+        {
+          "id": "report",
+          "owner": null,
+          "effect": "inspect",
+          "dependsOn": []
+        }
+      ],
+      "blockers": [],
+      "state": "complete",
+      "issues": [],
+      "toolBlockers": []
+    }
+  }
+}
