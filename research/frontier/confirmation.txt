@@ -1,0 +1,42 @@
+fresh False 84 7833
+base {'seatAnchors': 3845, 'seatValue': 21979121, 'eligible': 5988, 'covered': 4103, 'anchors': 13499, 'overlap': 1022, 'unique': 63791, 'min': 1272, 'repeats': 440, 'raw': 16152.794, 'affinity': 11841.811, 'robust': 6002, 'disruption': 6555, 'expected80': 9854.075, 'varying': 6560.528, 'violations': 0}
+regressions [('expected80', 0), ('varying', 0)]
+joint {'seatAnchors': 3845, 'seatValue': 22075397, 'eligible': 5988, 'covered': 4107, 'anchors': 14725, 'overlap': 362, 'unique': 63810, 'min': 1272, 'repeats': 421, 'raw': 19696.916, 'affinity': 14034.497, 'robust': 8097, 'disruption': 6420, 'expected80': 11010.578, 'varying': 7455.366, 'violations': 0}
+regressions [('expected80', 9), ('varying', 7)]
+guarded {'seatAnchors': 3845, 'seatValue': 22082896, 'eligible': 5988, 'covered': 4107, 'anchors': 14711, 'overlap': 369, 'unique': 63808, 'min': 1272, 'repeats': 423, 'raw': 19555.143, 'affinity': 13900.176, 'robust': 8098, 'disruption': 6414, 'expected80': 11007.58, 'varying': 7464.222, 'violations': 0}
+regressions [('expected80', 0), ('varying', 5)]
+overlap lower/equal/higher 78 6 0
+mean, 95% family resampling -7.774 -9.488 -5.488
+anchors lower/equal/higher 0 56 28
+mean, 95% family resampling 14.429 4.571 26.083
+covered lower/equal/higher 0 80 4
+repeats lower/equal/higher 8 76 0
+expected80 lower/equal/higher 0 52 32
+affinity lower/equal/higher 0 51 33
+seatValue lower/equal/higher 0 74 10
+disruption lower/equal/higher 6 78 0
+restored 12
+churn base {'anchors': 2573, 'overlap': 130, 'unique': 8683, 'repeats': 108, 'affinity': 967.713, 'disruption': 6555, 'retained': 375}
+churn guarded {'anchors': 2827, 'overlap': 111, 'unique': 8700, 'repeats': 91, 'affinity': 1329.126, 'disruption': 6414, 'retained': 516}
+churn stable {'anchors': 2302, 'overlap': 152, 'unique': 8678, 'repeats': 113, 'affinity': 834.705, 'disruption': 1339, 'retained': 5591}
+fresh True 84 7854
+base {'seatAnchors': 3761, 'seatValue': 21628324, 'eligible': 5852, 'covered': 3997, 'anchors': 12964, 'overlap': 947, 'unique': 65717, 'min': 1272, 'repeats': 61, 'raw': 15684.783, 'affinity': 11466.15, 'robust': 5703, 'disruption': 6331, 'expected80': 9448.98, 'varying': 6352.634, 'violations': 0}
+regressions [('expected80', 0), ('varying', 0)]
+joint {'seatAnchors': 3761, 'seatValue': 21744746, 'eligible': 5852, 'covered': 4002, 'anchors': 14142, 'overlap': 237, 'unique': 65738, 'min': 1272, 'repeats': 40, 'raw': 18815.824, 'affinity': 13419.416, 'robust': 7534, 'disruption': 6183, 'expected80': 10523.929, 'varying': 7176.062, 'violations': 0}
+regressions [('expected80', 7), ('varying', 3)]
+guarded {'seatAnchors': 3761, 'seatValue': 21740274, 'eligible': 5852, 'covered': 4002, 'anchors': 14141, 'overlap': 244, 'unique': 65738, 'min': 1272, 'repeats': 40, 'raw': 18654.159, 'affinity': 13257.42, 'robust': 7501, 'disruption': 6185, 'expected80': 10526.423, 'varying': 7201.268, 'violations': 0}
+regressions [('expected80', 0), ('varying', 1)]
+overlap lower/equal/higher 80 4 0
+mean, 95% family resampling -8.369 -10.131 -6.107
+anchors lower/equal/higher 0 50 34
+mean, 95% family resampling 14.012 4.536 25.107
+covered lower/equal/higher 0 79 5
+repeats lower/equal/higher 6 78 0
+expected80 lower/equal/higher 0 50 34
+affinity lower/equal/higher 0 49 35
+seatValue lower/equal/higher 0 73 11
+disruption lower/equal/higher 9 75 0
+restored 12
+churn base {'anchors': 2471, 'overlap': 111, 'unique': 8333, 'repeats': 61, 'affinity': 873.543, 'disruption': 6331, 'retained': 293}
+churn guarded {'anchors': 2730, 'overlap': 78, 'unique': 8354, 'repeats': 40, 'affinity': 1220.894, 'disruption': 6185, 'retained': 439}
+churn stable {'anchors': 2148, 'overlap': 135, 'unique': 8316, 'repeats': 78, 'affinity': 772.833, 'disruption': 1327, 'retained': 5297}

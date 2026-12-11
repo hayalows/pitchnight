@@ -26,7 +26,7 @@ for(const seed of [197,509,881,20261,20267,20279]){
   const out={},a={};
   for(const mode of (k==='churn'?['base','joint','guarded','stable']:['base','joint','guarded'])){
    const t=performance.now();const p=solve({...x,mode});const ms=performance.now()-t;
-   a[mode]=audit(x,p);out[mode]={...a[mode].out,...profile(x,p),ms};
+   a[mode]=audit(x,p);out[mode]={restored:p.restored,...a[mode].out,...profile(x,p),ms};
   }
   compare(a.base,a.guarded);
   assert(out.base.cap.every((v,i)=>out.guarded.cap[i]>=v));

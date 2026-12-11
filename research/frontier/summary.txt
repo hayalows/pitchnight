@@ -1,0 +1,39 @@
+failures []
+plans 696
+events 84 guests 7833
+base eligible=5988 covered=4103 seatAnchors=3845 anchors=13499 affinity=11841.81 raw=16152.79 seatValue=21979121 robust=6002 overlap=1022 unique=63791 repeats=440 expected80=9854.07 disruption=6555 violations=0 median_ms 94.51
+repair eligible=5988 covered=4107 seatAnchors=3845 anchors=14725 affinity=14034.5 raw=19696.92 seatValue=21979121 robust=8097 overlap=703 unique=63810 repeats=421 expected80=11010.58 disruption=6420 violations=0 median_ms 111.27
+joint eligible=5988 covered=4107 seatAnchors=3845 anchors=14725 affinity=14034.5 raw=19696.92 seatValue=22075397 robust=8097 overlap=362 unique=63810 repeats=421 expected80=11010.58 disruption=6420 violations=0 median_ms 74.52
+sparse eligible=5988 covered=3190 seatAnchors=3684 anchors=9898 affinity=8997.55 raw=12907.44 seatValue=18841879 robust=4214 overlap=248 unique=62573 repeats=1658 expected80=7215.09 disruption=6673 violations=0 median_ms 7.98
+scale eligible=5988 covered=4084 seatAnchors=3704 anchors=14442 affinity=13912.09 raw=19558.17 seatValue=22088555 robust=8003 overlap=128 unique=63080 repeats=1151 expected80=10812.97 disruption=6440 violations=0 median_ms 27.53
+events 51 guests 121500
+sparse eligible=105398 covered=56381 seatAnchors=63272 anchors=158729 affinity=63617.59 raw=126978.72 seatValue=231544089 robust=42733 overlap=39 unique=958792 repeats=89 expected80=111328.12 disruption=206936 violations=0 median_ms 41.6
+scale eligible=105398 covered=70586 seatAnchors=63283 anchors=235744 affinity=126490.87 raw=204418.76 seatValue=264940189 robust=112568 overlap=12 unique=958865 repeats=16 expected80=173163.6 disruption=206740 violations=0 median_ms 154.42
+overlap down/equal/up 79 5 0 range -18 0 mean -7.857 bootstrap -9.5 -5.655
+anchors down/equal/up 0 56 28 range 0 141 mean 14.595 bootstrap 3.095 26.619
+seatAnchors down/equal/up 0 84 0 range 0 0 mean 0 bootstrap 0 0
+affinity down/equal/up 0 43 41 range 0.0 245 mean 26.103 bootstrap 6.893 47.29
+robust down/equal/up 0 54 30 range 0 239 mean 24.94 bootstrap 5.952 46.452
+expected80 down/equal/up 9 43 32 range -0.972800000000916 117.91359999999855 mean 13.768 bootstrap 2.947 24.764
+disruption down/equal/up 7 77 0 range -41 0 mean -1.607 bootstrap -4.821 0
+repeats down/equal/up 8 76 0 range -7 0 mean -0.226 bootstrap -0.679 0
+min down/equal/up 0 84 0 range 0 0 mean 0 bootstrap 0 0
+churn [[130, 2573, 108, 1810.88], [108, 2825, 89, 2058.4]]
+conflict [[149, 3080, 56, 2114.05], [54, 3628, 56, 2575.87]]
+diverse [[144, 0, 56, 0], [29, 0, 56, 0]]
+mixed [[174, 3580, 57, 2580.2], [87, 3876, 57, 2926.85]]
+private [[120, 0, 51, 0], [23, 0, 51, 0]]
+scarce [[160, 278, 56, 180.99], [30, 408, 56, 285.54]]
+similar [[145, 3988, 56, 3167.95], [31, 3988, 56, 3163.92]]
+20 maxRSS MiB 76.2 median timings [('base', 101.2), ('repair', 113.8), ('joint', 65.9), ('sparse', 6.8), ('scale', 5.1)]
+53 maxRSS MiB 76.2 median timings [('base', 67.3), ('repair', 81.4), ('joint', 63.3), ('sparse', 8.2), ('scale', 18.4)]
+100 maxRSS MiB 94.7 median timings [('base', 69.4), ('repair', 91.0), ('joint', 73.2), ('sparse', 8.1), ('scale', 43.0)]
+200 maxRSS MiB 122.2 median timings [('base', 124.7), ('repair', 227.3), ('joint', 218.0), ('sparse', 10.2), ('scale', 125.0)]
+500 maxRSS MiB 99.4 median timings [('sparse', 30.0), ('scale', 97.3)]
+1000 maxRSS MiB 108.9 median timings [('sparse', 43.4), ('scale', 233.3)]
+10000 maxRSS MiB 419.8 median timings [('sparse', 378.7), ('scale', 4748.3)]
+base exact 1 mean relative gap 0.0769498087683395
+repair exact 1 mean relative gap 0.0769498087683395
+joint exact 1 mean relative gap 0.0769498087683395
+sparse exact 0 mean relative gap 0.05813083529153616
+scale exact 2 mean relative gap 0.04206260660404985
