@@ -47,6 +47,7 @@ export function design(x,c,rows){
    bins.forEach((g,i)=>g.forEach((a,j)=>r[t===q?i:plus(j,times(t,i))].push(a)));
    schedule.push(r);
   }
+  if(x.mode==='orbit')spreadAcrossRounds(schedule,bins,c);
   return {schedule,construction:'field-'+q};
  }
  // If each allowed connected component is a clique of required size,
@@ -59,4 +60,42 @@ export function design(x,c,rows){
    schedule:Array.from({length:rounds},()=>parts.map(g=>g.slice())),construction:'forced-cliques'};
  }
  return null;
+}
+
+// A permutation inside one hidden column preserves the complete pair multiset.
+// Reject every loss in individual counts of rounds with a compatible peer.
+function spreadAcrossRounds(schedule,bins,c){
+ const n=c.n,compatible=new Uint8Array(n*n);
+ for(let i=0;i<n;i++)for(let j=0;j<i;j++)
+  compatible[i*n+j]=compatible[j*n+i]=Number(c.pair(c.ids[i],c.ids[j]).sem>0);
+ const idx=a=>c.index.get(a);
+ const rounds=schedule.slice(0,bins.length).map(r=>{
+  const which=new Int16Array(n);
+  const groups=r.map((g,i)=>g.map(a=>{which[idx(a)]=i;return idx(a)}));
+  return {which,groups};
+ });
+ const d=new Int16Array(n);
+ function add(g,sign){
+  for(const a of g)for(const b of g)if(compatible[a*n+b]){d[a]+=sign;break}
+ }
+ function exchange(a,b,measure){
+  for(const {groups,which} of rounds){
+   const A=groups[which[a]],B=groups[which[b]];
+   if(measure){add(A,-1);add(B,-1)}
+   A[A.indexOf(a)]=b;B[B.indexOf(b)]=a;
+   const u=which[a];which[a]=which[b];which[b]=u;
+   if(measure){add(A,1);add(B,1)}
+  }
+ }
+ for(let pass=0;pass<3;pass++){
+  let changed=false;
+  for(const g of bins)for(let i=1;i<g.length;i++)for(let j=0;j<i;j++){
+   const a=idx(g[i]),b=idx(g[j]);
+   d.fill(0);exchange(a,b,true);
+   if(d.some(v=>v<0)||!d.some(v=>v>0))exchange(a,b,false);
+   else changed=true;
+  }
+  if(!changed)break;
+ }
+ rounds.forEach(({groups},r)=>{schedule[r]=groups.map(g=>g.map(i=>c.ids[i]))});
 }

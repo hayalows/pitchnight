@@ -101,7 +101,7 @@ function initial(x,c,fast){
   let s=optimizeSeats(people,blocks,Math.ceil(n/width),width,locked?{published:true,slots:locked.flat()}:null,42);
   check(s.ok,s.error);
   const rows=Array.from({length:s.slots.length/width},(_,i)=>s.slots.slice(i*width,(i+1)*width));
-  if(x.mode==='geometry'){
+  if(x.mode==='geometry'||x.mode==='orbit'){
    const d=design(x,c,rows);
    if(d)return {rows,...d};
   }
@@ -198,7 +198,7 @@ function improve(x,c,rows,schedule){
    if(!guard('anchors')||!guard('exact'))continue;
    // Integrated upper tails imply non-decrease for every increasing concave
    // utility of compatible degree, including all homogeneous iid attendance rates.
-   if(x.mode==='guarded'||x.mode==='geometry'||x.mode==='stable'){
+   if(x.mode==='guarded'||x.mode==='geometry'||x.mode==='orbit'||x.mode==='stable'){
     const capped=(g,k)=>g.degrees.reduce((s,d)=>s+Math.min(k,d),0);
     let pass=true;
     for(let k=2;k<x.size;k++)if(capped(w,k)+capped(y,k)<capped(u,k)+capped(v,k)){pass=false;break}
@@ -246,14 +246,14 @@ function reorder(x,c,rows,enc){
  }
 }
 export function solve(x){
- const mode=x.mode??'joint';check(['base','repair','joint','sparse','scale','guarded','stable','universal','geometry'].includes(mode),'mode');
+ const mode=x.mode??'joint';check(['base','repair','joint','sparse','scale','guarded','stable','universal','geometry','orbit'].includes(mode),'mode');
  const c=context(x),{rows,schedule,construction,restored=false}=initial(x,c,['sparse','scale'].includes(mode));
  verify(x,c,rows,schedule);
  for(const r of schedule)for(const g of r)c.update(g,1);
  const accepted=['base','sparse'].includes(mode)?0:improve(x,c,rows,schedule);
  const encounters=new Map;
  for(const r of schedule)for(const g of r)pairs(g,(a,b)=>{const k=key(a,b);encounters.set(k,(encounters.get(k)||0)+1)});
- if(['joint','scale','guarded','stable','universal','geometry'].includes(mode))reorder(x,c,rows,encounters);
+ if(['joint','scale','guarded','stable','universal','geometry','orbit'].includes(mode))reorder(x,c,rows,encounters);
  verify(x,c,rows,schedule);
  const seats=new Set(adjacent(rows).map(e=>key(...e)));
  const metrics={anchors:0,seatAnchors:0,overlap:0,repeats:0,affinity:0,raw:0,robust:0,retained:0,seatValue:0};
