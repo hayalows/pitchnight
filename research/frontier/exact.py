@@ -63,7 +63,7 @@ def trial(n,k,seed):
         out['exhaustive']=best
     x=dict(guests=[dict(id=str(i),interests=[str(tags[i])],consent=tags[i]>=0) for i in v],
            blocks=[[str(i),str(j)] for i,j in sorted(blocked)],size=k,width=2,rounds=2)
-    for mode in ['base','repair','joint','sparse','scale']:
+    for mode in ['base','repair','joint','sparse','scale','guarded','universal']:
         r=subprocess.run(['node','cli.mjs'],input=json.dumps(dict(x,mode=mode)),text=True,capture_output=True)
         p=json.loads(r.stdout)
         if not p['ok']:

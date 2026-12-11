@@ -246,7 +246,7 @@ function reorder(x,c,rows,enc){
  }
 }
 export function solve(x){
- const mode=x.mode??'joint';check(['base','repair','joint','sparse','scale','guarded','stable','universal','geometry','orbit'].includes(mode),'mode');
+ const mode=x.mode??'guarded';check(['base','repair','joint','sparse','scale','guarded','stable','universal','geometry','orbit'].includes(mode),'mode');
  const c=context(x),{rows,schedule,construction,restored=false}=initial(x,c,['sparse','scale'].includes(mode));
  verify(x,c,rows,schedule);
  for(const r of schedule)for(const g of r)c.update(g,1);

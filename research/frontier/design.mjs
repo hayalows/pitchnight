@@ -35,12 +35,8 @@ export function design(x,c,rows){
  if(x.history?.length||x.draft?.length)return null;
  const ids=rows.flat().filter(Boolean),f=field(q);
  if(f&&ids.length===q*q&&rounds<=q+Number(!blocks.length)){
-  const bins=Array.from({length:q},()=>[]);
-  for(const g of components(ids,blocks)){
-   const col=bins.find(b=>b.length+g.length<=q);
-   if(!col)return null;
-   col.push(...g);
-  }
+  const {bins}=certificate(ids,q,blocks);
+  if(!bins)return null;
   const [plus,times]=f,schedule=[];
   for(let t=0;t<rounds;t++){
    const r=Array.from({length:q},()=>[]);
@@ -98,4 +94,33 @@ function spreadAcrossRounds(schedule,bins,c){
   if(!changed)break;
  }
  rounds.forEach(({groups},r)=>{schedule[r]=groups.map(g=>g.map(i=>c.ids[i]))});
+}
+
+// The certificate concerns GROUP rotation only, q rounds on q² distinct active
+// guests. No prior rounds, fixed table locks or extra grouping constraints.
+export function certificate(ids,q,blocks=[]){
+ const present=new Set(ids);
+ if(!field(q)||!Number.isInteger(q)||ids.length!==q*q||present.size!==q*q||
+    !ids.every(id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(id))||
+    !Array.isArray(blocks)||!blocks.every(e=>Array.isArray(e)&&e.length===2&&e[0]!==e[1]&&e.every(a=>present.has(a))))
+  throw Error('certificate domain');
+ const gs=components(ids,blocks),bins=Array.from({length:q},()=>[]);
+ const failed=new Set;let states=0;
+ function search(i){
+  if(i===gs.length)return true;
+  const state=i+':'+bins.map(b=>b.length).sort((a,b)=>a-b).join(',');
+  if(failed.has(state))return false;
+  states++;
+  const tried=new Set,g=gs[i];
+  for(const b of bins){
+   const n=b.length;
+   if(n+g.length>q||tried.has(n))continue;
+   tried.add(n);b.push(...g);
+   if(search(i+1))return true;
+   b.length=n;
+  }
+  failed.add(state);return false;
+ }
+ const possible=search(0);
+ return {possible,states,bins:possible?bins:null};
 }

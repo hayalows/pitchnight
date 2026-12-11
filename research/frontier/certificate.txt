@@ -1,0 +1,5 @@
+{"q":7,"sizes":[2,2,2,2,3,3,6,6,6,6,6],"possible":true,"states":20}
+{"q":4,"sizes":[3,3,3,3,2],"possible":false,"states":5}
+{"q":8,"sizes":[9],"possible":false,"states":1}
+{"q":9,"sizes":[9,8,7],"possible":true,"states":60}
+{ partitions: 231 }
