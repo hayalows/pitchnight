@@ -1,0 +1,24 @@
+// Import the original Frontier wrapper from a separate pinned checkout.
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+const root = process.env.FRONTIER
+if (!root) throw Error('Set FRONTIER to the pinned Frontier checkout')
+const {solve} = await import(pathToFileURL(resolve(root,'research/frontier/frontier.mjs')))
+export function fixture(n, seed) {
+  let state = seed
+  const rand = m => Math.floor(((state = (Math.imul(state,1664525)+1013904223)>>>0)/4294967296)*m)
+  const guest = id => ({id,consent:rand(10)>0,interests:['tag'+rand(8),'tag'+rand(14)]})
+  const guests = Array.from({length:n},(_,i)=>guest('p'+i))
+  const x = {guests,width:5,size:5,rounds:3,blocks:[],mode:'base'}
+  const before = solve(x)
+  const count = seed%2 ? 1 : Math.ceil(n/10)
+  const gone = new Set()
+  while(gone.size<count) gone.add('p'+rand(n))
+  const active = guests.filter(g=>!gone.has(g.id))
+  for(let i=0;i<count;i++) active.push(guest('late'+i))
+  const locked = before.rows.map(row=>row.map(a=>gone.has(a)?null:a))
+  return {before, next:{...x,guests:active,locked,draft:before.schedule}}
+}
+export function replay(next,mode) {
+  return solve({...next,mode})
+}
