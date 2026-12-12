@@ -1,0 +1,9 @@
+{
+  possible: 1320,
+  impossible: 680,
+  missed: 0,
+  invalid: 0,
+  optimal: 1320,
+  excess: 0,
+  maxExcess: 0
+}

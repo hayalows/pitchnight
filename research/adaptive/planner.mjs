@@ -110,6 +110,46 @@ function place(ids,slots,people,old) {
   return slots.map(s=>result.get(s.index)??null)
 }
 
+// Exact rescue for up to nine physical slots. Branch on the most constrained
+// guests first. The lower bound counts only moves that have already happened.
+function smallRoom(c,bins,old,score,budget) {
+  const candidates=new Map(),party=new Map(),home=new Map()
+  const layout=bins.map(row=>row.map(()=>null))
+  for(const u of c.units) for(const a of u) {
+    party.set(a,u)
+    const g=c.people.get(a),choices=[]
+    bins.forEach((row,i)=>row.forEach((s,j)=>{
+      if(!s.closed&&(!g.access||s.access)&&(g.fixed==null||g.fixed===s.index))
+        choices.push({i,j,move:Number(old.has(a)&&s.index!==old.get(a))})
+    }))
+    candidates.set(a,choices.sort((a,b)=>a.move-b.move))
+  }
+  const order=[...c.people.keys()].sort((a,b)=>candidates.get(a).length-candidates.get(b).length)
+  let best=null,min=Infinity,utility=-Infinity
+  function visit(k,moves) {
+    if(moves>min) return
+    budget.exactNodes++
+    if(k===order.length) {
+      const value=layout.reduce((s,g,i)=>s+score(g,i),0)
+      if(moves<min||value>utility) {
+        best=layout.map(r=>r.slice());min=moves;utility=value
+      }
+      return
+    }
+    const a=order[k],u=party.get(a),prior=home.get(u)
+    for(const {i,j,move} of candidates.get(a)) {
+      if(layout[i][j]||prior!=null&&prior!==i||
+          layout[i].some(b=>b&&c.banned.has(edge(a,b)))) continue
+      layout[i][j]=a;home.set(u,i)
+      visit(k+1,moves+move)
+      layout[i][j]=null
+      if(prior==null) home.delete(u)
+    }
+  }
+  visit(0,0)
+  return best
+}
+
 function repair(c, prior, bins, seating, budget) {
   validate(prior)
   const {people,units,banned,seen,neighbors,degree,common}=c
@@ -153,6 +193,7 @@ function repair(c, prior, bins, seating, budget) {
     }
     return value
   }
+  if(seating&&index<=9) return smallRoom(c,bins,old,score,budget)
   // Iterative deepening by displaced parties. Keep unchanged bins outside the search.
   const layouts=containers.map((list,i)=>fit(i,list))
   function search(queue,left,locked) {
@@ -253,7 +294,7 @@ function inherit(c, activities) {
 
 export function propose(x) {
   check(int(x.expectedAccess??0),'expected access')
-  const c=context(x), actions=[], budget={nodes:0,checks:0,limit:3000,maxChecks:250000}
+  const c=context(x), actions=[], budget={exactNodes:0,nodes:0,checks:0,limit:3000,maxChecks:250000}
   const hold=reason=>({status:'hold',revision:x.revision,reason,actions:[reason],budget})
   const clock=timetable(x)
   if(!clock) return hold('Review the fixed times or extend the closing time.')
@@ -277,6 +318,17 @@ export function propose(x) {
   }
   const inherited=inherit(c,active)
   const rounds=[]
+  function delta(before,after,seats=false) {
+    const positions=new Map()
+    before.forEach((g,i)=>g.forEach((a,j)=>{if(a)positions.set(a,seats?i+'-'+j:i)}))
+    let moves=0,arrivals=0
+    after.forEach((g,i)=>g.forEach((a,j)=>{
+      if(!a) return
+      if(!positions.has(a)) arrivals++
+      else if(positions.get(a)!==(seats?i+'-'+j:i)) moves++
+    }))
+    return {moves,arrivals}
+  }
   for(const slot of clock.slots) {
     const activity=x.activities.find(a=>a.id===slot.id)
     if(slot.skipped) {actions.push('Review skipping '+slot.id);continue}
@@ -291,9 +343,9 @@ export function propose(x) {
       if(!c.seen.has(edge(a,b))&&c.common(a,b)) opportunities.push([a,b])
     c.record(groups)
     if(groups.some(g=>g.length===1)) actions.push('Review solo participation in '+slot.id)
-    rounds.push({id:slot.id,groups,opportunities})
+    rounds.push({id:slot.id,groups,opportunities,changes:delta(activity.groups,groups)})
   }
-  return {status:'review',strategy:inherited?'inherit':'repair',revision:x.revision,rows,rounds,slots:clock.slots,actions,budget}
+  return {status:'review',strategy:inherited?'inherit':'repair',revision:x.revision,seatChanges:delta(x.rows,rows,true),rows,rounds,slots:clock.slots,actions,budget}
 }
 
 // Organizer-specified mutually exclusive futures. No guest-level prediction.

@@ -1,4 +1,4 @@
-import {fixture,replay} from './baseline.mjs'
+import {fixture,replay,direct} from './baseline.mjs'
 import {propose} from './planner.mjs'
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
@@ -16,7 +16,8 @@ function measure({rows,schedule},next) {
   let changes=0,repeat=0,anchors=0,overlap=0,seatMoves=0,touched=0
   const adjacent=new Set()
   assert.deepEqual(rows.flat().sort(),ids)
-  rows.flat().forEach((a,i)=>{if(next.locked.flat()[i]&&next.locked.flat()[i]!==a)seatMoves++})
+  const locks=next.locked.flat()
+  rows.flat().forEach((a,i)=>{if(locks[i]&&locks[i]!==a)seatMoves++})
   for(const r of rows) for(let i=1;i<r.length;i++) adjacent.add(key(r[i],r[i-1]))
   assert.equal(schedule.length,next.rounds)
   schedule.forEach((r,t)=>{
@@ -40,18 +41,28 @@ function measure({rows,schedule},next) {
 }
 const rows=[]
 for(const n of [25,50,100,200]) for(let seed=1;seed<=40;seed++) {
-  const {next}=fixture(n,seed), x=snapshot(next)
-  const cases=['base','stable','adaptive']
+  const held=process.env.HOLDOUT==='1'
+  const {next}=fixture(n,held?seed+1100:seed)
+  if(held) {
+    // Change volunteered interests after the initial draft, including opt-outs.
+    next.guests.forEach((g,i)=>{
+      if(i%4===0) g.interests=['tag'+((i+seed)%5)]
+      if(i%7===0) g.consent=false
+    })
+  }
+  const x=snapshot(next)
+  const cases=['direct','stable','adaptive']
   for(const mode of cases.slice(seed%3).concat(cases.slice(0,seed%3))) {
     const start=performance.now()
-    const out=mode==='adaptive'?propose(x):replay(next,mode)
+    const out=mode==='adaptive'?propose(x):mode==="direct"?direct(next):replay(next,mode)
     const ms=performance.now()-start
     if(mode==='adaptive') out.schedule=out.rounds.map(r=>r.groups)
+    if(mode==='direct'&&seed<=2) {const ref=replay(next,'base');assert.deepEqual(out,{rows:ref.rows,schedule:ref.schedule})}
     rows.push({n,seed,mode,ms:+ms.toFixed(4),...measure(out,next)})
   }
 }
 writeFileSync(process.argv[2]??'paired.jsonl',rows.map(r=>JSON.stringify(r)).join('\n')+'\n')
-for(const n of [0,25,50,100,200]) for(const mode of ['base','stable','adaptive']) {
+for(const n of [0,25,50,100,200]) for(const mode of ['direct','stable','adaptive']) {
   const r=rows.filter(a=>(!n||a.n===n)&&a.mode===mode)
   const times=r.map(a=>a.ms)
   console.log(n,mode,percentile(times,.5),percentile(times,.95),...Object.keys(r[0]).slice(4).map(k=>r.reduce((s,a)=>s+a[k],0)))

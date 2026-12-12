@@ -22,3 +22,20 @@ export function fixture(n, seed) {
 export function replay(next,mode) {
   return solve({...next,mode})
 }
+
+// Same arguments as Frontier initial(), timing the two engines without
+// Frontier's graph construction, verification or metric calculation.
+const {optimizeSeats}=await import(pathToFileURL(resolve(root,'pass/seating-engine.mjs')))
+const {interestPlan}=await import(pathToFileURL(resolve(root,'pass/intelligence-v095.mjs')))
+export function direct(x) {
+  const people=x.guests.map(g=>({id:g.id,consent:g.consent,optIn:g.consent,
+    interests:g.consent?g.interests:[],reference:g.reference,goal:null,participation:null}))
+  const seats=optimizeSeats(people,x.blocks,x.locked.length,x.width,
+    {published:true,slots:x.locked.flat()},42)
+  if(!seats.ok) throw Error(seats.error)
+  const rows=x.locked.map((_,i)=>seats.slots.slice(i*x.width,(i+1)*x.width))
+  const adjacent=rows.flatMap(g=>g.slice(1).flatMap((b,i)=>b&&g[i]?[[g[i],b]]:[]))
+  const p=interestPlan(people,x.blocks,x.size,x.rounds,42,[],x.draft,adjacent,true)
+  if(!p.ok) throw Error(p.error)
+  return {rows,schedule:p.schedule}
+}

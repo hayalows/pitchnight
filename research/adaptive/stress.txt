@@ -1,0 +1,8 @@
+500 clock optima verified, privacy, holds, reserve, skip and immutable input checks passed
+{ n: 10, holds: 0, moves: 240, groupChanges: 240, p95ms: 0.547 }
+{ n: 25, holds: 0, moves: 240, groupChanges: 240, p95ms: 0.7 }
+{ n: 50, holds: 0, moves: 240, groupChanges: 240, p95ms: 2.707 }
+{ n: 100, holds: 0, moves: 240, groupChanges: 240, p95ms: 2.153 }
+{ n: 200, holds: 0, moves: 240, groupChanges: 240, p95ms: 4.286 }
+{ n: 500, holds: 0, moves: 240, groupChanges: 240, p95ms: 21.72 }
+{ n: 1000, holds: 0, moves: 240, groupChanges: 240, p95ms: 34.326 }
