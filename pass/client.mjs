@@ -298,3 +298,27 @@ function bindGuest(){
 let scanFromLink=team?new URLSearchParams(location.hash.slice(1)).get('scan'):null;
 if(team)bindTeam();else bindGuest();
 setInterval(()=>{updatePollTimers();updateRoundTimers()},1000);
+
+// BEGIN ADAPT PREVIEW (kept separate from the published-plan controls).
+if(team&&$('repair-plan')&&$('host-result')){
+ const preview=el('button','Preview adaptive groups');preview.type='button';preview.id='adaptive-preview';
+ $('repair-plan').after(preview);
+ preview.addEventListener('click',task(async()=>{
+   const selected=staffEvent();
+   await refreshHost();
+   const p=await api('adaptive-preview');
+   if(event!==selected||$('workspace').hidden||currentPane!=='live')return;
+   const list=$('host-result'),old=$('adaptive-result');if(old)old.remove();
+   const result=el('section');result.id='adaptive-result';result.setAttribute('aria-live','polite');
+   result.append(el('h4','Adapt preview','ops-subhead'),el('p','Snapshot '+p.revision+' · Preview only. No assignments or times have changed. Refresh before making decisions.','ui-fine'));
+   if(p.status==='hold')result.append(el('p',p.reason,'ui-notice'));
+   else{
+    result.append(el('p',p.guestCount+' checked in · '+p.groupChanges+' returning guest changes · '+p.arrivalAssignments+' new guest-round assignments.','ui-notice'));
+    if(p.repeatPairs||p.singletons)result.append(el('p',p.repeatPairs+' repeat encounters · '+p.singletons+' solo groups. Review before using the existing planning controls.','ui-fine'));
+    const aliases=new Map((hostState?.guests||[]).map(g=>[g.id,g.alias||g.code]));
+    for(const r of p.rounds){const details=el('details');details.append(el('summary','Round '+r.round+' · '+r.changes+' changes'));r.groups.forEach((g,i)=>{if(g.length)item(details,'Group '+(i+1),g.map(id=>aliases.get(id)||'New guest (refresh list)').join(' · '))});result.append(details)}
+   }
+   list.append(result);
+ }));
+}
+// END ADAPT PREVIEW
