@@ -1,0 +1,43 @@
+{
+  "seatChanges": {
+    "moves": 0,
+    "arrivals": 1
+  },
+  "groupChanges": {
+    "moves": 0,
+    "arrivals": 1
+  },
+  "times": [
+    {
+      "id": "meet",
+      "start": 7,
+      "duration": 11
+    },
+    {
+      "id": "talk",
+      "start": 18,
+      "duration": 15
+    }
+  ],
+  "scenarios": {
+    "holdShare": 0.4,
+    "actions": [
+      {
+        "action": "Confirm additional accessible seating before arrivals.",
+        "share": 0.6
+      },
+      {
+        "action": "Review timing for meet",
+        "share": 0.6
+      },
+      {
+        "action": "Review the fixed times or extend the closing time.",
+        "share": 0.3
+      },
+      {
+        "action": "Open more seats or pause admission.",
+        "share": 0.1
+      }
+    ]
+  }
+}

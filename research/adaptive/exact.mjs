@@ -45,3 +45,5 @@ for(let trial=0;trial<2000;trial++) {
 }
 console.log(stats)
 assert.equal(stats.invalid,0)
+assert.equal(stats.missed,0)
+assert.equal(stats.optimal,stats.possible)
