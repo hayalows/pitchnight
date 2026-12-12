@@ -191,7 +191,68 @@ function repair(c, prior, bins, seating, budget) {
   return null
 }
 
+// A single bijection across future rounds preserves the draft's pair multiplicities.
+// Improve the bijection only among newcomers. No incumbent changes group.
+function inherit(c, activities) {
+  if(!activities.length||c.units.some(u=>u.length>1)||c.seen.size||c.banned.size) return
+  const first=new Set(flat(activities[0].groups))
+  const missing=[...first].filter(a=>!c.people.has(a))
+  const arrivals=[...c.people.keys()].filter(a=>!first.has(a))
+  if(missing.length!==arrivals.length||!missing.length||missing.length>64) return
+  const affected=new Map(missing.map(a=>[a,[]]))
+  for(const {groups,capacities} of activities) {
+    if(groups.length!==capacities.length||groups.some((g,i)=>g.length>capacities[i])||
+       flat(groups).length!==first.size||flat(groups).some(a=>!first.has(a))) return
+    for(const g of groups) for(const a of g) if(affected.has(a)) affected.get(a).push(g)
+  }
+  const mapping=new Map(missing.map((a,i)=>[a,arrivals[i]]))
+  const replace=a=>mapping.get(a)??a
+  function value(groups,translate=true) {
+    let score=0
+    for(const g of groups) {
+      const hits=new Set()
+      for(const [a,b] of pairs(translate?g.map(replace):g)) {
+        if(c.common(a,b)){hits.add(a);hits.add(b)}
+        if(c.neighbors.has(edge(a,b))) score--
+      }
+      score+=hits.size*5
+    }
+    return score
+  }
+  for(let pass=0;pass<2;pass++) for(const [a,b] of pairs(missing)) {
+    const groups=new Set([...affected.get(a),...affected.get(b)])
+    const prev=value(groups),x=mapping.get(a),y=mapping.get(b)
+    mapping.set(a,y);mapping.set(b,x)
+    if(value(groups)<=prev){mapping.set(a,x);mapping.set(b,y)}
+  }
+  const plan=new Map(activities.map(({groups})=>[groups,groups.map(g=>g.map(replace))]))
+  // Release the bijection one round at a time only if no pair becomes repeated.
+  const newcomers=new Set(arrivals)
+  const used=new Set()
+  for(const r of plan.values()) for(const g of r) for(const [a,b] of pairs(g)) {
+    const k=edge(a,b)
+    if(used.has(k)) return groups=>plan.get(groups)
+    used.add(k)
+  }
+  for(const r of plan.values()) {
+    const slots=[]
+    for(const g of r) g.forEach((a,i)=>{if(newcomers.has(a)) slots.push([g,i])})
+    for(const [[g,i],[h,j]] of pairs(slots)) {
+      if(g===h) continue
+      const a=g[i],b=h[j]
+      if(g.some(v=>v!==a&&used.has(edge(v,b)))||h.some(v=>v!==b&&used.has(edge(v,a)))) continue
+      const prev=value([g,h],false)
+      g[i]=b;h[j]=a
+      if(value([g,h],false)<=prev){g[i]=a;h[j]=b;continue}
+      for(const v of g) if(v!==b){used.delete(edge(v,a));used.add(edge(v,b))}
+      for(const v of h) if(v!==a){used.delete(edge(v,b));used.add(edge(v,a))}
+    }
+  }
+  return groups=>plan.get(groups)
+}
+
 export function propose(x) {
+  check(int(x.expectedAccess??0),'expected access')
   const c=context(x), actions=[], budget={nodes:0,checks:0,limit:3000,maxChecks:250000}
   const hold=reason=>({status:'hold',revision:x.revision,reason,actions:[reason],budget})
   const clock=timetable(x)
@@ -208,6 +269,13 @@ export function propose(x) {
     if(row[j]&&row[j-1]) c.neighbors.add(edge(row[j],row[j-1]))
   const reserve=rows.flat().filter((a,i)=>!a&&access.has(i)&&!closed.has(i)).length
   if(reserve<(x.expectedAccess??0)) actions.push('Confirm additional accessible seating before arrivals.')
+  const live=new Set(clock.slots.filter(s=>!s.skipped).map(s=>s.id))
+  const active=x.activities.filter(a=>live.has(a.id)&&a.groups)
+  for(const {groups,capacities} of active) {
+    validate(groups)
+    check(Array.isArray(capacities)&&capacities.every(n=>int(n)&&n>0&&n<=12),'group capacity')
+  }
+  const inherited=inherit(c,active)
   const rounds=[]
   for(const slot of clock.slots) {
     const activity=x.activities.find(a=>a.id===slot.id)
@@ -215,8 +283,8 @@ export function propose(x) {
     if(slot.start!==activity.start||slot.duration!==activity.duration) actions.push('Review timing for '+slot.id)
     if(!activity.groups) continue
     const caps=activity.capacities
-    check(Array.isArray(caps)&&caps.every(n=>int(n)&&n>0&&n<=12),'group capacity')
-    const groups=repair(c,activity.groups,caps.map(n=>Array(n)),false,budget)
+
+    const groups=inherited?inherited(activity.groups):repair(c,activity.groups,caps.map(n=>Array(n)),false,budget)
     if(!groups) return hold('Review group capacity or exclusions for '+slot.id)
     const opportunities=[]
     for(const g of groups) for(const [a,b] of pairs(g))
@@ -225,5 +293,22 @@ export function propose(x) {
     if(groups.some(g=>g.length===1)) actions.push('Review solo participation in '+slot.id)
     rounds.push({id:slot.id,groups,opportunities})
   }
-  return {status:'review',revision:x.revision,rows,rounds,slots:clock.slots,actions,budget}
+  return {status:'review',strategy:inherited?'inherit':'repair',revision:x.revision,rows,rounds,slots:clock.slots,actions,budget}
+}
+
+// Organizer-specified mutually exclusive futures. No guest-level prediction.
+export function pressure(worlds) {
+  check(Array.isArray(worlds)&&worlds.length>0&&worlds.length<=100,'scenarios')
+  let total=0,hold=0
+  const warnings=new Map()
+  for(const {weight,snapshot} of worlds) {
+    check(Number.isFinite(weight)&&weight>0,'scenario weight')
+    const p=propose(snapshot)
+    total+=weight
+    if(p.status==='hold') hold+=weight
+    for(const warning of new Set(p.actions)) warnings.set(warning,(warnings.get(warning)??0)+weight)
+  }
+  check(Number.isFinite(total),'weight sum')
+  return {holdShare:hold/total,actions:[...warnings].map(([action,w])=>({action,share:w/total}))
+    .sort((a,b)=>b.share-a.share)}
 }
