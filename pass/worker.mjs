@@ -1,6 +1,7 @@
 import {neonRoomDb} from '../connection/neon-adapter.mjs';
 import {makePasskeyHandler} from './passkey.mjs';
 import {makeStaffPasskeys} from './staff-passkey.mjs';
+import {adaptivePreview} from './adaptive-preview.mjs';
 import {interestPlan,suggest} from './intelligence-v095.mjs';
 import {optimizeSeats,seatNeighborPairs} from './seating-engine.mjs';
 const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ', encoder=new TextEncoder();
@@ -450,6 +451,7 @@ export function createPassWorker(assets={}){
    if(action==='workspace'){authorize(role,'issuer','scanner','host');const list=active(s);return json({event:publicEvent(s),role:staffRole?.role||role,roleName:staffRole?.roleName||null,permissions:staffRole?permissionsFor(staffRole):[role],scheduleHistory:!!(s.tickets.some(t=>t.checkedIn)||s.round||allPolls(s).length||s.activity),booked:list.length,checkedIn:list.filter(t=>t.checkedIn).length,profiled:list.filter(t=>t.consent).length,round:s.round,director:direct(s,role)})}
    if(action==='dashboard'){const t=await sessionGuest(s,request,slug),tag=await dashboardTag(s,t,slug,row.version);const headers={'ETag':tag};if(request.headers.get('If-None-Match')===tag)return new Response(null,{status:304,headers:{...headers,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});return json(await guestView(s,t,env,slug),200,headers)}
    if(action==='passport'){const t=await sessionGuest(s,request,slug);return json({...await passportRead(db,request,slug),eligible:stampEligible(s,t),eventCompleted:!!s.completedAt,rehearsal:!!s.rehearsalEnd})}
+   if(action==='adaptive-preview'){authorize(role,'host');return json(adaptivePreview(s,Number(row.version)))}
    if(action==='host'){authorize(role,'host');return json(hostView(s))}
    if(action==='seating'){authorize(role,'host');return json({seating:seatView(s),guests:active(s).map(t=>({id:t.id,code:t.code,name:t.name,checkedIn:!!t.checkedIn}))})}
    if(action==='insights'){authorize(role,'admin');return json(summarize(s))}
@@ -457,6 +459,7 @@ export function createPassWorker(assets={}){
    if(action==='records'){authorize(role,'issuer');return json({event:publicEvent(s),tickets:s.tickets.map(t=>({...viewTicket(t),phone:t.phone,reference:t.reference})),payments:s.payments.map(p=>({...p})),auditCount:s.audit.length})}
    throw new Fault(404,'Not found')
   }
+  if(action==='adaptive-preview')throw new Fault(404,'Not found');
   if(['issue','scan','scan-preview','plan','repair-plan','publish','poll','poll-add','vote','activity'].includes(action))need(!eventEnded(s)&&!s.rehearsalEnd,409,'Event completed or temporarily paused for rehearsal');
    if(['scan','scan-preview','repair-plan','publish','poll','poll-add','vote','activity'].includes(action)||(action==='plan'&&b.mode==='checked-in'))need(eventPhase(s)!=='upcoming',409,'This action opens at the scheduled doors-open time. You can prepare bookings and seating now.');
   if(action==='passport-stamp'||action==='passport-delete'){const t=await sessionGuest(s,request,slug);return await passportChange(db,request,env,slug,s,t,action,b)}
