@@ -1,0 +1,1 @@
+{"verified":711,"skipped":189,"tests":[{"q":3,"base":600,"optimal":600,"baseHits":2204,"hits":2235,"baseMin":500,"min":500},{"q":4,"base":442,"optimal":400,"baseHits":2862,"hits":2956,"baseMin":475,"min":500},{"q":5,"base":0,"optimal":0,"baseHits":3261,"hits":3625,"baseMin":600,"min":600},{"q":6,"base":0,"optimal":0,"baseHits":3963,"hits":4284,"baseMin":600,"min":600}]}

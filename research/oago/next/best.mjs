@@ -45,7 +45,7 @@ export function best(people,options={}){
     const alt={ok:true,schedule:candidates}
     if(audit(alt)>score){chosen=alt;score=audit(alt)}
   }
-  for(let trial=1;trial<=(seat?4:12)&&score<ceiling;trial++){
+  for(let trial=1;trial<=(seat?(n<=50?12:4):12)&&score<ceiling;trial++){
     const alt=fast(people,{...options,seed:((options.seed??42)+trial*7919)>>>0})
     if(!alt.ok)continue
     const next=audit(alt)

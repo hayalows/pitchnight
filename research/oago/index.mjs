@@ -18,6 +18,10 @@ export function propose(people,purpose,options={}){
   }
   const result=match(g,{alpha:model.alpha})
   if(purpose!=='connection'||options.openRound!==true)return result
+  return addOpenRound(g,people,result)
+}
+
+export function addOpenRound(g,people,result){
   const open=new Set(people.filter(p=>p.openRound===true).map(p=>p.id))
   const byId=new Map(g.nodes.map((p,i)=>[p.id,i]))
   const waiting=result.unmatched.filter(id=>open.has(id))
