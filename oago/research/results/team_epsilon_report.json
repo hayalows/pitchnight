@@ -1,0 +1,724 @@
+{
+  "team": "Team Epsilon (Adversarial Testing, Fairness, Privacy, Autonomy & Unified Offscript Architecture)",
+  "date": "2026-12-14",
+  "repo_inspected": "/working_dir/c_fd1a21bd3b4c52d2/workspace/pitchnight",
+  "summary": {
+    "scenarios_executed": 12,
+    "total_failure_modes_exposed": 29,
+    "critical_findings": [
+      "PRIVACY/SCHEMA BUG (S11): intelligence-v095.mjs ignores `g.revoked` and reads `g.optIn` instead of `g.consent`, allowing revoked/non-consenting guests to remain in schedules and contribute affinity.",
+      "CRASH ON REVOCATION & TAG-STUFFING (S06, S11): adaptive-planner.mjs throws unhandled exceptions on >12 tags or any revoked guest in snapshot (DoS risk).",
+      "TRUNCATION DRIFT & HIJACKING (S06): intelligence-v095.mjs skips the 12-tag slice on `raw`, and suggest() has no exposure cap or L2 tag normalization \u2014 letting a 12-tag stuffer hijack recommendations.",
+      "ALPHABETICAL STARVATION (S05): Under 60% cold-start, suggest() tie-breaks alphabetically by ID, causing severe recommendation starvation and high impression Gini.",
+      "OPAQUE HOLDS & FALSE NEGATIVES (S02, S03, S04): No MUS extraction on infeasible constraints; adaptive-planner's depth<=3 search fails on feasible 4-swap accessible shifts.",
+      "ECHO-CHAMBER & DISRUPTION (S07, S08, S09, S10): Zero cross-cluster bridge floor in suggest(), flat binary multi-event history penalty, high mid-event Pulse disruption, and no Play team-balancing mode."
+    ]
+  },
+  "mathematical_invariants": {
+    "I1_hard_consent_and_non_leakage": {
+      "formal_definition": "For every guest i with consent(i)=false or revoked(i)=true: (a) affinity(i, j) = 0 and affinity(j, i) = 0 for all j; (b) i not in suggest(j) and suggest(i) = []; (c) structural non-leakage: |E[deg(i)|consent=1] - E[deg(i)|consent=0]| <= delta_deg (<= 0.5) and non-consenting guests are never segregated into consent-homogeneous groups.",
+      "enforcement": "Single canonical `consent && !revoked && active` gate shared across Connection, Seating, Grouping, Pulse, Play, Passport; scrubbed before solver ingestion."
+    },
+    "I2_hard_exclusion_integrity_and_fail_closed_mus": {
+      "formal_definition": "For every (u, v) in B (block graph): u and v never co-occur in any seating row, grouping table, Play team, or suggest() output (0 violations). If the constraint system C = B U Locks U Parties U Access U Capacity is UNSAT, the solver MUST fail closed (no partial/unsafe publish) and emit a Minimal Unsatisfiable Core M subset C where M is UNSAT and every proper subset M \\ {c} is SAT, plus minimal-cost relaxation options.",
+      "enforcement": "Exact MRV/CP-SAT/backtracking verifier + deletion-based/QuickXplain MUS extractor."
+    },
+    "I3_social_fairness_metrics": {
+      "rawlsian_maximin": "max min_i u_i (protect worst-off guest contact & anchor floor)",
+      "nash_social_welfare": "max (1/n) * sum_i log(1 + u_i) (scale-invariant proportional fairness)",
+      "gini_bound": "G(contacts) <= 0.08, G(utility) <= 0.15 across eligible guests",
+      "ef1_social": "For all eligible i, j in round r: u_i(G_i) >= u_i(G_j \\ {j, p*}) where p* = argmax_{p in G_j \\ {j}} u_i(p)",
+      "popularity_bias_resistance": "In suggest(): cap incoming impressions per target at ceil(k * alpha) (e.g. k=8, alpha=1.75 => cap=14), L2-normalize tag vectors (defeating tag-stuffing), replace alphabetical tie-break with seeded permutation + under-exposed boost, and reserve >= 1-2 cross-cluster bridge slots."
+    },
+    "I4_explainability_and_reversibility": {
+      "reason_trace": "Every assignment & recommendation emits a structured human-readable reason code + plain-English explanation (never revealing private blocks or non-consent).",
+      "counterfactual_diff": "Every proposed re-optimization emits exact guest/seat movement diff, Hamming disruption %, and metric delta vs current live state.",
+      "one_click_rollback": "Append-only versioned state snapshots (`pass_events.version` CAS) with immutable `rollback_snapshot_id` enabling O(1) atomic revert."
+    }
+  },
+  "adversarial_scenarios": [
+    {
+      "id": "S01_noshows_walkins",
+      "title": "40% sudden no-shows + 20% walk-in arrivals",
+      "adaptive_planner": {
+        "status": "review",
+        "strategy": "repair",
+        "seatChanges": {
+          "moves": 1,
+          "arrivals": 8
+        },
+        "actions": [
+          "Review solo participation in round2"
+        ],
+        "group_sizes_after": [
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            0,
+            0
+          ],
+          [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            3,
+            2,
+            2,
+            1
+          ]
+        ],
+        "elapsed_ms": 5.085
+      },
+      "intelligence_v095": {
+        "ok": true,
+        "fairness": {
+          "n_guests": 32,
+          "n_rounds": 3,
+          "block_violations": 0,
+          "solo_groups": 0,
+          "min_contacts": 9,
+          "max_contacts": 9,
+          "contact_spread": 0,
+          "contact_gini": 0.0,
+          "utility_rawlsian_min": 13.4,
+          "utility_nash_sw": 2.830217,
+          "utility_gini": 0.021526,
+          "ef1_checks": 2358,
+          "ef1_violations": 4,
+          "ef1_violation_rate": 0.001696,
+          "max_ef1_envy": 0.5,
+          "consent_contact_gap": 0.0
+        },
+        "elapsed_ms": 59.013
+      },
+      "failure_modes": [
+        "adaptive-planner inherit() bails out whenever missing != arrivals or blocks > 0, forcing repair().",
+        "adaptive-planner leaves solo (size-1) groups after 40% no-shows without compacting group count."
+      ]
+    },
+    {
+      "id": "S02_dense_exclusions_infeasibility",
+      "title": "Dense exclusion cliques & exact infeasibility detection (MUS)",
+      "feasible_K4_intelligence_ok": true,
+      "infeasible_K5_intelligence": {
+        "ok": false,
+        "error": "No safe schedule found within search budget. Reduce constraints or change group size; infeasibility is not proven."
+      },
+      "infeasible_K5_adaptive_planner": {
+        "status": "hold",
+        "reason": "Review seat locks, parties, access and exclusions.",
+        "budget": {
+          "exactNodes": 0,
+          "nodes": 2635,
+          "checks": 12406,
+          "limit": 3000,
+          "maxChecks": 250000
+        }
+      },
+      "epsilon_exact_mus": {
+        "total_constraints": 11,
+        "mus_size": 10,
+        "mus_constraints": [
+          "Block(g001, g002)",
+          "Block(g001, g003)",
+          "Block(g001, g004)",
+          "Block(g001, g005)",
+          "Block(g002, g003)",
+          "Block(g002, g004)",
+          "Block(g002, g005)",
+          "Block(g003, g004)",
+          "Block(g003, g005)",
+          "Block(g004, g005)"
+        ]
+      },
+      "failure_modes": [
+        "intelligence-v095 on K5-in-4-groups returns opaque error without infeasibility proof or MUS: 'No safe schedule found within search budget. Reduce constraints or change group size; infeasibility is not proven.'",
+        "adaptive-planner on K5-in-4-rows returns generic hold without naming conflicting guests/blocks: 'Review seat locks, parties, access and exclusions.'",
+        "Team Epsilon MUS extractor isolates exact irreducible core of 10 block constraints (the K5 clique) out of 11 total constraints."
+      ]
+    },
+    {
+      "id": "S03_contradictory_preferences",
+      "title": "Contradictory preferences (A wants B, B blocks A; fixed seat 3 + party + closed seat 4)",
+      "adaptive_planner": {
+        "status": "hold",
+        "revision": 1,
+        "reason": "Review seat locks, parties, access and exclusions.",
+        "actions": [
+          "Review seat locks, parties, access and exclusions."
+        ],
+        "budget": {
+          "exactNodes": 2,
+          "nodes": 0,
+          "checks": 0,
+          "limit": 3000,
+          "maxChecks": 250000
+        }
+      },
+      "suggest_A_sees_B_when_B_blocks_A": false,
+      "epsilon_exact_mus": [
+        "SameParty(g001, g002)",
+        "Block(g002, g001)"
+      ],
+      "failure_modes": [
+        "adaptive-planner correctly holds but gives generic reason 'Review seat locks, parties, access and exclusions.' instead of surfacing the two distinct conflicts: (1) Block(g002,g001) vs SameParty(g001,g002), and (2) FixedSeat(g001=3) + ClosedSeat(4) + SameParty(g001,g002).",
+        "suggest() properly enforces hard block priority over signal (A wants B, B blocks A => A sees B = False).",
+        "adaptive-planner has no representation for directional 'wants'/signals at all."
+      ]
+    },
+    {
+      "id": "S04_venue_shrink_access_scarcity",
+      "title": "Venue shrink (33%) + accessible seat scarcity",
+      "tight_feasible_case": {
+        "status": "hold",
+        "reason": "Review seat locks, parties, access and exclusions.",
+        "seatChanges": null,
+        "actions": [
+          "Review seat locks, parties, access and exclusions."
+        ],
+        "budget": {
+          "exactNodes": 0,
+          "nodes": 1660,
+          "checks": 8044,
+          "limit": 3000,
+          "maxChecks": 250000
+        }
+      },
+      "infeasible_5_for_4_case": {
+        "status": "hold",
+        "reason": "Review seat locks, parties, access and exclusions."
+      },
+      "failure_modes": [
+        "CRITICAL FALSE-NEGATIVE HOLD: Venue shrink + 4 accessible swaps is 100% FEASIBLE, but adaptive-planner's depth<=3 iterative deepening fails to find it and returns HOLD!",
+        "On strictly infeasible accessible scarcity (5 needed, 4 open), adaptive-planner returns generic hold 'Review seat locks, parties, access and exclusions.' without identifying accessible seat deficit = 1."
+      ]
+    },
+    {
+      "id": "S05_cold_start_empty_profiles",
+      "title": "Cold-start / empty profiles (60% zero interests)",
+      "intelligence_plan_fairness": {
+        "n_guests": 30,
+        "n_rounds": 3,
+        "block_violations": 0,
+        "solo_groups": 0,
+        "min_contacts": 12,
+        "max_contacts": 12,
+        "contact_spread": 0,
+        "contact_gini": 0.0,
+        "utility_rawlsian_min": 12.0,
+        "utility_nash_sw": 2.652656,
+        "utility_gini": 0.070506,
+        "ef1_checks": 338,
+        "ef1_violations": 0,
+        "ef1_violation_rate": 0.0,
+        "max_ef1_envy": 0.0,
+        "consent_contact_gap": 0.0
+      },
+      "suggest_fairness": {
+        "eligible_guests": 30,
+        "total_recommendations": 240,
+        "consent_leaks": 0,
+        "block_leaks": 0,
+        "impression_gini": 0.467778,
+        "max_impressions": 20,
+        "max_impression_guest": "g001",
+        "max_impression_share": 0.6897,
+        "zero_impression_guests": 9,
+        "starvation_rate": 0.3
+      },
+      "failure_modes": [
+        "POPULARITY/TIE-BREAK STARVATION: Under 60% cold-start, suggest() uses deterministic alphabetical ID tie-breaking (a.id.localeCompare(b.id)), causing 9/30 guests (30.0%) to receive ZERO recommendations while g001 gets 20 impressions (Gini=0.467778)."
+      ]
+    },
+    {
+      "id": "S06_tag_stuffing_gaming",
+      "title": "Tag-stuffing / gaming attack (50 tags & 12-tag smart stuffer)",
+      "adaptive_planner_50_tags": {
+        "threw": true,
+        "error": "interests"
+      },
+      "intelligence_v095_50_tags_ok": true,
+      "attacker_50_impressions": 9,
+      "attacker_12_impressions": 15,
+      "normal_guest_mean_impressions": 7.7,
+      "suggest_12_fairness": {
+        "eligible_guests": 24,
+        "total_recommendations": 192,
+        "consent_leaks": 0,
+        "block_leaks": 0,
+        "impression_gini": 0.220486,
+        "max_impressions": 15,
+        "max_impression_guest": "attacker_12",
+        "max_impression_share": 0.6522,
+        "zero_impression_guests": 0,
+        "starvation_rate": 0.0
+      },
+      "failure_modes": [
+        "DoS CRASH IN ADAPTIVE-PLANNER: A single guest submitting 50 tags throws unhandled 'interests', crashing propose() for the entire event instead of truncating/sanitizing.",
+        "SCHEMA/TRUNCATION DRIFT IN INTELLIGENCE-V095: compatibility.mjs silently slices interests to 12, but intelligence-v095.mjs line 7 builds `raw` WITHOUT slicing or normalizing \u2014 letting all 50 tags pollute `exact`, `anchor`, and `interestVariety`!",
+        "RECOMMENDATION HIJACKING: 12-tag smart stuffer captures 15/23 (65.2%) of all guests' suggest() lists vs normal mean 7.70 (50-tag stuffer captures 9/23). No exposure cap or L2-normalized IDF penalty exists."
+      ]
+    },
+    {
+      "id": "S07_echo_chamber_clique_lockin",
+      "title": "Echo-chamber / polar clique lock-in (16 Tech vs 16 Arts)",
+      "plan_1_round_fairness": {
+        "n_guests": 32,
+        "n_rounds": 1,
+        "block_violations": 0,
+        "solo_groups": 0,
+        "min_contacts": 3,
+        "max_contacts": 3,
+        "contact_spread": 0,
+        "contact_gini": 0.0,
+        "utility_rawlsian_min": 5.8,
+        "utility_nash_sw": 2.067944,
+        "utility_gini": 0.074821,
+        "ef1_checks": 786,
+        "ef1_violations": 88,
+        "ef1_violation_rate": 0.111959,
+        "max_ef1_envy": 2.6,
+        "consent_contact_gap": 0.0,
+        "cross_cluster_pair_rate": 0.3333
+      },
+      "plan_3_rounds_fairness": {
+        "n_guests": 32,
+        "n_rounds": 3,
+        "block_violations": 0,
+        "solo_groups": 0,
+        "min_contacts": 9,
+        "max_contacts": 9,
+        "contact_spread": 0,
+        "contact_gini": 0.0,
+        "utility_rawlsian_min": 16.4,
+        "utility_nash_sw": 3.018742,
+        "utility_gini": 0.031025,
+        "ef1_checks": 2358,
+        "ef1_violations": 178,
+        "ef1_violation_rate": 0.075488,
+        "max_ef1_envy": 4.25,
+        "consent_contact_gap": 0.0,
+        "cross_cluster_pair_rate": 0.4028
+      },
+      "suggest_cross_cluster_rate": 0.0,
+      "failure_modes": [
+        "COMPLETE ECHO-CHAMBER IN SUGGEST(): Cross-cluster recommendation rate is 0.0% (0/256) \u2014 zero serendipitous bridge slots reserved.",
+        "In interestPlan: 1-round cross-cluster pair rate is 33.3%, 3-round is 40.3% (random expectation = 51.6%). No cross-cluster bridge floor or modularity bound exists."
+      ]
+    },
+    {
+      "id": "S08_passport_multi_event_history",
+      "title": "Multi-event Passport history (5 sequential events, 15 total rounds)",
+      "events": [
+        {
+          "event": 1,
+          "uniquePairs_cumulative": 108,
+          "repeatPairs_cumulative": 0,
+          "minContacts": 9,
+          "maxContacts": 9,
+          "mutual_reunions": 2,
+          "elapsed_ms": 82.149
+        },
+        {
+          "event": 2,
+          "uniquePairs_cumulative": 202,
+          "repeatPairs_cumulative": 14,
+          "minContacts": 15,
+          "maxContacts": 18,
+          "mutual_reunions": 0,
+          "elapsed_ms": 74.256
+        },
+        {
+          "event": 3,
+          "uniquePairs_cumulative": 256,
+          "repeatPairs_cumulative": 68,
+          "minContacts": 20,
+          "maxContacts": 23,
+          "mutual_reunions": 0,
+          "elapsed_ms": 71.338
+        },
+        {
+          "event": 4,
+          "uniquePairs_cumulative": 276,
+          "repeatPairs_cumulative": 156,
+          "minContacts": 23,
+          "maxContacts": 23,
+          "mutual_reunions": 0,
+          "elapsed_ms": 92.838
+        },
+        {
+          "event": 5,
+          "uniquePairs_cumulative": 276,
+          "repeatPairs_cumulative": 264,
+          "minContacts": 23,
+          "maxContacts": 23,
+          "mutual_reunions": 0,
+          "elapsed_ms": 112.972
+        }
+      ],
+      "failure_modes": [
+        "FLAT BINARY HISTORY PENALTY: intelligence-v095 treats all past encounters as binary seen[k]=1 with no temporal decay across events (Event 1 repeat penalized identically to 10 minutes ago).",
+        "NO MUTUAL-REINFORCEMENT CHANNEL: Positive mutual Passport connections cannot be distinguished from stale casual repeats; engine actively suppresses reuniting mutual connections."
+      ]
+    },
+    {
+      "id": "S09_live_pulse_mood_shift",
+      "title": "Live Pulse mid-event mood/energy shift & minimal-disruption re-optimization",
+      "moves_round2": 6,
+      "moves_round3": 2,
+      "disruption_rate": 0.1667,
+      "group_energy_std": 0.4125,
+      "retainedDraftPairs": 49,
+      "failure_modes": [
+        "HIGH MID-EVENT DISRUPTION: Re-optimizing rounds 2-3 after a minor Pulse shift + 1 block moved 8/48 guest-round assignments (16.7% disruption), because retainedDraftPairs sits 7th in intelligence-v095's lexicographic objective.",
+        "NO PULSE/ENERGY MODELING: Neither adaptive-planner nor intelligence-v095 accepts live Pulse mood/energy vectors (resulting group energy std=0.4125)."
+      ]
+    },
+    {
+      "id": "S10_play_team_formation",
+      "title": "Play team formation (balanced skill/energy/role teams for Pitch Night)",
+      "team_skill_means": [
+        6,
+        5.5,
+        4.5,
+        7.167
+      ],
+      "team_skill_spread": 2.667,
+      "team_role_coverage": [
+        4,
+        4,
+        3,
+        3
+      ],
+      "failure_modes": [
+        "NO PLAY TEAM-BALANCING OBJECTIVE: Offscript's current planner forms teams purely on pair novelty/interests, producing team mean-skill spread=2.667 (means=[6, 5.5, 4.5, 7.167]) and uneven role coverage=[4, 4, 3, 3]/4.",
+        "OAGO needs an explicit Play mode minimizing inter-team skill/energy variance + role-coverage floor."
+      ]
+    },
+    {
+      "id": "S11_mid_event_consent_withdrawal",
+      "title": "Privacy / consent withdrawal mid-event & consent/optIn schema drift",
+      "adaptive_planner_with_revoked": {
+        "threw": true,
+        "error": "roster"
+      },
+      "intelligence_v095_revoked_in_schedule": true,
+      "suggest_consent_leaks": 0,
+      "failure_modes": [
+        "CRASH ON MID-EVENT REVOCATION: adaptive-planner throws 'roster' if a revoked guest is present in snapshot instead of safely scrubbing them.",
+        "CRITICAL PRIVACY VIOLATION IN INTELLIGENCE-V095: interestPlan() NEVER checks `g.revoked` and reads `g.optIn` instead of `g.consent`! A guest with `revoked=true, consent=false` (stale `optIn=true`) remains in the schedule AND contributes full interest affinity!",
+        "suggest() properly enforces `consent && !revoked && checkedIn` (consent_leaks=0)."
+      ]
+    },
+    {
+      "id": "S12_extreme_odd_sizes_and_rounds",
+      "title": "Extreme odd sizes (n=3, 5, 7, 13, 101) x 1-round vs 10-round schedules",
+      "cases": [
+        {
+          "n": 3,
+          "size": 2,
+          "rounds": 1,
+          "ok": true,
+          "elapsed_ms": 35.162,
+          "groupSizes": [
+            2,
+            1
+          ],
+          "min_contacts": 0,
+          "max_contacts": 1,
+          "contact_spread": 1,
+          "contact_gini": 0.333333,
+          "solo_groups": 1,
+          "ef1_violation_rate": 0.0
+        },
+        {
+          "n": 3,
+          "size": 2,
+          "rounds": 10,
+          "ok": true,
+          "elapsed_ms": 102.86,
+          "groupSizes": [
+            2,
+            1
+          ],
+          "min_contacts": 2,
+          "max_contacts": 2,
+          "contact_spread": 0,
+          "contact_gini": 0.0,
+          "solo_groups": 10,
+          "ef1_violation_rate": 0.0
+        },
+        {
+          "n": 5,
+          "size": 4,
+          "rounds": 1,
+          "ok": true,
+          "elapsed_ms": 54.001,
+          "groupSizes": [
+            3,
+            2
+          ],
+          "min_contacts": 1,
+          "max_contacts": 2,
+          "contact_spread": 1,
+          "contact_gini": 0.15,
+          "solo_groups": 0,
+          "ef1_violation_rate": 0.0
+        },
+        {
+          "n": 5,
+          "size": 4,
+          "rounds": 10,
+          "ok": true,
+          "elapsed_ms": 122.285,
+          "groupSizes": [
+            3,
+            2
+          ],
+          "min_contacts": 4,
+          "max_contacts": 4,
+          "contact_spread": 0,
+          "contact_gini": 0.0,
+          "solo_groups": 0,
+          "ef1_violation_rate": 0.0
+        },
+        {
+          "n": 7,
+          "size": 4,
+          "rounds": 1,
+          "ok": true,
+          "elapsed_ms": 50.46,
+          "groupSizes": [
+            4,
+            3
+          ],
+          "min_contacts": 2,
+          "max_contacts": 3,
+          "contact_spread": 1,
+          "contact_gini": 0.095238,
+          "solo_groups": 0,
+          "ef1_violation_rate": 0.0
+        },
+        {
+          "n": 7,
+          "size": 4,
+          "rounds": 10,
+          "ok": true,
+          "elapsed_ms": 157.818,
+          "groupSizes": [
+            4,
+            3
+          ],
+          "min_contacts": 6,
+          "max_contacts": 6,
+          "contact_spread": 0,
+          "contact_gini": 0.0,
+          "solo_groups": 0,
+          "ef1_violation_rate": 0.008333
+        },
+        {
+          "n": 13,
+          "size": 4,
+          "rounds": 1,
+          "ok": true,
+          "elapsed_ms": 58.408,
+          "groupSizes": [
+            4,
+            3,
+            3,
+            3
+          ],
+          "min_contacts": 2,
+          "max_contacts": 3,
+          "contact_spread": 1,
+          "contact_gini": 0.092308,
+          "solo_groups": 0,
+          "ef1_violation_rate": 0.0
+        },
+        {
+          "n": 13,
+          "size": 4,
+          "rounds": 10,
+          "ok": true,
+          "elapsed_ms": 236.015,
+          "groupSizes": [
+            4,
+            3,
+            3,
+            3
+          ],
+          "min_contacts": 12,
+          "max_contacts": 12,
+          "contact_spread": 0,
+          "contact_gini": 0.0,
+          "solo_groups": 0,
+          "ef1_violation_rate": 0.021429
+        },
+        {
+          "n": 101,
+          "size": 4,
+          "rounds": 1,
+          "ok": true,
+          "elapsed_ms": 162.866,
+          "groupSizes": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            3,
+            3,
+            3
+          ],
+          "min_contacts": 2,
+          "max_contacts": 3,
+          "contact_spread": 1,
+          "contact_gini": 0.027884,
+          "solo_groups": 0,
+          "ef1_violation_rate": 0.002364
+        },
+        {
+          "n": 101,
+          "size": 4,
+          "rounds": 10,
+          "ok": true,
+          "elapsed_ms": 204.733,
+          "groupSizes": [
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            4,
+            3,
+            3,
+            3
+          ],
+          "min_contacts": 26,
+          "max_contacts": 30,
+          "contact_spread": 4,
+          "contact_gini": 0.016582,
+          "solo_groups": 0,
+          "ef1_violation_rate": 0.018488
+        }
+      ],
+      "failure_modes": [
+        "n=3, rounds=1: produced 1 solo (size-1) groups!",
+        "n=3, rounds=10: produced 10 solo (size-1) groups!",
+        "n=13, rounds=10: latency 236.015ms exceeds Cloudflare Workers CPU comfort budget (~50ms).",
+        "n=101, rounds=10: latency 204.733ms exceeds Cloudflare Workers CPU comfort budget (~50ms)."
+      ]
+    }
+  ],
+  "unified_ecosystem_architecture": {
+    "name": "OAGO Unified Offscript Ecosystem Architecture v1.0",
+    "modules": {
+      "Connection": "Mutual opt-in matching, exposure-capped suggest() with L2-normalized IDF + bridge slots, double-blind signal resolution.",
+      "Seating": "Physical row/seat optimizer respecting locks, parties, closed seats, accessible reserves, and block-free rows; feeds seatNeighborPairs to Grouping.",
+      "Grouping": "Multi-round social/table optimizer maximizing Nash Social Welfare + Rawlsian floor + EF1-Social + cross-cluster bridge floor with minimal-disruption warm start.",
+      "Pulse": "Live mid-event mood/energy/vibe telemetry (3D vector per guest or room aggregate) triggering bounded-disruption re-optimization of future rounds only (published prefix immutable).",
+      "Play": "Balanced team-formation mode for Pitch Night & games: minimizes inter-team skill/energy variance + guarantees role diversity while respecting blocks & parties.",
+      "Passport": "Cross-event longitudinal graph (stamp history + decaying encounter weights w_decay = exp(-lambda * delta_events) + explicit mutual-connection reinforcement opt-in)."
+    },
+    "unified_snapshot_schema": {
+      "event_id": "string (slug)",
+      "revision": "integer (optimistic CAS version)",
+      "mode": "enum('seating' | 'grouping' | 'play' | 'connection' | 'full_adaptive')",
+      "guests": [
+        {
+          "id": "string",
+          "active": "boolean",
+          "checked_in": "boolean",
+          "consent": "boolean (SINGLE canonical flag; deprecate separate optIn)",
+          "revoked": "boolean (hard scrub gate)",
+          "interests": "string[] (sanitized, NFKC normalized, capped <= 12, L2-weighted)",
+          "party_id": "string | null",
+          "fixed_seat": "int | null",
+          "needs_access": "boolean",
+          "pulse": "{energy: 1..3, mood: string, updated_at: iso8601} | null",
+          "play_profile": "{skill: 1..10, role: string} | null",
+          "passport_id": "string | null"
+        }
+      ],
+      "constraints": {
+        "blocks": "[[id_a, id_b]] (symmetric hard exclusions)",
+        "closed_seats": "int[]",
+        "accessible_seats": "int[]",
+        "expected_access_reserve": "int",
+        "max_disruption_ratio": "float (0..1, e.g. 0.15 for live Pulse re-opt)",
+        "bridge_floor": "float (e.g. 0.25 cross-cluster minimum)"
+      },
+      "history": {
+        "current_event_rounds": "string[][][]",
+        "passport_encounters": "[{a, b, events_ago: int, mutual_positive: boolean}]"
+      },
+      "response_contract": {
+        "status": "enum('review' | 'hold')",
+        "revision": "int",
+        "rollback_snapshot_id": "string",
+        "assignments": "{rows, rounds, teams, suggestions}",
+        "fairness_certificate": "{rawlsian_min, nash_sw, contact_gini, utility_gini, ef1_violation_rate, block_violations, consent_leaks}",
+        "explainability": "{per_guest_reasons, counterfactual_diff, disruption_rate}",
+        "mus": "ConstraintItem[] | null (populated on status='hold' with minimal relaxation options)"
+      }
+    },
+    "production_deployment_offscriptgh": {
+      "runtime_constraints": "offscriptgh.com runs an esbuild-bundled single-file Cloudflare Worker (`pass/build-edge.mjs` -> `edge.generated.mjs`) backed by PostgreSQL/SQLite (`pass_events`, `pass_passports`) with strict CPU time budgets (~50ms p95 per request).",
+      "integration_strategy": [
+        "Pure dependency-free ESM kernel (`pass/oago-kernel.mjs`) compiled into `edge.generated.mjs` alongside existing `pass/worker.mjs`.",
+        "Unified `consent` normalizer shim at API boundary (`consent = Boolean(g.consent ?? g.optIn) && !g.revoked`) to eliminate consent/optIn drift immediately.",
+        "Anytime bounded solver budget: 25ms soft cap for interactive Worker requests, with deterministic seeded fallback + async Durable Object / Vercel Node function for heavy MUS or n>150 optimization."
+      ],
+      "zero_downtime_rollback_strategy": [
+        "Shadow-mode dual-run: run OAGO in parallel with `intelligence-v095.mjs` / `adaptive-planner.mjs`, logging fairness & latency diffs without affecting live responses.",
+        "Feature-flag gated cutover per event slug (`pass_events.state.engine = 'v095' | 'oago_v1'`), defaulting to v095 for active events.",
+        "Immutable pre-publish snapshots in `pass_events` (`version` CAS + `previous_published_snapshot`), enabling one-click organizer rollback in <50ms with zero schema migration.",
+        "Asset preservation gate via existing `pass/build-edge.mjs` + `npm run check:release` ETag verification so public guest UI assets never drift."
+      ]
+    }
+  }
+}
