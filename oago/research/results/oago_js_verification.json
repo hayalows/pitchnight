@@ -1,0 +1,353 @@
+{
+  "date": "2026-12-14",
+  "nodeVersion": "v24.16.0",
+  "fileSizesBytes": {
+    "oago.mjs": 56180,
+    "offscript-adapter.mjs": 10979,
+    "oago.test.mjs": 30024
+  },
+  "adversarialPassed": 12,
+  "adversarialTotal": 12,
+  "scenarios": [
+    {
+      "id": "S01_noshows_walkins",
+      "title": "40% sudden no-shows + 20% walk-in arrivals",
+      "pass": true,
+      "ms": 80.46,
+      "metrics": {
+        "activeCount": 24,
+        "seatMoves": 0,
+        "disruptionRate": 0
+      }
+    },
+    {
+      "id": "S02_dense_exclusions_infeasibility",
+      "title": "Dense exclusion cliques & exact MUS extraction",
+      "pass": true,
+      "ms": 87.02,
+      "metrics": {
+        "k4Feasible": true,
+        "k5Infeasible": true,
+        "musType": "EXCLUSION_CLIQUE_EXCEEDS_ZONES",
+        "musCoreSize": 5
+      }
+    },
+    {
+      "id": "S03_contradictory_preferences",
+      "title": "Contradictory preferences (blocks > signals; fixed+party+closed MUS)",
+      "pass": true,
+      "ms": 3.8,
+      "metrics": {
+        "blockViolations": 0,
+        "mutualLeaks": 0,
+        "seatMusType": "FIXED_PARTY_CLOSED_CONFLICT"
+      }
+    },
+    {
+      "id": "S04_venue_shrink_access_scarcity",
+      "title": "Venue shrink (33%) + accessible seat scarcity",
+      "pass": true,
+      "ms": 62.41,
+      "metrics": {
+        "shrinkRepaired": true,
+        "accessMoves": 15,
+        "scarcityMus": "ACCESSIBILITY_SCARCITY"
+      }
+    },
+    {
+      "id": "S05_cold_start_empty_profiles",
+      "title": "Cold-start / empty profiles (60% zero interests)",
+      "pass": true,
+      "ms": 36.21,
+      "metrics": {
+        "uniquePairs": 272,
+        "minContacts": 15,
+        "impressionGini": 0.1019
+      }
+    },
+    {
+      "id": "S06_tag_stuffing_gaming",
+      "title": "Tag-stuffing / gaming attack (50-tag DoS & 12-tag smart stuffer)",
+      "pass": true,
+      "ms": 21.91,
+      "metrics": {
+        "dosCrashes": 0,
+        "impressionGini": 0.0678,
+        "attacker50Impressions": 5,
+        "attacker12Impressions": 5,
+        "normalMeanImpressions": 6.07
+      }
+    },
+    {
+      "id": "S07_echo_chamber_clique_lockin",
+      "title": "Echo-chamber / polar clique lock-in (16 Tech vs 16 Arts)",
+      "pass": true,
+      "ms": 19.83,
+      "metrics": {
+        "crossClusterRate": 0.25,
+        "impressionGini": 0.0381
+      }
+    },
+    {
+      "id": "S08_passport_multi_event_history",
+      "title": "Multi-event Passport history (5 sequential events, 15 rounds)",
+      "pass": true,
+      "ms": 112.94,
+      "metrics": {
+        "events": 5,
+        "totalRounds": 15,
+        "recentPenalty": 0.7071,
+        "oldPenalty": 0.1768,
+        "reunionBonus": 0.547,
+        "crossRepeats": 590
+      }
+    },
+    {
+      "id": "S09_live_pulse_mood_shift",
+      "title": "Live Pulse Kalman update & minimal-disruption energy repair",
+      "pass": true,
+      "ms": 5.2,
+      "metrics": {
+        "beforeEnergyStd": 0.146,
+        "afterEnergyStd": 0.049,
+        "disruptionRate": 0.1667
+      }
+    },
+    {
+      "id": "S10_play_team_formation",
+      "title": "Play team formation (balanced skill/energy/role Pitch Night teams)",
+      "pass": true,
+      "ms": 38.8,
+      "metrics": {
+        "teamSkillSpread": 0.25,
+        "teamSkillStd": 0.125,
+        "teamEnergyStd": 0.1194,
+        "meanRoleCoverage": 4,
+        "minRoleCoverage": 4,
+        "violations": 0
+      }
+    },
+    {
+      "id": "S11_mid_event_consent_withdrawal",
+      "title": "Privacy/consent withdrawal & optIn/revoked schema drift",
+      "pass": true,
+      "ms": 1.9,
+      "metrics": {
+        "privacyLeaks": 0,
+        "revokedAffinity": 0,
+        "driftAffinity": 0
+      }
+    },
+    {
+      "id": "S12_extreme_odd_sizes_and_rounds",
+      "title": "Extreme odd sizes (n=3,5,7,13,101) x 1..10 rounds + 2D topologies + unseen tags",
+      "pass": true,
+      "ms": 868.65,
+      "metrics": {
+        "oddCasesPassed": 10,
+        "banquetEdges": 28,
+        "rowsEdges": 20,
+        "shadowOk": true,
+        "rollbackOk": true
+      }
+    }
+  ],
+  "groupingBench": [
+    {
+      "n": 20,
+      "v095_ms": 278.237,
+      "oago_ms": 7.937,
+      "speedup_x": 35.05,
+      "v095_uniq": 141,
+      "oago_uniq": 140,
+      "v095_minC": 12,
+      "oago_minC": 13,
+      "v095_semAnc": 63,
+      "oago_semAnc": 64,
+      "oago_viol": 0,
+      "oago_mem_mb": 0.0267,
+      "algorithm": "OAGO sparse-CSR + incremental tabu + 3-cycle"
+    },
+    {
+      "n": 40,
+      "v095_ms": 654.32,
+      "oago_ms": 43.424,
+      "speedup_x": 15.07,
+      "v095_uniq": 376,
+      "oago_uniq": 377,
+      "v095_minC": 17,
+      "oago_minC": 16,
+      "v095_semAnc": 144,
+      "oago_semAnc": 146,
+      "oago_viol": 0,
+      "oago_mem_mb": 0.0565,
+      "algorithm": "OAGO sparse-CSR + incremental tabu + 3-cycle"
+    },
+    {
+      "n": 56,
+      "v095_ms": 100.27,
+      "oago_ms": 23.081,
+      "speedup_x": 4.34,
+      "v095_uniq": 520,
+      "oago_uniq": 520,
+      "v095_minC": 16,
+      "oago_minC": 17,
+      "v095_semAnc": 188,
+      "oago_semAnc": 203,
+      "oago_viol": 0,
+      "oago_mem_mb": 0.1113,
+      "algorithm": "OAGO sparse-CSR + incremental tabu + 3-cycle"
+    },
+    {
+      "n": 71,
+      "v095_ms": 77.315,
+      "oago_ms": 23.596,
+      "speedup_x": 3.28,
+      "v095_uniq": 700,
+      "oago_uniq": 700,
+      "v095_minC": 18,
+      "oago_minC": 19,
+      "v095_semAnc": 241,
+      "oago_semAnc": 246,
+      "oago_viol": 0,
+      "oago_mem_mb": 0.1193,
+      "algorithm": "OAGO sparse-CSR + incremental tabu + 3-cycle"
+    },
+    {
+      "n": 120,
+      "v095_ms": 142.818,
+      "oago_ms": 34.93,
+      "speedup_x": 4.09,
+      "v095_uniq": 1200,
+      "oago_uniq": 1200,
+      "v095_minC": 20,
+      "oago_minC": 20,
+      "v095_semAnc": 417,
+      "oago_semAnc": 420,
+      "oago_viol": 0,
+      "oago_mem_mb": 0.2312,
+      "algorithm": "OAGO sparse-CSR + incremental tabu + 3-cycle"
+    },
+    {
+      "n": 200,
+      "v095_ms": 291.915,
+      "oago_ms": 75.662,
+      "speedup_x": 3.86,
+      "v095_uniq": 1960,
+      "oago_uniq": 1960,
+      "v095_minC": 17,
+      "oago_minC": 18,
+      "v095_semAnc": 663,
+      "oago_semAnc": 676,
+      "oago_viol": 0,
+      "oago_mem_mb": 0.2587,
+      "algorithm": "OAGO sparse-CSR + incremental tabu + 3-cycle"
+    }
+  ],
+  "seatingBench": [
+    {
+      "n": 20,
+      "legacy_ms": 75.724,
+      "oago_ms": 65.295,
+      "speedup_x": 1.16,
+      "legacy_anchors": 16,
+      "oago_anchors": 16,
+      "oago_value": 2.5055
+    },
+    {
+      "n": 40,
+      "legacy_ms": 32.383,
+      "oago_ms": 28.496,
+      "speedup_x": 1.14,
+      "legacy_anchors": 37,
+      "oago_anchors": 37,
+      "oago_value": 7.7749
+    },
+    {
+      "n": 56,
+      "legacy_ms": 22.992,
+      "oago_ms": 37.126,
+      "speedup_x": 0.62,
+      "legacy_anchors": 51,
+      "oago_anchors": 51,
+      "oago_value": 9.7445
+    },
+    {
+      "n": 71,
+      "legacy_ms": 40.139,
+      "oago_ms": 47.615,
+      "speedup_x": 0.84,
+      "legacy_anchors": 62,
+      "oago_anchors": 62,
+      "oago_value": 14.2458
+    },
+    {
+      "n": 120,
+      "legacy_ms": 56.022,
+      "oago_ms": 62.042,
+      "speedup_x": 0.9,
+      "legacy_anchors": 105,
+      "oago_anchors": 105,
+      "oago_value": 24.6025
+    },
+    {
+      "n": 200,
+      "legacy_ms": 188.193,
+      "oago_ms": 199.926,
+      "speedup_x": 0.94,
+      "legacy_anchors": 169,
+      "oago_anchors": 169,
+      "oago_value": 36.0738
+    }
+  ],
+  "stressBench": [
+    {
+      "n": 500,
+      "runtime_ms": 390.58,
+      "ok": true,
+      "unique_pairs": 4960,
+      "upper_bound": 4960,
+      "repeat_pairs": 0,
+      "min_contacts": 18,
+      "sem_anchors": 1704,
+      "violations": 0,
+      "memory_mb": 0.9273
+    },
+    {
+      "n": 1000,
+      "runtime_ms": 612.8,
+      "ok": true,
+      "unique_pairs": 9980,
+      "upper_bound": 9980,
+      "repeat_pairs": 0,
+      "min_contacts": 19,
+      "sem_anchors": 3590,
+      "violations": 0,
+      "memory_mb": 1.8714
+    },
+    {
+      "n": 2500,
+      "runtime_ms": 1151.75,
+      "ok": true,
+      "unique_pairs": 24980,
+      "upper_bound": 24980,
+      "repeat_pairs": 0,
+      "min_contacts": 19,
+      "sem_anchors": 8817,
+      "violations": 0,
+      "memory_mb": 3.6341
+    },
+    {
+      "n": 5000,
+      "runtime_ms": 2593.05,
+      "ok": true,
+      "unique_pairs": 49960,
+      "upper_bound": 49960,
+      "repeat_pairs": 0,
+      "min_contacts": 19,
+      "sem_anchors": 17541,
+      "violations": 0,
+      "memory_mb": 7.2624
+    }
+  ]
+}

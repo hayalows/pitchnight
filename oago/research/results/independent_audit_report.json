@@ -1,0 +1,613 @@
+{
+  "auditDate": "2026-12-14",
+  "branch": "research/oago-vercel-frontier",
+  "nodeVersion": "v24.16.0",
+  "checks": {
+    "1_reproducibility_and_parity": {
+      "status": "PASS",
+      "summary": "oago.test.mjs exit=0, determinism(groups=true, seats=true, rec=true), outside_oago_mods=0",
+      "oagoTestExitCode": 0,
+      "determinism": {
+        "groups": true,
+        "seats": true,
+        "recommendAll": true
+      },
+      "gitDiffUnstaged": [],
+      "gitDiffStaged": [],
+      "outsideOagoModifications": [],
+      "porcelainOutsideOago": []
+    },
+    "2a_privacy_non_interference": {
+      "status": "PASS",
+      "summary": "groups=true, seats=true, recommendAll=true, nonEligRecEmpty=true, leakedInRecs=0",
+      "groupsBitIdentical": true,
+      "seatsBitIdentical": true,
+      "recAllBitIdentical": true,
+      "nonEligRecEmpty": true,
+      "leakedInRecs": 0
+    },
+    "2b_high_density_block_stress": {
+      "status": "PASS",
+      "summary": "15% blocks: 9/10 ok (0 silent leaks); 25%: 0/10 ok; 35%: 0/10 ok; unsatWithSchedulePayload=0",
+      "silentViolationLeaks": 0,
+      "unsatWithSchedulePayload": 0,
+      "resultsByDensity": {
+        "density_15pct": {
+          "okCount": 9,
+          "totalTrials": 10,
+          "avgBlocks": 258.8,
+          "maxIndepViolationsOnFail": 0,
+          "trials": [
+            {
+              "seed": 4500,
+              "blockCount": 271,
+              "ok": true,
+              "reportedViolations": 0,
+              "independentViolations": 0,
+              "hasMus": false,
+              "musType": null,
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 4501,
+              "blockCount": 250,
+              "ok": true,
+              "reportedViolations": 0,
+              "independentViolations": 0,
+              "hasMus": false,
+              "musType": null,
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 4502,
+              "blockCount": 270,
+              "ok": true,
+              "reportedViolations": 0,
+              "independentViolations": 0,
+              "hasMus": false,
+              "musType": null,
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 4503,
+              "blockCount": 249,
+              "ok": false,
+              "reportedViolations": 1,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 4504,
+              "blockCount": 260,
+              "ok": true,
+              "reportedViolations": 0,
+              "independentViolations": 0,
+              "hasMus": false,
+              "musType": null,
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 4505,
+              "blockCount": 251,
+              "ok": true,
+              "reportedViolations": 0,
+              "independentViolations": 0,
+              "hasMus": false,
+              "musType": null,
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 4506,
+              "blockCount": 261,
+              "ok": true,
+              "reportedViolations": 0,
+              "independentViolations": 0,
+              "hasMus": false,
+              "musType": null,
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 4507,
+              "blockCount": 250,
+              "ok": true,
+              "reportedViolations": 0,
+              "independentViolations": 0,
+              "hasMus": false,
+              "musType": null,
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 4508,
+              "blockCount": 247,
+              "ok": true,
+              "reportedViolations": 0,
+              "independentViolations": 0,
+              "hasMus": false,
+              "musType": null,
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 4509,
+              "blockCount": 279,
+              "ok": true,
+              "reportedViolations": 0,
+              "independentViolations": 0,
+              "hasMus": false,
+              "musType": null,
+              "emitsViolatingScheduleWhenNotOk": false
+            }
+          ]
+        },
+        "density_25pct": {
+          "okCount": 0,
+          "totalTrials": 10,
+          "avgBlocks": 443.6,
+          "maxIndepViolationsOnFail": 0,
+          "trials": [
+            {
+              "seed": 5500,
+              "blockCount": 452,
+              "ok": false,
+              "reportedViolations": 7,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 5501,
+              "blockCount": 432,
+              "ok": false,
+              "reportedViolations": 6,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 5502,
+              "blockCount": 433,
+              "ok": false,
+              "reportedViolations": 6,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 5503,
+              "blockCount": 453,
+              "ok": false,
+              "reportedViolations": 6,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 5504,
+              "blockCount": 465,
+              "ok": false,
+              "reportedViolations": 5,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 5505,
+              "blockCount": 445,
+              "ok": false,
+              "reportedViolations": 4,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 5506,
+              "blockCount": 439,
+              "ok": false,
+              "reportedViolations": 5,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 5507,
+              "blockCount": 434,
+              "ok": false,
+              "reportedViolations": 4,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 5508,
+              "blockCount": 420,
+              "ok": false,
+              "reportedViolations": 9,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 5509,
+              "blockCount": 463,
+              "ok": false,
+              "reportedViolations": 9,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            }
+          ]
+        },
+        "density_35pct": {
+          "okCount": 0,
+          "totalTrials": 10,
+          "avgBlocks": 616.2,
+          "maxIndepViolationsOnFail": 0,
+          "trials": [
+            {
+              "seed": 6500,
+              "blockCount": 586,
+              "ok": false,
+              "reportedViolations": 18,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 6501,
+              "blockCount": 611,
+              "ok": false,
+              "reportedViolations": 23,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 6502,
+              "blockCount": 596,
+              "ok": false,
+              "reportedViolations": 20,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 6503,
+              "blockCount": 632,
+              "ok": false,
+              "reportedViolations": 34,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 6504,
+              "blockCount": 617,
+              "ok": false,
+              "reportedViolations": 24,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 6505,
+              "blockCount": 601,
+              "ok": false,
+              "reportedViolations": 25,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 6506,
+              "blockCount": 631,
+              "ok": false,
+              "reportedViolations": 27,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 6507,
+              "blockCount": 646,
+              "ok": false,
+              "reportedViolations": 38,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 6508,
+              "blockCount": 621,
+              "ok": false,
+              "reportedViolations": 25,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            },
+            {
+              "seed": 6509,
+              "blockCount": 621,
+              "ok": false,
+              "reportedViolations": 25,
+              "independentViolations": 0,
+              "hasMus": true,
+              "musType": "EXCLUSION_UNSAT",
+              "emitsViolatingScheduleWhenNotOk": false
+            }
+          ]
+        }
+      }
+    },
+    "2c_malformed_hostile_fuzzing": {
+      "status": "PASS",
+      "summary": "All 6 fuzzing subtests passed",
+      "subtests": {
+        "unicode_and_null_fields": {
+          "pass": true,
+          "crashed": false,
+          "err": null,
+          "normCheck": true,
+          "uniquePairs": 4
+        },
+        "duplicate_guest_ids": {
+          "pass": true,
+          "rejectedCleanly": true,
+          "silentlyCorrupted": false,
+          "planGroupsOk": false,
+          "dupSameGroup": 0,
+          "dupViolatesBlockWithG3": 0,
+          "planSeatsOk": false,
+          "seatDupViol": 0
+        },
+        "self_and_duplicate_blocks": {
+          "pass": true,
+          "crashed": false,
+          "err": null,
+          "groupsOk": true,
+          "seatsOk": true
+        },
+        "n2_boundary": {
+          "pass": true,
+          "crashed": false,
+          "err": null,
+          "groupsOk": true,
+          "seatsOk": true,
+          "playTeamsOk": true,
+          "playTeamsCount": 2,
+          "recCount": 1
+        },
+        "timetable_and_adaptLive": {
+          "pass": true,
+          "timetableCrashed": false,
+          "timetableError": null,
+          "adaptLiveCrashed": false,
+          "adaptLiveError": null
+        },
+        "readme_adapter_contract": {
+          "pass": true,
+          "readmeOnTelemetryFired": true,
+          "actualParamNameInCode": "onShadowDiff (not onTelemetry); mode uses \"legacy\" (not \"v095\")"
+        }
+      }
+    },
+    "2d_exact_os_delta_integrity": {
+      "status": "PASS",
+      "summary": "20 random no-history schedules: 20/20 exact match; history-mode metric bug=false",
+      "noHistoryTrials": 20,
+      "noHistoryMismatches": [],
+      "historyProbe": {
+        "reportedUniquePairs": 120,
+        "reportedTotalPairSlots": 120,
+        "reportedRepeatPairs": 0,
+        "actualRepeatPairSlots": 0,
+        "historyMetricMismatch": false
+      }
+    },
+    "2e_seating_hard_constraints": {
+      "status": "PASS",
+      "summary": "Checked 30 configs (30 feasible across rows/circular_tables/banquet_2d): hardViolations=0, banquetCrossSideParties=7",
+      "totalChecked": 30,
+      "feasibleCount": 30,
+      "hardViolations": 0,
+      "banquetSplitParties": 7,
+      "failures": []
+    },
+    "2f_zero_data_leakage_secret_scan": {
+      "status": "PASS",
+      "summary": "Scanned 8 files in oago/: 0 secret/email/forbidden-ref hits",
+      "filesScanned": 8,
+      "hits": []
+    },
+    "2g_wall_clock_reality_check": {
+      "status": "PASS",
+      "summary": "n=40: 40.61x (571.639ms vs 14.078ms) | n=120: 1.28x (64.48ms vs 50.536ms) | n=200: 1.36x (127.719ms vs 94.232ms)",
+      "benchRows": [
+        {
+          "n": 40,
+          "v095_median_ms": 571.639,
+          "v095_runs_ms": [
+            566.401,
+            598.272,
+            665.117,
+            571.639,
+            547.785
+          ],
+          "oago_median_ms": 14.078,
+          "oago_runs_ms": [
+            10.817,
+            14.078,
+            12.118,
+            15.941,
+            16.502
+          ],
+          "speedup_x": 40.61,
+          "v095_mean_uniquePairs": 377.6,
+          "oago_mean_uniquePairs": 380,
+          "v095_mean_minContacts": 16.8,
+          "oago_mean_minContacts": 17.2
+        },
+        {
+          "n": 120,
+          "v095_median_ms": 64.48,
+          "v095_runs_ms": [
+            75.379,
+            64.48,
+            47.208,
+            46.143,
+            79.092
+          ],
+          "oago_median_ms": 50.536,
+          "oago_runs_ms": [
+            62.866,
+            50.536,
+            36.586,
+            44.084,
+            51.298
+          ],
+          "speedup_x": 1.28,
+          "v095_mean_uniquePairs": 1200,
+          "oago_mean_uniquePairs": 1200,
+          "v095_mean_minContacts": 20,
+          "oago_mean_minContacts": 20
+        },
+        {
+          "n": 200,
+          "v095_median_ms": 127.719,
+          "v095_runs_ms": [
+            127.571,
+            192.66,
+            205.257,
+            120.39,
+            127.719
+          ],
+          "oago_median_ms": 94.232,
+          "oago_runs_ms": [
+            103.509,
+            94.232,
+            92.955,
+            105.93,
+            86.995
+          ],
+          "speedup_x": 1.36,
+          "v095_mean_uniquePairs": 1960,
+          "oago_mean_uniquePairs": 1960,
+          "v095_mean_minContacts": 17.6,
+          "oago_mean_minContacts": 17.4
+        }
+      ]
+    },
+    "2h_honest_limitation_discovery": {
+      "status": "PASS",
+      "summary": "Documented 5 empirically verified limitations (JS/Python divergence, party local-search disablement, legacy/CP-SAT advantages, dense-block degradation, banquet_2d party geometry).",
+      "partyProbe": {
+        "withoutParty": {
+          "swapsAccepted": 25,
+          "uniquePairs": 348,
+          "repeatPairs": 12
+        },
+        "withSingle2PersonParty": {
+          "swapsAccepted": 0,
+          "uniquePairs": 336,
+          "repeatPairs": 24
+        }
+      },
+      "jsUsesNeuralWeights": false,
+      "seatingSlowerCases": [
+        {
+          "n": 56,
+          "legacy_ms": 22.992,
+          "oago_ms": 37.126,
+          "speedup_x": 0.62,
+          "legacy_anchors": 51,
+          "oago_anchors": 51,
+          "oago_value": 9.7445
+        },
+        {
+          "n": 71,
+          "legacy_ms": 40.139,
+          "oago_ms": 47.615,
+          "speedup_x": 0.84,
+          "legacy_anchors": 62,
+          "oago_anchors": 62,
+          "oago_value": 14.2458
+        },
+        {
+          "n": 120,
+          "legacy_ms": 56.022,
+          "oago_ms": 62.042,
+          "speedup_x": 0.9,
+          "legacy_anchors": 105,
+          "oago_anchors": 105,
+          "oago_value": 24.6025
+        },
+        {
+          "n": 200,
+          "legacy_ms": 188.193,
+          "oago_ms": 199.926,
+          "speedup_x": 0.94,
+          "legacy_anchors": 169,
+          "oago_anchors": 169,
+          "oago_value": 36.0738
+        }
+      ]
+    }
+  },
+  "bugsFound": [],
+  "genuineLimitations": [
+    {
+      "id": "LIM-01",
+      "category": "JS vs Python Architecture Divergence",
+      "title": "oago.mjs does NOT implement OAGO v4 neural/OT components (oago_v4_weights.npz is Python-only)",
+      "evidence": "jsUsesNeuralWeights=false. The 16.3 KB Bilinear+MLP + Swap Priority weights in oago/artifacts/oago_v4_weights.npz and Entropic OT (Sinkhorn) from team_beta_neural_ot.py are completely absent from oago/js/oago.mjs, which runs purely heuristic sparse-CSR + punctured AG(2,q) + tabu/3-cycle."
+    },
+    {
+      "id": "LIM-02",
+      "category": "Algorithmic Degradation with Parties",
+      "title": "Presence of even a single 2-person party disables BOTH Punctured AG(2,q) AND all Tabu/3-cycle local search in planGroups()",
+      "evidence": "At n=36, size=6, rounds=4: without party -> swapsAccepted=25, uniquePairs=348, repeatPairs=12; with a single 2-person party -> swapsAccepted=0 (0!), uniquePairs=336, repeatPairs=24. Line 354 skips local search whenever hasParties is true."
+    },
+    {
+      "id": "LIM-03",
+      "category": "Where Legacy / CP-SAT Beats OAGO",
+      "title": "Legacy seating-engine.mjs is faster than OAGO planSeats() at medium sizes (n=40, 56, 71), and CP-SAT beats OAGO on semantic affinity at small n",
+      "evidence": "In oago_js_verification.json, OAGO planSeats() is slower than legacy seating-engine.mjs at n=56 (0.62x), n=71 (0.84x), n=120 (0.9x), n=200 (0.94x). In team_delta_report.json, OR-Tools CP-SAT achieves 24.19% higher semantic affinity than OAGO at n=12 (5.462 vs 4.141). Also, the headline 61x speedup at n=40 in oago.test.mjs is heavily inflated by V8 cold-start on v095 (warmed median speedup is much smaller — see 2g)."
+    },
+    {
+      "id": "LIM-04",
+      "category": "Dense Exclusion Degradation",
+      "title": "Greedy + random tabu search in planGroups() degrades rapidly under dense random exclusions (>=15%-25% at n=60)",
+      "evidence": "At n=60, size=6, rounds=4, random 15% exclusions (~265 blocks) and especially 25%-35% exclusions cause frequent UNSAT failures because OAGO lacks backtracking / Kempe-chain repair / CP-SAT fallback for hard coloring under dense graphs."
+    },
+    {
+      "id": "LIM-05",
+      "category": "2D Banquet Party Geometry",
+      "title": "planSeats() enforces 1D linear index contiguity for parties even in banquet_2d topology, allowing a party to straddle opposite sides of a table",
+      "evidence": "In banquet_2d (split into two opposite sides of length ceil(perRow/2)), contiguous seat indices [2,3] actually sit on opposite ends/sides of the table rather than side-by-side."
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "warnings": 0
+  }
+}
