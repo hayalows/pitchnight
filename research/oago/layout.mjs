@@ -3,7 +3,7 @@ import {graph} from './core.mjs'
 // Each row is a group or a row of seats. Seat constraints apply to adjacent seats.
 // Slot indices are zero-based. No partial schedule escapes on failure.
 export function layout(people,{purpose='group',size=5,rounds=1,seed=42,
-  features=[],capacity,history=[],budget=32,...opts}={}){
+  rescue=false,targeted=true,features=[],capacity,history=[],budget=32,...opts}={}){
   const g=graph(people,{purpose,...opts}),{nodes,adj,allowed}=g,n=nodes.length
   const seat=purpose==='seat',cap=capacity??n
   if(!['group','seat','play'].includes(purpose)||![size,rounds,cap,budget,seed].every(Number.isSafeInteger)
@@ -16,7 +16,7 @@ export function layout(people,{purpose='group',size=5,rounds=1,seed=42,
     const i=nodes.findIndex(p=>p.id===id)
     if(i>=0)for(const x of row)seen[i].add(x)
   }
-  const fits=(i,s)=>i<0||[...nodes[i].requires].every(t=>features[s]?.includes(t)===true)
+  const fits=(i,s)=>i<0||[...nodes[i].requires].every(t=>Array.isArray(features[s])&&features[s].includes(t))
   const rows=Math.ceil(cap/size),widths=Array.from({length:rows},(_,r)=>
     seat?Math.min(size,cap-r*size):Math.floor(cap/rows)+ +(r<cap%rows))
   const start=[],rowAt=[]
@@ -72,22 +72,70 @@ export function layout(people,{purpose='group',size=5,rounds=1,seed=42,
       }
       return score
     }
+    const positions=new Int32Array(n)
+    slots.forEach((i,s)=>{if(i>=0)positions[i]=s})
+    const choices=adj.map(row=>Array.from(row.keys()))
     const values=widths.map((_,r)=>value(r))
-    for(let k=0;k<cap*budget;k++){
-      const s=draw(cap),t=draw(cap),a=rowAt[s],b=rowAt[t],i=slots[s],j=slots[t]
-      if(i===j||(!seat&&a===b))continue
+    function exchange(s,t,strict=false){
+      const a=rowAt[s],i=slots[s],b=rowAt[t],j=slots[t]
+      if(i===j||(!seat&&a===b))return false
       slots[s]=j;slots[t]=i
       if((j<0||legal(s,j))&&(i<0||legal(t,i))){
         const x=value(a),y=a===b?x:value(b)
-        if(x+y>values[a]+values[b]){values[a]=x;values[b]=y;continue}
+        if(x+y-values[a]-values[b]>(strict?500000:0)){
+          if(i>=0)positions[i]=t
+          if(j>=0)positions[j]=s
+          values[a]=x;values[b]=y
+          return true
+        }
       }
       slots[s]=i;slots[t]=j
+      return false
+    }
+    for(let k=0;k<cap*budget;k++){
+      const s=draw(cap),i=slots[s],a=rowAt[s]
+      let t=draw(cap)
+      if(targeted&&k%2&&i>=0&&choices[i].length){
+        const near=positions[choices[i][draw(choices[i].length)]]
+        if(peers[near].length)t=peers[near][draw(peers[near].length)]
+      }
+      exchange(s,t)
+    }
+    // Restrict exhaustive repair to small rooms and rows carrying repeat debt.
+    if(rescue&&!seat&&n<=256){
+      for(let pass=0;pass<3;pass++){
+        let changed=false
+        for(let s=0;s<cap;s++)if(values[rowAt[s]]<0){
+          for(let t=0;t<cap;t++)if(exchange(s,t,true)){changed=true;break}
+        }
+        if(!changed)break
+      }
     }
     for(let s=0;s<cap;s++)if(slots[s]>=0){
       if(!legal(s,slots[s]))throw Error('Invalid layout')
       for(const t of peers[s])if(slots[t]>=0)seen[slots[s]].add(nodes[slots[t]].id)
     }
     schedule.push(widths.map((w,r)=>Array.from(slots.slice(start[r],start[r]+w),i=>nodes[i]?.id??null)))
+  }
+  if(targeted&&!seat&&n<=40&&rounds>1&&history.length===0){
+    const cost=plan=>{
+      const contacts=new Set()
+      let penalty=0
+      for(const round of plan)for(const row of round)for(const id of row)for(const x of row){
+        if(id>=x)continue
+        const key=id+'|'+x
+        if(contacts.has(key))penalty++
+        contacts.add(key)
+      }
+      return penalty
+    }
+    if(cost(schedule)>0){
+      for(let k=1;k<=8;k++){
+        const alt=layout(people,{purpose,size,rounds,seed:seed+k,features,capacity,budget,rescue,...opts,targeted:false})
+        if(alt.ok&&cost(alt.schedule)<cost(schedule))schedule.splice(0,rounds,...alt.schedule)
+        if(!cost(schedule))break
+      }
+    }
   }
   return {ok:true,schedule}
 }

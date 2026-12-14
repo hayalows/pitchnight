@@ -7,14 +7,15 @@ for(const dir of process.argv.slice(2)){
   const {interestPlan}=await import(resolve(dir,'pass/intelligence-v095.mjs'))
   const {optimizeSeats}=await import(resolve(dir,'pass/seating-engine.mjs'))
   methods[dir.split('/').at(-1)]=(p,purpose,seed)=>{
-    if(purpose==='group')return interestPlan(p,[],5,3,seed).schedule
+    if(purpose==='group')return interestPlan(p,[],5,3,seed,[],[],[],!!process.env.BOUNDED).schedule
     const result=optimizeSeats(p,[],p.length/5,5,null,seed)
     return [Array.from({length:p.length/5},(_,i)=>result.slots.slice(i*5,i*5+5))]
   }
 }
 methods.oago=(p,purpose,seed)=>layout(p,{purpose,rounds:purpose==='group'?3:1,seed}).schedule
 for(const n of [25,50,100,200])for(const purpose of ['group','seat'])for(let k=0;k<21;k++){
-  const seed=50000+n*100+k,p=sample(seed,n,false).map(x=>({...x,optIn:true,consent:true}))
+  const scenario=(process.env.BOUNDED?410000:process.env.STRUCTURED?90000:50000)+n*100+k,seed=process.env.BOUNDED?42:scenario,p=sample(scenario,n,false).map(x=>({...x,optIn:true,consent:true}))
+  if(process.env.STRUCTURED)for(const [j,x] of p.entries())x.interests=j%7===0?[]:[['music','finance','movies','design','business','sports','travel','art','technology','education','photography'][j%11],...x.interests.slice(0,1)]
   const tags=new Map(p.map(x=>[x.id,x.interests]))
   const names=Object.keys(methods)
   for(let i=0;i<names.length;i++){
@@ -40,6 +41,6 @@ for(const n of [25,50,100,200])for(const purpose of ['group','seat'])for(let k=0
         })
       }
     }
-    if(k)console.log(JSON.stringify({name,n,purpose,seed,ms,hits,repeats:repeats/2,min:Math.min(...Array.from(contacts.values(),x=>x.size))}))
+    if(k)console.log(JSON.stringify({name,n,purpose,scenario,seed,ms,hits,repeats:repeats/2,min:Math.min(...Array.from(contacts.values(),x=>x.size))}))
   }
 }
