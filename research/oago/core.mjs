@@ -4,7 +4,7 @@ const norm = s => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu,' ')
 const intersects = (a,b) => a.some(t=>b.includes(t))
 function requireValid(ok){ if(!ok) throw Error('Invalid OAGO input') }
 
-export function graph(people,{aliases=new Map(),window=24,purpose='connection'}={}){
+export function graph(people,{aliases=new Map(),window=24,wordHints=true,purpose='connection'}={}){
   requireValid(['connection','group','seat','play','passport','pulse'].includes(purpose)
     && Number.isInteger(window) && window>0 && window<=256 && people.length<=20000)
   const ids=new Set(), nodes=[]
@@ -24,7 +24,7 @@ export function graph(people,{aliases=new Map(),window=24,purpose='connection'}=
       return [...new Set(a.map(norm).filter(Boolean).map(t=>aliases.get(t)??t))]
     }
     const topics=tags('interests')
-    nodes.push({id:p.id,topics,words:[...new Set(topics.flatMap(t=>t.split(' ').filter(s=>s.length>=4)))],
+    nodes.push({id:p.id,topics,words:wordHints?[...new Set(topics.flatMap(t=>t.split(' ').filter(s=>s.length>=4)))]:[],
       offers:tags('offers'),needs:tags('needs'),goals:tags('goals'),
       likes:list('likes'),met:list('met'),deny:new Set([...list('blocks'),...list('declined')]),
       allow:p.allow===undefined?null:list('allow'),requires:list('requires')})

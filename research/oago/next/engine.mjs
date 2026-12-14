@@ -1,3 +1,4 @@
+import {fast} from './fast.mjs'
 import {graph} from '../core.mjs'
 import {propose,addOpenRound} from '../index.mjs'
 import {variants} from './pairs.mjs'
@@ -8,6 +9,7 @@ import {recover} from './venue.mjs'
 // This entry point accepts trusted application snapshots, not arbitrary guest
 // submissions. Reject features whose meaning the selected planner cannot honor.
 export function draft(people,purpose,opts={}){
+  opts={...opts,wordHints:false}
   if(!['seat','group','connection','play','passport','pulse'].includes(purpose))throw TypeError()
   if(opts.locked!==undefined||opts.near!==undefined||opts.previous!==undefined||opts.slots!==undefined)
     throw Error('Use venue for geometry or locks')
@@ -36,6 +38,7 @@ export function draft(people,purpose,opts={}){
     people=people.filter(p=>p.activities?.includes?.(opts.activity)&&Array.isArray(p.activities)&&
       typeof opts.activity==='string'&&opts.activity.trim().length)
   }
+  if(purpose==='seat'&&people.length>=500&&opts.restarts!==true)return fast(people,{budget:10,...opts,purpose})
   return best(people,{budget:people.length>=500?10:32,rescue:true,...opts,purpose})
 }
 

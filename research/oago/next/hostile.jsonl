@@ -1,0 +1,6 @@
+{"mode":"uniform","n":5000,"pairs":2500,"ms":385.305523,"peakKiB":197248}
+{"mode":"empty","n":5000,"pairs":0,"ms":31.342839999999967,"peakKiB":200388}
+{"mode":"revoked","n":5000,"pairs":0,"ms":3.133239000000003,"peakKiB":201508}
+{"mode":"veto","n":120,"pairs":0,"ms":2.378951000000029,"peakKiB":201636}
+{"mode":"complements","n":5000,"pairs":2500,"ms":417.804123,"peakKiB":285504}
+{"mode":"negation","n":2,"pairs":0,"ms":0.23474399999997786,"peakKiB":285504}

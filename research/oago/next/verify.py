@@ -9,7 +9,7 @@ def metrics(x):
 for f in ['design','validation','venue']+['runs/'+str(i) for i in range(20)]:
     path=Path(f+'.json')
     assert metrics(json.loads(path.read_text()))==metrics(json.loads((root/path).read_text())),path
-for f in ['pairs','panel']:
+for f in ['pairs','panel','seats']:
     path=Path(f+'.jsonl')
     def rows(p):return [metrics(json.loads(r)) for r in p.read_text().splitlines()]
     assert rows(path)==rows(root/path),path

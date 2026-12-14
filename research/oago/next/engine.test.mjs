@@ -56,3 +56,9 @@ test('component guard on 1000 independent noisy snapshots',()=>{
     assert(guarded.score>=classic.score&&guarded.unmatched.length<=classic.unmatched.length&&left(guarded)<=left(classic))
   }
 })
+test('an overlapping word alone cannot authorize a proposed pair',()=>{
+  const p=sample(58,2,false)
+  p[0].interests=['no political debate']
+  p[1].interests=['political debate']
+  assert.equal(draft(p,'connection',{wordHints:true}).pairs.length,0)
+})

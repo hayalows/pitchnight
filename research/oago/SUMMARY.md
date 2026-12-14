@@ -1,5 +1,7 @@
 # Should Offscript switch to OAGO?
 
+Read the [updated decision brief](next/BRIEF.md) for the latest experiments.
+
 **Keep the current release. Try OAGO privately for group planning first.**
 
 Imagine 200 guests moving through three rounds of conversation. That gives us 600 chances for someone to sit with at least one person who shares an interest. In one test set, the existing release averaged 270 of those chances. OAGO averaged 511. Everyone still met 12 different people. The extra planning took about four milliseconds at the median on the test machine.

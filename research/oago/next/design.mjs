@@ -28,7 +28,7 @@ export function template(q,k){
 
 // Relabel all three rounds together. The incidence pattern and proof survive.
 export function design(people,{size=5,seed=42,budget=20,aliases,history=[]}={}){
-  const {nodes,adj}=graph(people,{purpose:'group',aliases}),n=nodes.length,q=n/size
+  const {nodes,adj}=graph(people,{purpose:'group',aliases,wordHints:false}),n=nodes.length,q=n/size
   if(!Number.isSafeInteger(size)||size<2||size>32||!Number.isInteger(q)||!q||n>5000||
     !Number.isSafeInteger(budget)||budget<0||budget>128||!Number.isSafeInteger(seed)||
     history.length||nodes.some(p=>p.requires.size||p.met.size||p.deny.size||p.allow))

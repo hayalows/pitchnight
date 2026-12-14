@@ -21,7 +21,7 @@ for(const n of [25,50,100,200,500,2000,5000]){
     const p=sample(scenario,n,false).map((x,j)=>({...x,optIn:true,consent:true,
       interests:j%7===0?[]:[['music','finance','movies','design','business','sports','travel','art','technology','education','photography'][j%11],...x.interests.slice(0,1)]}))
     const tags=new Map(p.map(x=>[x.id,x.interests]))
-    const opts={rounds:purpose==='group'?3:1,seed:42}
+    const opts={restarts:true,rounds:purpose==='group'?3:1,seed:42}
     for(let i=0;i<names.length;i++){
       const name=names[(i+k)%names.length],t=performance.now()
       const plan=methods[name](p,purpose,opts),ms=performance.now()-t

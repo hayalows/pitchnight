@@ -25,3 +25,5 @@ for shard in 0 1 2 3; do node stress.mjs "$shard" & pids+=($!); done
 for pid in "${pids[@]}"; do wait "$pid"; done
 node panel.mjs "$out/v242" > panel.jsonl
 python metrics.py panel.jsonl
+node seats.mjs > seats.jsonl
+node hostile.mjs > hostile.jsonl

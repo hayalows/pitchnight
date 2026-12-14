@@ -1,5 +1,7 @@
 # OAGO | Offscript Adaptive Graph Optimizer
 
+See the [second research release](next/README.md) for the trained model, certified schedules, venue recovery, and new benchmark.
+
 Offline research for staff review. No database, network, browser, contact, publication or deployment code in the runtime. See [the decision brief](SUMMARY.md), [the scientific report](REPORT.md) and [all release comparison tables](tables.txt).
 
 ## Run
