@@ -1,0 +1,334 @@
+{
+  "team": "Team Gamma (Semantic Understanding & Dynamic Custom Interests)",
+  "date": "2026-12-14",
+  "baseline_parity_with_node": {
+    "verified": true,
+    "max_abs_diff": 2.220446049250313e-16
+  },
+  "model_footprint": {
+    "raw_json_bytes": 28163,
+    "raw_json_kb": 27.5,
+    "gzip_bytes": 10508,
+    "gzip_kb": 10.26,
+    "num_domains": 32,
+    "num_ontology_terms": 463,
+    "num_complementarity_roles": 16
+  },
+  "dataset_stats": {
+    "n_guests": 600,
+    "total_tag_occurrences": 2240,
+    "unseen_tag_occurrences": 1985,
+    "unseen_occurrence_rate": 0.8862,
+    "unique_tags": 258,
+    "unseen_unique_tags": 210,
+    "unseen_unique_rate": 0.814
+  },
+  "ablation_study": {
+    "offscript_baseline": {
+      "n_queries": 600,
+      "NDCG@8": 0.4865,
+      "MRR": 0.6644,
+      "ZeroScoreRate@8": 0.6094,
+      "Recall@5": 0.57,
+      "Recall@8": 0.4469,
+      "Recall@10": 0.4038
+    },
+    "view_a_morph_only": {
+      "n_queries": 600,
+      "NDCG@8": 0.7957,
+      "MRR": 0.8952,
+      "ZeroScoreRate@8": 0.0,
+      "Recall@5": 0.8543,
+      "Recall@8": 0.7621,
+      "Recall@10": 0.728
+    },
+    "view_b_manifold_only": {
+      "n_queries": 600,
+      "NDCG@8": 0.9199,
+      "MRR": 0.9572,
+      "ZeroScoreRate@8": 0.0,
+      "Recall@5": 0.9307,
+      "Recall@8": 0.9092,
+      "Recall@10": 0.8997
+    },
+    "views_ab_greedy_matching": {
+      "n_queries": 600,
+      "NDCG@8": 0.955,
+      "MRR": 1.0,
+      "ZeroScoreRate@8": 0.0,
+      "Recall@5": 0.9693,
+      "Recall@8": 0.939,
+      "Recall@10": 0.9318
+    },
+    "views_ab_sinkhorn_ot": {
+      "n_queries": 600,
+      "NDCG@8": 0.9422,
+      "MRR": 0.9806,
+      "ZeroScoreRate@8": 0.0,
+      "Recall@5": 0.9517,
+      "Recall@8": 0.931,
+      "Recall@10": 0.9248
+    },
+    "views_abc_plus_hypergraph_diffusion": {
+      "n_queries": 600,
+      "NDCG@8": 0.965,
+      "MRR": 1.0,
+      "ZeroScoreRate@8": 0.0,
+      "Recall@5": 0.9767,
+      "Recall@8": 0.9531,
+      "Recall@10": 0.9468
+    },
+    "team_gamma_full_engine": {
+      "n_queries": 600,
+      "NDCG@8": 0.9894,
+      "MRR": 1.0,
+      "ZeroScoreRate@8": 0.0,
+      "Recall@5": 1.0,
+      "Recall@8": 0.9844,
+      "Recall@10": 0.9792
+    }
+  },
+  "category_breakdown": {
+    "standard_known_families": {
+      "offscript_baseline": {
+        "n_queries": 100,
+        "NDCG@8": 0.7585,
+        "MRR": 1.0,
+        "ZeroScoreRate@8": 0.3563,
+        "Recall@5": 1.0,
+        "Recall@8": 0.6438,
+        "Recall@10": 0.525
+      },
+      "team_gamma_full": {
+        "n_queries": 100,
+        "NDCG@8": 1.0,
+        "MRR": 1.0,
+        "ZeroScoreRate@8": 0.0,
+        "Recall@5": 1.0,
+        "Recall@8": 1.0,
+        "Recall@10": 1.0
+      }
+    },
+    "unseen_custom_disjoint": {
+      "offscript_baseline": {
+        "n_queries": 100,
+        "NDCG@8": 0.1373,
+        "MRR": 0.3379,
+        "ZeroScoreRate@8": 0.9688,
+        "Recall@5": 0.15,
+        "Recall@8": 0.1313,
+        "Recall@10": 0.12
+      },
+      "team_gamma_full": {
+        "n_queries": 100,
+        "NDCG@8": 1.0,
+        "MRR": 1.0,
+        "ZeroScoreRate@8": 0.0,
+        "Recall@5": 1.0,
+        "Recall@8": 1.0,
+        "Recall@10": 1.0
+      }
+    },
+    "typos_morphological": {
+      "offscript_baseline": {
+        "n_queries": 100,
+        "NDCG@8": 0.1298,
+        "MRR": 0.3289,
+        "ZeroScoreRate@8": 0.975,
+        "Recall@5": 0.14,
+        "Recall@8": 0.125,
+        "Recall@10": 0.116
+      },
+      "team_gamma_full": {
+        "n_queries": 100,
+        "NDCG@8": 1.0,
+        "MRR": 1.0,
+        "ZeroScoreRate@8": 0.0,
+        "Recall@5": 1.0,
+        "Recall@8": 1.0,
+        "Recall@10": 1.0
+      }
+    },
+    "compound_tags": {
+      "offscript_baseline": {
+        "n_queries": 100,
+        "NDCG@8": 0.1224,
+        "MRR": 0.3199,
+        "ZeroScoreRate@8": 0.9812,
+        "Recall@5": 0.13,
+        "Recall@8": 0.1187,
+        "Recall@10": 0.112
+      },
+      "team_gamma_full": {
+        "n_queries": 100,
+        "NDCG@8": 1.0,
+        "MRR": 1.0,
+        "ZeroScoreRate@8": 0.0,
+        "Recall@5": 1.0,
+        "Recall@8": 1.0,
+        "Recall@10": 1.0
+      }
+    },
+    "opaque_hypergraph_only": {
+      "offscript_baseline": {
+        "n_queries": 100,
+        "NDCG@8": 0.7712,
+        "MRR": 1.0,
+        "ZeroScoreRate@8": 0.375,
+        "Recall@5": 1.0,
+        "Recall@8": 0.6625,
+        "Recall@10": 0.55
+      },
+      "team_gamma_full": {
+        "n_queries": 100,
+        "NDCG@8": 0.9364,
+        "MRR": 1.0,
+        "ZeroScoreRate@8": 0.0,
+        "Recall@5": 1.0,
+        "Recall@8": 0.9062,
+        "Recall@10": 0.875
+      }
+    },
+    "hypergraph_bridges": {
+      "offscript_baseline": {
+        "n_queries": 100,
+        "NDCG@8": 1.0,
+        "MRR": 1.0,
+        "ZeroScoreRate@8": 0.0,
+        "Recall@5": 1.0,
+        "Recall@8": 1.0,
+        "Recall@10": 1.0
+      },
+      "team_gamma_full": {
+        "n_queries": 100,
+        "NDCG@8": 1.0,
+        "MRR": 1.0,
+        "ZeroScoreRate@8": 0.0,
+        "Recall@5": 1.0,
+        "Recall@8": 1.0,
+        "Recall@10": 1.0
+      }
+    }
+  },
+  "diagnostic_probes": {
+    "pair_diagnostics": [
+      {
+        "pair": "afrobeats/amapiano/ghanaian_cinema <-> highlife/music_prod/african_cinema",
+        "offscript_baseline": 0.0,
+        "gamma_homophily_ot": 0.5549,
+        "gamma_complementarity": 0.8591,
+        "gamma_dir_i_to_j": 0.9725,
+        "gamma_dir_j_to_i": 0.7457,
+        "gamma_total": 0.6462
+      },
+      {
+        "pair": "agritech/fintech/investor <-> climate/momo/founder",
+        "offscript_baseline": 0.0,
+        "gamma_homophily_ot": 0.6318,
+        "gamma_complementarity": 0.9725,
+        "gamma_dir_i_to_j": 0.9725,
+        "gamma_dir_j_to_i": 0.9725,
+        "gamma_total": 0.734
+      },
+      {
+        "pair": "ux_research/ai_product_design/designer <-> ml/indie_hacking/engineer",
+        "offscript_baseline": 0.0,
+        "gamma_homophily_ot": 0.458,
+        "gamma_complementarity": 0.8447,
+        "gamma_dir_i_to_j": 0.8616,
+        "gamma_dir_j_to_i": 0.8278,
+        "gamma_total": 0.574
+      },
+      {
+        "pair": "fotography(typo)/slow_travel/jollof_debate/introvert <-> photography/tourism/ghanaian_food/connector",
+        "offscript_baseline": 0.0,
+        "gamma_homophily_ot": 0.5555,
+        "gamma_complementarity": 0.8805,
+        "gamma_dir_i_to_j": 0.8161,
+        "gamma_dir_j_to_i": 0.945,
+        "gamma_total": 0.653
+      },
+      {
+        "pair": "padel/biohacking/mentee <-> tennis/longevity/fitness/mentor",
+        "offscript_baseline": 0.0,
+        "gamma_homophily_ot": 0.6248,
+        "gamma_complementarity": 0.5674,
+        "gamma_dir_i_to_j": 0.5847,
+        "gamma_dir_j_to_i": 0.55,
+        "gamma_total": 0.6076
+      },
+      {
+        "pair": "OOV_hypergraph: [zulu-synth-99, kwame-wave-x] <-> [kwame-wave-x, accra-rhythm-z]",
+        "offscript_baseline": 0.3129,
+        "gamma_homophily_ot": 0.497,
+        "gamma_complementarity": 0.0,
+        "gamma_dir_i_to_j": 0.0,
+        "gamma_dir_j_to_i": 0.0,
+        "gamma_total": 0.3479
+      },
+      {
+        "pair": "OOV_hypergraph_bridge: [zulu-synth-99, kwame-wave-x] <-> [accra-rhythm-z, highlife, music_prod]",
+        "offscript_baseline": 0.0,
+        "gamma_homophily_ot": 0.2591,
+        "gamma_complementarity": 0.0,
+        "gamma_dir_i_to_j": 0.0,
+        "gamma_dir_j_to_i": 0.0,
+        "gamma_total": 0.1814
+      },
+      {
+        "pair": "unrelated_control: afrobeats_creator <-> chess/accounting/baking",
+        "offscript_baseline": 0.0,
+        "gamma_homophily_ot": 0.0696,
+        "gamma_complementarity": 0.0,
+        "gamma_dir_i_to_j": 0.0,
+        "gamma_dir_j_to_i": 0.0,
+        "gamma_total": 0.0487
+      }
+    ]
+  },
+  "scaling_benchmark": [
+    {
+      "n_guests": 100,
+      "offscript_baseline_ms": 270.35,
+      "offscript_extrapolated": false,
+      "offscript_peak_mem_mb": 0.86,
+      "gamma_fit_ms": 86.05,
+      "gamma_lowrank_rerank_ms": 122.66,
+      "gamma_lowrank_peak_mem_mb": 7.07,
+      "gamma_lsh_rerank_ms": 144.96,
+      "gamma_lsh_peak_mem_mb": 6.27,
+      "speedup_lowrank_vs_baseline": 2.2,
+      "speedup_lsh_vs_baseline": 1.86,
+      "lowrank_top8_fidelity_vs_exact_ot": 1.0
+    },
+    {
+      "n_guests": 1000,
+      "offscript_baseline_ms": 19007.9,
+      "offscript_extrapolated": false,
+      "offscript_peak_mem_mb": 98.45,
+      "gamma_fit_ms": 593.39,
+      "gamma_lowrank_rerank_ms": 689.26,
+      "gamma_lowrank_peak_mem_mb": 16.97,
+      "gamma_lsh_rerank_ms": 782.22,
+      "gamma_lsh_peak_mem_mb": 8.99,
+      "speedup_lowrank_vs_baseline": 27.58,
+      "speedup_lsh_vs_baseline": 24.3,
+      "lowrank_top8_fidelity_vs_exact_ot": 0.92
+    },
+    {
+      "n_guests": 5000,
+      "offscript_baseline_ms": 497613.6,
+      "offscript_extrapolated": true,
+      "offscript_peak_mem_mb": 100.5,
+      "gamma_fit_ms": 2009.59,
+      "gamma_lowrank_rerank_ms": 2640.46,
+      "gamma_lowrank_peak_mem_mb": 54.09,
+      "gamma_lsh_rerank_ms": 3198.3,
+      "gamma_lsh_peak_mem_mb": 14.87,
+      "speedup_lowrank_vs_baseline": 188.46,
+      "speedup_lsh_vs_baseline": 155.59,
+      "lowrank_top8_fidelity_vs_exact_ot": 0.815
+    }
+  ],
+  "total_benchmark_seconds": 54.15
+}
