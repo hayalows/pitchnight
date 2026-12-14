@@ -1,0 +1,6 @@
+/ 200 OffScript Ghana | Beyond the usual. Into connection.
+/about/ 200 About | OffScript Ghana
+/events/ 200 Events | OffScript Ghana
+/events/pitch-night-001/ 200 Pitch Night | Make Your Case
+/join/ 200 Join Us | OffScript Ghana
+/no-such-event-oago 404 404 | A little off script | OffScript Ghana
