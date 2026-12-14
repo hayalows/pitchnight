@@ -76,13 +76,13 @@ export function graph(people,{aliases=new Map(),window=24,purpose='connection'}=
 }
 
 // Priority model learned offline. Local changes always use original utility.
-export function match({nodes,adj,purpose},{alpha=0,repair=true}={}){
+export function match({nodes,adj,purpose},{alpha=0,repair=true,priority}={}){
   requireValid(['connection','passport'].includes(purpose)&&Number.isFinite(alpha))
   const mate=new Int32Array(nodes.length).fill(-1),edges=[]
   const link=(i,j)=>{mate[i]=j;mate[j]=i}
   adj.forEach((row,i)=>{
     for(const [j,e] of row)if(i<j)
-      edges.push([i,j,e.w+alpha*(1/row.size+1/adj[j].size)])
+      edges.push([i,j,priority?priority(i,j,e.w):e.w+alpha*(1/row.size+1/adj[j].size)])
   })
   edges.sort((a,b)=>b[2]-a[2])
   for(const [i,j] of edges)if(mate[i]<0&&mate[j]<0)link(i,j)
