@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     c = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); pg = c.new_page(); watch(pg, 'guest')
     pg.goto(f'{O}/pass/?event={EV}#code={fresh["code"]}&claim={fresh["claim"]}')
     pg.get_by_role('heading', name='Hi,').wait_for(timeout=10000); shot(pg, 'g01-before-door-390')
-    pg.click('#tune-start'); shot(pg, 'g02-tune-step1')
+    pg.click('#tune-start'); shot(pg, 'g02-tune-step1'); pg.click('#tune-next'); assert pg.locator('#tune-next').is_visible(); pg.click('[data-consent="yes"]')
     for step in range(2, 6):
         pg.click('#tune-next'); pg.wait_for_timeout(150)
         if step == 2:
