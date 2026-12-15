@@ -49,3 +49,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## jsQR 1.4.0 (Pass Night UI door scanner fallback)
+
+Copyright Cosmo Wolfe. Licensed under the Apache License, Version 2.0. Bundled into `/pass/nx-jsqr.mjs` at build time from `pass/node_modules/jsqr`. https://github.com/cozmo/jsQR
