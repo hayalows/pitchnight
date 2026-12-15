@@ -13,16 +13,16 @@ function mergeGuestState(d){
  const key=JSON.stringify(steps);
  if(list.dataset.key!==key){list.dataset.key=key;list.replaceChildren();const next=steps.findIndex(s=>!s[1]);steps.forEach(([name,done],i)=>{const li=el('li',undefined,done?'done':i===next?'next':'');li.append(el('span',done?'✓':String(i+1),'pg-step-dot'),el('span',name));if(i===next)li.setAttribute('aria-current','step');if(done)li.setAttribute('aria-label',name+' completed');list.append(li)})}
  $('guest-seat').hidden=f.seating===false;$('guest-seat-help').hidden=f.seating===false;
- $('guest-seat-location').textContent=d.seat?'Row '+d.seat.row+' · Seat '+d.seat.seat:t.checkedIn?'Sit anywhere':'Seat pending';
- $('guest-seat-help').textContent=d.seat?'Take this seat when you arrive. Ask staff if you need a different one.':t.checkedIn?'No seat assigned. Sit anywhere unless the team says otherwise.':p.saved?'Your preferences are saved. Your seat will appear when published.':'Optional preferences help us plan useful neighbours.';
- $('guest-seat-label').textContent=d.seat?d.seat.label:t.checkedIn?'Ask the team if needed':'Not assigned';
- $('seat-preferences').hidden=!!p.saved||!!d.seat;
+ $('guest-seat-location').textContent=d.seat?'Row '+d.seat.row+' · Seat '+d.seat.seat:'Seat pending';
+ $('guest-seat-help').textContent=d.seat?'Take this seat when you arrive. Ask staff if you need a different one.':t.checkedIn?'No seat published for you yet. Ask the team where to sit.':p.saved?'Your preferences are saved. Your seat will appear when published.':'Optional preferences help us plan useful neighbours.';
+ $('guest-seat-label').textContent=d.seat?d.seat.label:t.checkedIn?'Ask the team':'Not assigned';
+ $('seat-preferences').hidden=true;$('guest-pref-edit').textContent=p.saved?'My preferences':'Set preferences';$('guest-door-quick').hidden=!!t.checkedIn||e.phase==='completed';$('guest-download').hidden=!!t.revoked||e.phase==='completed';$('guest-download-note').hidden=$('guest-download').hidden;
  const prog=$('event-programme-display'),line=e.lineup||[],index=Number.isInteger(e.nowIndex)?e.nowIndex:(e.eventDate===new Date(d.serverTime||Date.now()).toISOString().slice(0,10)&&!e.pilot?line.reduce((j,x,i)=>x.at<=new Date(d.serverTime||Date.now()).toISOString().slice(11,16)?i:j,-1):-1);
  if(line.length){const ol=el('ol',undefined,'pg-lineup');line.forEach((x,i)=>{const li=el('li',undefined,i===index?'current':'');li.append(el('time',x.at),el('span',(i===index?'Now · ':'')+x.title));if(i===index)li.setAttribute('aria-current','step');ol.append(li)});prog.replaceChildren(ol)}
  const live=$('guest-room-locked'),group=$('guest-group-card'),poll=$('guest-poll-card'),bonus=$('guest-bonus');
  live.hidden=!!t.checkedIn;live.textContent=t.checkedIn?'':'Groups, live questions and bonus chats appear after you check in.';
  group.hidden=!t.checkedIn||f.groups===false;poll.hidden=!t.checkedIn||f.questions===false;
- $('guest-group-title').textContent='My '+(f.label||'round').toLowerCase()+' group';
+ $('guest-group-title').textContent='My '+(f.label||'round').toLowerCase()+' group';const prompt=f.prompts?.length&&d.round?f.prompts[(d.round-1)%f.prompts.length]:null;if(prompt&&d.group.length){const note=el('p',undefined,'pg-talk-prompt');note.append(el('strong','Table talk: '),document.createTextNode(prompt));$('my-group').append(note)}
  bonus.hidden=!t.checkedIn||f.bonus===false;
  bonus.replaceChildren(el('h3','Bonus conversations'),el('p',d.activity?.group?.length?'Your bonus conversation is active.':p.playConsent?'You opted in. The host will invite you when a group is ready.':'Optional. Turn this on in your preferences if you want to take part.'));
  const members=$('activity-members');members.hidden=!d.activity?.group?.length;members.replaceChildren();
@@ -33,4 +33,28 @@ function mergeGuestState(d){
  if(e.pilot&&e.phase==='completed'){$('guest-next-title').textContent='Pilot finished.';$('guest-next-body').textContent='Test attendance cannot earn genuine stamps.'}
  const tab=document.querySelector('[data-guest-pane=live]');tab.hidden=f.groups===false&&f.questions===false&&f.bonus===false&&f.phones===false;
  if(tab.hidden&&guestPane==='live')chooseGuestPane('ticket');
+}
+
+function renderPreferenceSummary(p){
+ const list=$('profile-values');list.replaceChildren();$('profile-more').open=false;$('profile-more').hidden=!p.consent;$('profile-topline').hidden=true;$('profile-cancel').hidden=true;if(!p.consent)return;
+ const map={meet:'Meet new people',fun:'Have fun',professional:'Professional connections',try:'Try something different',present:'Present an idea',conversation:'Conversation',observe:'Observe',games:'Games'};
+ const top=[map[p.goal]||p.goal,map[p.participation]||p.participation].filter(Boolean).join(' / ');$('profile-topline').textContent=top;$('profile-topline').hidden=!top;const rows=[['Nickname',p.nickname],['Here to',map[p.goal]||p.goal],['Taking part',map[p.participation]||p.participation],['Would like help with',p.helpConsent?p.helpNeed:''],['Can help with',p.helpConsent?p.helpOffer:''],['Bonus conversations',p.playConsent?'Opted in':'Not opted in'],['Mutual follow-ups',p.followUpConsent?'Opted in':'Not opted in']];
+ for(const [k,v] of rows){if(!v)continue;const row=el('div');row.append(el('dt',k),el('dd',v));list.append(row)}
+}
+async function saveGuestTicket(){
+ await refreshGuest();const d=guestState;if(!d||d.ticket.revoked||d.event.phase==='completed')throw Error('This pass is not available for admission.');
+ if(!window.qrcode)throw Error('Your QR is still loading. Try again.');
+ const q=window.qrcode(0,'M');q.addData(d.admission);q.make();
+ const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1100;const c=canvas.getContext('2d');
+ const tone=document.querySelector('[data-ticket]')?.dataset.tone||'yellow',palette={yellow:'#ffd333',blue:'#1238b3',red:'#e8382b',paper:'#faf4e7',ink:'#141414'},bg=palette[tone]||palette.yellow,light=['blue','red','ink'].includes(tone),ink=light?'#fffdf5':'#141414';
+ c.fillStyle='#faf4e7';c.fillRect(0,0,900,1100);c.fillStyle='#141414';c.fillRect(38,38,840,1040);c.fillStyle=bg;c.fillRect(25,25,840,1040);c.strokeStyle='#141414';c.lineWidth=5;c.strokeRect(25,25,840,1040);
+ c.fillStyle=ink;c.font='bold 25px Arial';c.fillText('OFFSCRIPT  /  ADMISSION PASS',65,90);
+ function line(txt,y,max=770,size=54){c.font='bold '+size+'px Arial';while(c.measureText(txt).width>max&&size>22)c.font='bold '+(--size)+'px Arial';c.fillText(txt,65,y,max)}
+ line(d.event.title,163);line(d.ticket.name,230,770,37);
+ c.font='25px Arial';c.fillText('Edition '+d.event.edition+(d.event.eventDate?'  •  '+d.event.eventDate:''),65,277,770);
+ c.fillText(d.seat?'Assigned seat: '+d.seat.label:'Seat shown in live pass when published',65,320,770);
+ const n=q.getModuleCount(),cell=Math.floor(460/(n+8)),side=(n+8)*cell,x=Math.floor((900-side)/2),y=360;c.fillStyle='#fff';c.fillRect(x,y,side,side);c.fillStyle='#000';for(let r=0;r<n;r++)for(let j=0;j<n;j++)if(q.isDark(r,j))c.fillRect(x+(j+4)*cell,y+(r+4)*cell,cell,cell);
+ c.fillStyle=ink;c.textAlign='center';c.font='bold 57px Arial';c.fillText(d.ticket.code,450,875);c.font='24px Arial';c.fillText('Staff verify this pass at the door.',450,930);c.fillText('Keep this image private. A replacement invalidates it.',450,968,750);c.font='20px Arial';c.fillText('Check your live pass for seat or schedule changes.',450,1003,750);if(d.event.pilot){c.font='bold 20px Arial';c.fillText('PILOT · TEST PASS ONLY',450,1032)}
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('Could not make the image.');
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='offscript-pass-'+d.ticket.code+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('Pass image saved. Keep it private.');
 }

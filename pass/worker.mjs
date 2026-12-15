@@ -489,6 +489,7 @@ export function createPassWorker(assets={}){
    if(action==='insights'){authorize(role,'admin');return json(summarize(s))}
    if(action==='report'){authorize(role,'admin');return json(eventReport(s))}
    if(action==='signal'){authorize(role,'admin');const valid=active(s),checked=valid.filter(t=>t.checkedIn).length,paid=valid.filter(t=>t.type==='paid').length,receipts=s.payments.reduce((sum,p)=>sum+p.amount,0),revoked=s.tickets.filter(t=>t.revoked).length;return json({booked:valid.length,checked,paid,complimentary:valid.length-paid,revoked,receipts,transactions:s.payments.length,profiled:valid.filter(t=>t.consent).length,rounds:s.round,polls:allPolls(s).length,finance:financeView(s)})}
+   if(action==='door-roster'){authorize(role,'scanner');return json({tickets:active(s).map(t=>({id:t.id,name:t.name,code:t.code,checkedIn:!!t.checkedIn,revoked:false}))})}
    if(action==='records'){authorize(role,'issuer');return json({event:publicEvent(s),tickets:s.tickets.map(t=>({...viewTicket(t),phone:t.phone,reference:t.reference})),payments:s.payments.map(p=>({...p})),auditCount:s.audit.length})}
    throw new Fault(404,'Not found')
   }

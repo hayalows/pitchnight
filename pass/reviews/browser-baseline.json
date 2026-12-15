@@ -1,0 +1,75 @@
+{
+  "candidate": false,
+  "devices": [
+    {
+      "name": "small-android",
+      "width": 320,
+      "height": 568,
+      "gateButtonBottom": 606,
+      "prefsCardHeight": 591,
+      "overflow": false
+    },
+    {
+      "name": "iphone-xr",
+      "width": 414,
+      "height": 896,
+      "gateButtonBottom": 606,
+      "prefsCardHeight": 584,
+      "overflow": false
+    },
+    {
+      "name": "iphone",
+      "width": 390,
+      "height": 844,
+      "gateButtonBottom": 606,
+      "prefsCardHeight": 584,
+      "overflow": false
+    },
+    {
+      "name": "galaxy",
+      "width": 360,
+      "height": 800,
+      "gateButtonBottom": 606,
+      "prefsCardHeight": 584,
+      "overflow": false
+    },
+    {
+      "name": "ipad",
+      "width": 768,
+      "height": 1024,
+      "gateButtonBottom": 665,
+      "prefsCardHeight": 398,
+      "overflow": false
+    },
+    {
+      "name": "short-laptop",
+      "width": 1280,
+      "height": 600,
+      "gateButtonBottom": 705,
+      "prefsCardHeight": 432,
+      "overflow": false
+    },
+    {
+      "name": "laptop",
+      "width": 1366,
+      "height": 768,
+      "gateButtonBottom": 705,
+      "prefsCardHeight": 435,
+      "overflow": false
+    },
+    {
+      "name": "monitor",
+      "width": 1920,
+      "height": 1080,
+      "gateButtonBottom": 705,
+      "prefsCardHeight": 435,
+      "overflow": false
+    }
+  ],
+  "checks": [
+    "Owner invite and scanner onboarding; bookings permission excluded",
+    "Published round, live prompt, blind vote, one-way and reciprocal introduction",
+    "No uncaught browser errors"
+  ],
+  "failures": []
+}

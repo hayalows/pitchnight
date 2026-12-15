@@ -62,6 +62,7 @@ async function pick(){
 }
 async function signOut(){stopCamera();try{await auth('logout',{})}catch{}st.signed=null;st.key='';st.event=null;history.replaceState(null,'',location.pathname);signIn()}
 async function open(){
+ stop();stopCamera();st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.filter='all';st.scan.pending=null;st.loadEpoch=(st.loadEpoch||0)+1;
  st.lineFor=null;st.evDraft=null;st.sel=null;st.issued=null;st.size=st.rounds=st.minutes=st.mode=st.engine=null;st.groupDirty=false;
  st.w=await api('workspace');syncClock(st.w.director?.facts?.asOf);
  if(!can(VIEWS.find(v=>v[0]===st.view)?.[3]))st.view='run';
@@ -70,14 +71,17 @@ async function open(){
 
 // ---------- Data loops ----------
 async function load(){
- const v=st.view,jobs=[api('workspace').then(w=>{st.w=w})];
- if(can('host'))jobs.push(api('host').then(h=>{st.h=h;syncClock(h.serverTime)}));
- if(can('issuer')&&['run','bookings','door','groups','seats'].includes(v))jobs.push(api('records').then(r=>{st.rec=r}));
- else if(can('host')&&['door','seats','groups'].includes(v))jobs.push(api('seating').then(s=>{st.seat=s;st.rec={tickets:s.guests.map(g=>({...g,revoked:false}))}}));
- if(can('host')&&v==='seats')jobs.push(api('seating').then(s=>{st.seat=s}));
- if(can('admin')&&v==='money')jobs.push(api('signal').then(x=>{st.money=x}));
- if(can('admin')&&v==='report')jobs.push(api('report').then(x=>{st.report=x}));
- if(st.signed?.owner&&v==='team')jobs.push(auth('team').then(x=>{st.team=x}));
+ const event=st.event,v=st.view,epoch=st.loadEpoch||0;
+ const valid=()=>st.event===event&&st.view===v&&(st.loadEpoch||0)===epoch;
+ const jobs=[api('workspace').then(w=>{if(valid())st.w=w})];
+ if(can('host'))jobs.push(api('host').then(h=>{if(valid()){st.h=h;syncClock(h.serverTime)}}));
+ if(can('issuer')&&['run','bookings','door','groups','seats'].includes(v))jobs.push(api('records').then(r=>{if(valid())st.rec=r}));
+ else if(can('scanner')&&['run','door'].includes(v))jobs.push(api('door-roster').then(r=>{if(valid())st.rec=r}));
+ else if(can('host')&&['door','seats','groups'].includes(v))jobs.push(api('seating').then(s=>{if(valid()){st.seat=s;st.rec={tickets:s.guests.map(g=>({...g,revoked:false}))}}}));
+ if(can('host')&&v==='seats')jobs.push(api('seating').then(s=>{if(valid())st.seat=s}));
+ if(can('admin')&&v==='money')jobs.push(api('signal').then(x=>{if(valid())st.money=x}));
+ if(can('admin')&&v==='report')jobs.push(api('report').then(x=>{if(valid())st.report=x}));
+ if(st.signed?.owner&&v==='team')jobs.push(auth('team').then(x=>{if(valid())st.team=x}));
  await Promise.all(jobs);
 }
 function start(){stop();st.poller=setInterval(()=>{if(document.hidden||busyUI())return;load().then(()=>{if(!busyUI())show(true)}).catch(()=>{})},7000);st.timer=setInterval(tick,1000)}
@@ -91,7 +95,7 @@ document.addEventListener('keydown',e=>{if(!st.w||e.target.closest?.('input,text
 const F=()=>st.w.director.facts;
 const nameOf=id=>{const t=st.rec?.tickets?.find(x=>x.id===id);if(t)return t.name;const g=st.h?.guests?.find(x=>x.id===id);return g?first(g.alias):'Guest'};
 const numOf=id=>{const g=st.h?.guests?.find(x=>x.id===id);return g?String(g.alias).split('/')[0].replace('Guest','').trim():''};
-function go(v){if(st.view==='door'&&v!=='door')stopCamera();st.view=v;history.replaceState(null,'',location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v));show();window.scrollTo(0,0);load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true))}
+function go(v){const spec=VIEWS.find(x=>x[0]===v);if(!spec||!can(spec[3])||!on(v))return;st.loadEpoch=(st.loadEpoch||0)+1;if(st.view==='door'&&v!=='door')stopCamera();st.view=v;history.replaceState(null,'',location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v));show();window.scrollTo(0,0);load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true))}
 function bar(){
  const f=F(),e=st.w.event,pct=f.total?Math.round(f.checked/f.total*100):0;
  const phase=e.pilot?'PILOT · '+(e.phase==='completed'?'Finished':'Testing'):e.phase==='completed'?'Finished':e.phase==='upcoming'?'Before doors':st.h?.round&&st.h.roundEndsAt>now()&&!st.h.paused?'Live · '+L()+' '+st.h.round+(st.h.plan?' of '+st.h.plan.schedule.length:''):e.phase==='open'?'Doors open':esc(e.phase);
@@ -118,7 +122,7 @@ function show(soft=false){
  const v={run,door,groups,seats,bookings,live,more,event:eventView,team:teamView,report:reportView,money:moneyView}[st.view]||run;
  app.innerHTML=bar()+`<div class="nx-shell">${rail()}<main class="nx-main" id="main" tabindex="-1">${st.w.event.pilot?'<div class="nx-pilot-note" role="status">PILOT MODE · Test data only · Date gates relaxed</div>':''}${v()}</main></div>`;
  mtabs();
- document.querySelectorAll('[data-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.dataset.view)}));
+ document.querySelectorAll('[data-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.roster){st.filter=a.dataset.roster;st.q='';st.bookingFirst='list'}go(a.dataset.view)}));
  $('switch').addEventListener('click',()=>{stopCamera();st.signed?pick():signIn()});
  ({door:bindDoor,groups:bindGroups,seats:bindSeats,bookings:bindBookings,live:bindLive,run:bindRun,more:bindMore,event:bindEvent,team:bindTeamView,report:bindReport,money:bindMoney}[st.view]||(()=>{}))();
  app.querySelectorAll('form').forEach(form=>{form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true')});
@@ -142,21 +146,31 @@ function run(){
   ['Guests checked in',f.total>0&&f.checked>=f.total,f.checked+' of '+f.total+' in','door'],
   ...(FX().groups?[[L()+'s running',!!(f.round&&f.round>=f.rounds&&f.rounds),f.rounds?L()+' '+f.round+' of '+f.rounds:'No plan yet','groups']]:[]),
   ['Close the night',e.phase==='completed',e.endsAt?'Ends '+fmtTime(e.endsAt):'Set an end time','more']];
- const done=steps.filter(s=>s[1]).length;
+ const visibleSteps=steps.filter(x=>x[3]!=='seats'||FX().seating);const done=visibleSteps.filter(s=>s[1]).length;
  const waiting=(st.rec?.tickets||[]).filter(t=>!t.revoked&&!t.checkedIn);
- return head(esc(e.title)+' '+esc(e.edition)+' · Run of show','Run the night.')+
- `<div class="nx-card nx-card--ink nx-director" style="margin-bottom:24px"><div><p class="nx-label" style="color:var(--yellow)">Do this now</p><h2>${esc(relabel(a.title))}</h2><p style="max-width:620px">${esc(relabel(a.body))}</p>${a.label&&target!=='run'?`<div class="nx-actions" style="max-width:420px"><button class="btn" data-view="${esc(target)}">${esc(relabel(a.label))}</button></div>`:''}</div>${clock}</div>
- ${f.late&&a.code!=='running'?`<div class="nx-banner"><p>${f.late} checked-in guest${f.late>1?'s are':' is'} not in the group plan yet.</p><button class="btn btn--sm btn--ink" data-view="groups">Add them</button></div>`:''}
+ return head(esc(e.title)+' '+esc(e.edition)+' · Run of show','Run the night.')+rosterOverview(f)+
+ `<div class="nx-card nx-card--ink nx-director" style="margin-bottom:24px"><div><p class="nx-label" style="color:var(--yellow)">Do this now</p><h2>${esc(relabel(a.title))}</h2><p style="max-width:620px">${esc(relabel(a.body))}</p>${a.label&&target!=='run'&&VIEWS.some(v=>v[0]===target&&can(v[3])&&on(target))?`<div class="nx-actions" style="max-width:420px"><button class="btn" data-view="${esc(target)}">${esc(relabel(a.label))}</button></div>`:''}</div>${clock}</div>
+ ${f.late&&a.code!=='running'&&can('host')?`<div class="nx-banner"><p>${f.late} checked-in guest${f.late>1?'s are':' is'} not in the group plan yet.</p><button class="btn btn--sm btn--ink" data-view="groups">Add them</button></div>`:''}
  ${lineupCard()}
  <div class="nx-kpis" style="margin-bottom:24px">
-  <div class="nx-kpi hot"><span>Arrived</span><b class="nx-num">${f.checked}<small>/${f.total}</small></b><p>${f.waiting?f.waiting+' still to come.':'Everyone is in.'}</p></div>
+
   <div class="nx-kpi"><span>Tuned their night</span><b class="nx-num">${f.preferencesSaved}<small>/${f.total}</small></b><p>Used by OAGO for seats and groups.</p></div>
   <div class="nx-kpi"><span>Seats</span><b class="nx-num">${f.total-f.seatPending}<small>/${f.total}</small></b><p>${f.seatingStatus==='published'?(f.seatPending?f.seatPending+' without a seat.':'Published.'):'Not published yet.'}</p></div>
   <div class="nx-kpi"><span>Live questions</span><b class="nx-num">${f.openPolls}</b><p>${f.openPolls?'Open now.':'None open.'}</p></div>
  </div>
- <div class="nx-grid nx-g-2"><div class="nx-card"><div class="nx-row"><h2 class="nx-h3">Tonight's checklist</h2><span class="nx-label nx-muted">${done} of ${steps.length} done</span></div>
- <ul class="nx-todo">${steps.map(([t,ok,sub,v],i)=>`<li class="${ok?'done':''}"><i>${ok?'✓':i+1}</i><div><b>${esc(t)}</b><small>${esc(sub)}</small></div>${ok?'<span></span>':`<button class="btn btn--sm btn--ghost" data-view="${v}">Open</button>`}</li>`).join('')}</ul></div>
+ <div class="nx-grid nx-g-2"><div class="nx-card"><div class="nx-row"><h2 class="nx-h3">Tonight's checklist</h2><span class="nx-label nx-muted">${done} of ${visibleSteps.length} done</span></div>
+ <ul class="nx-todo">${visibleSteps.map(([t,ok,sub,v],i)=>`<li class="${ok?'done':''}"><i>${ok?'✓':i+1}</i><div><b>${esc(t)}</b><small>${esc(sub)}</small></div>${ok||!VIEWS.some(x=>x[0]===v&&can(x[3])&&on(v))?'<span></span>':`<button class="btn btn--sm btn--ghost" data-view="${v}">Open</button>`}</li>`).join('')}</ul></div>
  <div class="nx-card"><div class="nx-row"><h2 class="nx-h3">Not here yet</h2><span class="nx-label nx-muted">${waiting.length}</span></div>${waiting.length?`<ul class="nx-feed">${waiting.slice(0,12).map(t=>`<li><span>${esc(t.name)}</span>${t.phone?`<a class="nx-link" style="padding:0;min-height:0" target="_blank" rel="noopener" href="${esc(waLink(t.phone,'Hi '+t.name.split(' ')[0]+', we are starting soon at '+(e.venue||'the venue')+'. See you there!'))}">WhatsApp</a>`:''}</li>`).join('')}</ul>${waiting.length>12?`<p class="ui-fine">And ${waiting.length-12} more. <button class="nx-link" data-view="bookings" style="padding:0;min-height:0">See all</button></p>`:''}`:can('issuer')?'<p class="nx-muted">Everyone with a pass is in.</p>':'<p class="nx-muted">Guest names need booking access.</p>'}</div></div>`;
+}
+function rosterOverview(f){
+ const action=can('issuer')?'bookings':null;
+ const tile=(label,num,filter,sub)=>{
+  const inner='<span>'+esc(label)+'</span><b class="nx-num">'+Number(num||0)+'</b><small>'+esc(sub)+(action?' ›':'')+'</small>';
+  return action?'<button type="button" class="nx-roster-tile" data-view="'+action+'" data-roster="'+filter+'">'+inner+'</button>':'<div class="nx-roster-tile">'+inner+'</div>';
+ };
+ const list=action?'<button class="nx-link" data-view="bookings" data-roster="all">View guest list</button>':can('scanner')?'<button class="nx-link" data-view="door">Find a guest</button>':'';
+ const seat=FX().seating?(f.seatingStatus==='published'?'Seats published · guests can see them':f.seatingStatus==='unset'?'Seats not drafted':'Seating draft · not visible to guests'):'Free seating · no assigned seats';
+ return '<section class="nx-roster" aria-label="Guest count and arrival status"><div class="nx-row"><h2 class="nx-h3">People tonight</h2>'+list+'</div><div class="nx-roster-grid">'+tile('Registered',f.total,'all','All valid passes')+tile('Arrived',f.checked,'in','Checked in')+tile('Not arrived',f.waiting,'wait','Still expected')+'</div><div class="nx-row nx-roster-foot"><span>'+esc(seat)+'</span>'+(FX().seating&&can('host')?'<button class="btn btn--sm btn--ghost" data-view="seats">Manage seating</button>':'')+'</div></section>';
 }
 function nowIdx(e){const l=e.lineup||[];if(!l.length)return -1;if(Number.isInteger(e.nowIndex))return e.nowIndex;const d=new Date(now());if(e.eventDate&&d.toISOString().slice(0,10)!==e.eventDate)return -1;const hm=d.toISOString().slice(11,16);let k=-1;l.forEach((i,j)=>{if(i.at<=hm)k=j});return k}
 function lineupCard(){const e=st.w.event,l=e.lineup||[];if(!l.length)return can('admin')?`<div class="nx-banner"><p>Add the lineup so guests know what happens when.</p><button class="btn btn--sm btn--ink" data-view="event">Add lineup</button></div>`:'';const k=nowIdx(e);
@@ -176,7 +190,7 @@ function door(){
  <div id="door-result" aria-live="polite"></div>
  <form id="code-form" novalidate><label class="nx-label" for="code">Or type the code on their pass</label>
  <div class="nx-codefield" style="margin-top:8px"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="120"><button>Find</button></div></form>
- ${can('issuer')?`<div class="nx-section"><span class="ui-kicker">No phone? Find by name</span><button class="btn btn--sm btn--ghost" id="walkin">Walk-in: sell a pass</button></div>
+ ${can('scanner')?`<div class="nx-section"><span class="ui-kicker">No phone? Find by name</span>${can('issuer')?'<button class="btn btn--sm btn--ghost" id="walkin">Walk-in: sell a pass</button>':''}</div>
  <input class="nx-search" id="door-q" placeholder="Type a name" aria-label="Find a guest by name" value="${esc(st.q)}"><ul class="nx-list" id="door-list">${doorList(recent)}</ul>`:''}</div>`;
 }
 const doorList=list=>{const q=st.q.trim().toLowerCase();const m=q?list.filter(t=>t.name.toLowerCase().includes(q)||t.code.toLowerCase().includes(q)||(t.phone||'').includes(q)):[];return q?(m.length?m.slice(0,8).map(t=>`<li><span class="nx-av c3" aria-hidden="true">${esc(t.name[0])}</span><div><b>${esc(t.name)}</b><small>${esc(t.code)}${t.phone?' · '+esc(t.phone.slice(-4).padStart(8,'•')):''}</small></div><button class="btn btn--sm" data-find="${esc(t.code)}">Check</button></li>`).join(''):'<li><span></span><div><b>No guest waiting with that name.</b><small>Already in, or not booked.</small></div><span></span></li>'):''};
@@ -281,7 +295,7 @@ function bindGroups(){
  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{st.mode=b.dataset.mode;st.groupDirty=true;show(true)}));
  document.querySelectorAll('[data-engine]').forEach(b=>b.addEventListener('click',()=>{st.engine=b.dataset.engine;st.groupDirty=true;show(true)}));
  const val=id=>Number($(id).textContent),mode=()=>document.querySelector('[data-mode][aria-pressed="true"]')?.dataset.mode||'checked-in',engine=()=>document.querySelector('[data-engine][aria-pressed="true"]')?.dataset.engine||'oago9';
- $('g-plan')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{await api('plan',{mode:e.currentTarget.id==='g-plan'&&e.currentTarget.textContent.includes('checked-in')?'checked-in':mode(),size:val('size'),rounds:val('rounds'),engine:engine()});st.mode=null;st.groupDirty=false;await load();show();toast('Plan ready. Review the tables, then start round 1.')}));
+ $('g-plan')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{try{await api('plan',{mode:e.currentTarget.id==='g-plan'&&e.currentTarget.textContent.includes('checked-in')?'checked-in':mode(),size:val('size'),rounds:val('rounds'),engine:engine()})}catch(x){if(x.status===409&&/safe group draft/i.test(x.message)){toast('No safe plan at this table size. Try fewer people per table; blocks remain protected.',true);return}throw x}st.mode=null;st.groupDirty=false;await load();show();toast('Plan ready. Review the tables, then start round 1.')}));
  $('g-repair')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(st.h.roundEndsAt>now()&&!st.h.paused&&!confirm('This ends the round on now and plans new tables for the rest of the night. Continue?'))return;await api('repair-plan',{size:val('size'),rounds:val('rounds'),engine:engine()});st.groupDirty=false;st.rounds=null;await load();show();toast('Next rounds re-planned with everyone checked in.')}));
  $('g-apply')?.addEventListener('click',e=>{if(st.h.round){if(st.h.roundEndsAt>now()&&!st.h.paused&&!confirm('End the current round and replace only upcoming rounds?'))return;busy(e.currentTarget,async()=>{await api('repair-plan',{size:val('size'),rounds:val('rounds'),engine:engine()});st.groupDirty=false;st.rounds=null;await load();show();toast('Upcoming rounds updated.')})}else busy(e.currentTarget,async()=>{await api('plan',{mode:mode(),size:val('size'),rounds:val('rounds'),engine:engine()});st.groupDirty=false;await load();show();toast('Plan updated.')})});
  $('g-publish')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(st.groupDirty)throw new ApiError('Apply the changed plan settings before starting a round.',409);const h=st.h,running=h.round&&h.roundEndsAt>now()&&!h.paused;if(running&&!confirm('End round '+h.round+' early and move everyone now?'))return;
@@ -293,13 +307,13 @@ const short=n=>{const p=String(n).trim().split(/\s+/);return p.length>1?p[0]+' '
 function seats(){
  const s=st.seat?.seating,f=F();if(!st.seat)return head('Before · Seating','Seating.')+'<div class="nx-wait"><div class="nx-spin"></div></div>';
  const guests=new Map((st.seat.guests||[]).map(g=>[g.id,g]));
- const sugPer=6,sugRows=Math.max(1,Math.ceil(Math.max(f.total,1)*1.1/sugPer));
+ const sugPer=f.total>192?5:6,sugRows=Math.min(Math.floor(200/sugPer),Math.max(1,Math.ceil(Math.max(f.total,1)*1.1/sugPer)));
  const form=`<form class="nx-controls" id="sf"><label>Rows<input class="nx-search" style="margin:0;width:100px" id="sr" inputmode="numeric" value="${s?.rows||sugRows}"></label><label>Seats per row<input class="nx-search" style="margin:0;width:100px" id="sp" inputmode="numeric" value="${s?.perRow||sugPer}"></label><button class="btn btn--ghost" ${s?.published?'disabled title="Published layouts are locked"':''}>${s?'Re-draft seats':'Draft seats'}</button><span class="ui-fine" style="margin:0">${f.total} passes. Leave a few spare seats.</span></form>`;
- if(!s)return head('Before · Seating','Seating.')+form+'<div class="nx-empty">No seating yet. Enter the real rows and seats in the room, then draft.</div>';
+ if(!s)return head('Before · Seating','Seating.')+'<p class="ui-fine">Draft privately, then publish. Guests can see their seat before check-in.</p>'+form+'<div class="nx-empty">No seating yet. Enter the real rows and seats in the room, then draft.</div>';
  let rows='';for(let r=0;r<s.rows;r++){rows+=`<div class="nx-srow" style="grid-template-columns:44px repeat(${s.perRow},minmax(0,1fr))"><span>R${r+1}</span>`;for(let c=0;c<s.perRow;c++){const id=s.slots[r*s.perRow+c],g=guests.get(id),lbl='R'+(r+1)+'-'+String(c+1).padStart(2,'0');rows+=g?`<button class="nx-seat ${g.checkedIn?'in':''} ${st.sel===g.code?'sel':''}" data-seat-guest="${esc(g.code)}" aria-pressed="${st.sel===g.code}"><small>${lbl}</small><b title="${esc(g.name)}">${esc(short(g.name))}</b></button>`:`<button class="nx-seat empty" data-seat-empty="${r+1},${c+1}" ${st.sel?'':'tabindex="-1"'} aria-label="Empty seat ${lbl}"><small>${lbl}</small><b class="nx-muted">${st.sel?'Move here':'Open'}</b></button>`}rows+='</div>'}
  const m=s.metrics;
  return head('Before · Seating','Seating.',`<div class="nx-actions" style="margin:0">${s.published?'<span class="ui-tag ui-tag--ink">Published</span>':`<button class="btn" id="s-pub" ${s.dirty||s.waiting?'disabled':''}>Publish seats</button>`}${s.dirty?'<button class="btn btn--ghost" id="s-ref">Refresh draft</button>':''}<button class="btn btn--ghost" id="s-csv">Export for ushers</button></div>`)+
- (s.dirty?'<div class="nx-banner"><p>Bookings or preferences changed since this draft. Refresh it before publishing.</p></div>':'')+(s.waiting?`<div class="nx-banner red"><p>${s.waiting} pass${s.waiting>1?'es have':' has'} no seat. ${s.published?'Set out extra chairs, then add rows below.':'Add rows or seats, then re-draft.'}</p></div>`:'')+(s.published?(s.waiting?`<form class="nx-controls" id="sg"><label>Rows<input class="nx-search" style="margin:0;width:100px" id="sgr" inputmode="numeric" value="${s.rows+Math.ceil(s.waiting/s.perRow)}"></label><button class="btn">Add rows for walk-ins</button><span class="ui-fine" style="margin:0">Seated guests keep their seats. New rows go at the back, ${s.perRow} seats each.</span></form>`:''):form)+
+ (s.published?'<p class="ui-fine">Published: guests can see their assigned seats even before check-in.</p>':'<p class="ui-fine">Draft only: guests cannot see these seats until you publish.</p>')+(s.dirty?'<div class="nx-banner"><p>Bookings or preferences changed since this draft. Refresh it before publishing.</p></div>':'')+(s.waiting?`<div class="nx-banner red"><p>${s.waiting} pass${s.waiting>1?'es have':' has'} no seat. ${s.published?'Set out extra chairs, then add rows below.':'Add rows or seats, then re-draft.'}</p></div>`:'')+(s.published?(s.waiting?`<form class="nx-controls" id="sg"><label>Rows<input class="nx-search" style="margin:0;width:100px" id="sgr" inputmode="numeric" value="${s.rows+Math.ceil(s.waiting/s.perRow)}"></label><button class="btn">Add rows for walk-ins</button><span class="ui-fine" style="margin:0">Seated guests keep their seats. New rows go at the back, ${s.perRow} seats each.</span></form>`:''):form)+
  `<div class="nx-grid" style="grid-template-columns:minmax(0,1fr) 300px;align-items:start" id="seatgrid"><div class="nx-room" style="overflow-x:auto"><div class="nx-stage">Stage</div>${rows}</div>
  <div class="nx-grid" style="align-content:start">${st.sel?`<div class="nx-card nx-card--yellow"><p class="nx-label">Moving</p><h2 class="nx-h3" style="margin-top:8px">${esc([...guests.values()].find(g=>g.code===st.sel)?.name||'')}</h2><p>Tap an open seat to move them.</p><div class="nx-actions"><button class="btn btn--sm btn--ink" id="s-cancel">Cancel</button></div></div>`:'<div class="nx-card"><p class="nx-label">Move someone</p><p>Tap a guest, then an open seat. Use it for access needs or friends.</p></div>'}
  <div class="nx-card"><h2 class="nx-h3">How it was placed</h2><ul class="nx-todo">${m?`<li class="ok"><i>✓</i><div><b>${m.anchors} of ${m.eligible}</b><small>have a shared interest nearby</small></div><span></span></li>`:''}<li class="${s.waiting?'':'ok'}"><i>${s.waiting?'!':'✓'}</i><div><b>${s.waiting} waiting</b><small>${s.waiting?'need a seat':'every pass has a seat'}</small></div><span></span></li><li class="ok"><i>✓</i><div><b>Blocks respected</b><small>checked on the server before every change</small></div><span></span></li></ul><p class="ui-fine">${s.rows} rows × ${s.perRow} seats. ${s.published?'New passes get a safe open seat when one exists.':'Publish when it looks right.'}</p></div></div></div>
@@ -335,7 +349,7 @@ function bookings(){
  const list=t.filter(x=>(fl==='all'?!x.revoked:fl==='in'?!x.revoked&&x.checkedIn:fl==='wait'?!x.revoked&&!x.checkedIn:x.revoked)&&(!q||x.name.toLowerCase().includes(q)||x.code.toLowerCase().includes(q)||(x.phone||'').includes(q)||(x.reference||'').toLowerCase().includes(q)));
  const amounts=[0,...st.lastAmounts.filter(a=>a>0)].slice(0,4);
  const issued=st.issued&&Date.now()-st.issued.at<15*60000?`<div class="nx-card nx-card--yellow" id="issued"><p class="nx-label">Pass ready</p>${st.issued.passes.map(p=>`<div class="nx-row" style="flex-wrap:wrap;margin-top:10px"><div><h2 class="nx-h3">${esc(p.name)}</h2><p style="margin:4px 0 0">Code ${esc(p.code)}</p></div><div class="nx-actions" style="margin:0"><a class="btn btn--sm btn--ink" target="_blank" rel="noopener" href="${esc(waLink(p.phone,message(p)))}">Send on WhatsApp</a><button class="btn btn--sm btn--ghost" data-copy="${esc(p.id)}">Copy message</button></div></div>`).join('')}<p class="ui-fine" style="color:var(--ink)">Send it only to them. The link opens their pass.</p></div>`:'';
- return head('Before · Bookings','Bookings.')+`<div class="nx-grid nx-g-2" style="grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start" id="bkgrid">
+ return head('Before · Bookings','Bookings.','<button type="button" id="booking-toggle" class="btn btn--sm btn--ghost">New pass</button><span class="nx-label">'+counts.all+' registered · '+counts.in+' arrived</span>')+`<div class="nx-grid nx-g-2" style="grid-template-columns:minmax(0,560px) minmax(0,1fr);align-items:start" id="bkgrid">
  <form class="nx-card nx-form" id="issue" novalidate><h2 class="nx-h3">New pass</h2>
   <div id="gl"><div class="nx-2" data-guest><label class="ui-field">Guest name<input name="n" required autocomplete="off"></label><label class="ui-field">WhatsApp number<input name="p" inputmode="tel" required autocomplete="off" placeholder="024 000 0000"></label></div></div>
   <button type="button" class="nx-link" id="addg" style="justify-self:start">+ Another guest on this payment</button>
@@ -343,13 +357,14 @@ function bookings(){
   <label class="ui-field">MoMo or payment reference<input id="ref" required autocomplete="off" placeholder="e.g. MOMO 0123456789"></label>
   <label class="ui-check"><input type="checkbox" id="ver"> I checked this payment in the MoMo or bank record.</label>
   <p class="nx-err" id="ierr" role="alert"></p><button class="btn">Issue pass</button></form>
- <div>${issued}<div class="nx-filters" role="group" aria-label="Filter guests">${[['all','All'],['in','In'],['wait','Not in'],['off','Revoked']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${fl===k}">${l} · ${counts[k]}</button>`).join('')}</div>
+ <div class="nx-booking-list">${issued}<div class="nx-filters" role="group" aria-label="Filter guests">${[['all','All'],['in','In'],['wait','Not in'],['off','Revoked']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${fl===k}">${l} · ${counts[k]}</button>`).join('')}</div>
  <input class="nx-search" id="bq" placeholder="Search name, code, phone or reference" aria-label="Search guests" value="${esc(st.q)}">
  <ul class="nx-list" id="blist">${list.length?list.slice().reverse().slice(0,200).map(x=>`<li><span class="nx-av c${x.type==='paid'?1:3}" aria-hidden="true">${esc(x.name[0])}</span><div style="min-width:0"><b>${esc(x.name)}</b><small>${esc(x.code)} · ${esc(x.reference||'')} · ${x.type==='paid'?'Paid':'Free'}</small></div><button class="nx-pill ${x.revoked?'off':x.checkedIn?'in':''}" data-guest-open="${esc(x.code)}" aria-label="Open ${esc(x.name)}">${x.revoked?'Revoked':x.checkedIn?'In':'Not in'} ›</button></li>`).join(''):'<li><span></span><div><b>No guests match.</b></div><span></span></li>'}</ul>
  <p class="ui-fine">Tap a guest to see details, admit by hand, send a new link or cancel their pass.</p></div></div>
  <style>@media(max-width:1100px){#bkgrid{grid-template-columns:1fr!important}}</style>`;
 }
 function bindBookings(){
+ const grid=$('bkgrid'),list=grid.querySelector('.nx-booking-list'),form=$('issue'),toggle=$('booking-toggle');if(st.bookingFirst==='list')grid.prepend(list);if(toggle)toggle.addEventListener('click',()=>{st.bookingFirst='form';grid.prepend(form);form.scrollIntoView({block:'start'});form.querySelector('[name=n]')?.focus()});
  document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{st.filter=b.dataset.f;show(true)}));
  $('bq').addEventListener('input',e=>{st.q=e.target.value;const pos=e.target.selectionStart;show(true);$('bq').focus();$('bq').setSelectionRange(pos,pos)});
  $('addg').addEventListener('click',()=>{$('issue').dataset.dirty='true';const n=document.querySelectorAll('[data-guest]').length;if(n>=12)return toast('Up to 12 guests per payment.',true);$('gl').insertAdjacentHTML('beforeend',`<div class="nx-2 nx-extra-guest" data-guest style="margin-top:12px"><label class="ui-field">Guest ${n+1} name<input name="n" autocomplete="off"></label><label class="ui-field">WhatsApp number<input name="p" inputmode="tel" autocomplete="off"></label><button type="button" class="nx-link" data-remove-guest>Remove guest</button></div>`);$('gl').lastElementChild.querySelector('input').focus()});
@@ -363,7 +378,7 @@ function bindBookings(){
   const bad=guests.find(g=>!g.name||!/^\+?[0-9]{9,15}$/.test(g.phone));if(bad)throw new ApiError('Check the name and number for '+(bad.name||'each guest')+'.',400);
   const amount=Number($('amt').value);if($('amt').value===''||!Number.isFinite(amount)||amount<0||Math.abs(Math.round(amount*100)-amount*100)>1e-6)throw new ApiError('Choose the amount paid (Free for a complimentary pass).',400);
   if(!$('ref').value.trim())throw new ApiError('Enter the MoMo or payment reference.',400);if(!$('ver').checked)throw new ApiError('Tick that you checked the payment.',400);
-  const d=await api('issue',{reference:$('ref').value.trim(),amount:Math.round(amount*100),verified:true,guests});remember(amount);st.issued={passes:d.passes,at:Date.now()};st.q='';await load();show();$('issued')?.scrollIntoView({block:'center'});toast(d.passes.length>1?d.passes.length+' passes ready.':'Pass ready. Send it on WhatsApp.');
+  const d=await api('issue',{reference:$('ref').value.trim(),amount:Math.round(amount*100),verified:true,guests});remember(amount);st.issued={passes:d.passes,at:Date.now()};st.q='';st.bookingFirst='list';await load();show();$('issued')?.scrollIntoView({block:'center'});toast(d.passes.length>1?d.passes.length+' passes ready.':'Pass ready. Send it on WhatsApp.');
  }catch(x){$('ierr').textContent=x.message}})});
 }
 

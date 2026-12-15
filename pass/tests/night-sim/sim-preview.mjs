@@ -3,7 +3,7 @@ import http from 'node:http';import fs from 'node:fs';import {DatabaseSync} from
 const root=(await import('node:url')).fileURLToPath(new URL('../../',import.meta.url));
 let offset=0;const realNow=Date.now.bind(Date);Date.now=()=>realNow()+offset;
 const RealDate=Date;
-const worker=(await import(new URL('../../edge.generated.mjs',import.meta.url))).default;
+const worker=(await import(process.env.PASS_SIM_WORKER?(await import('node:url')).pathToFileURL(process.env.PASS_SIM_WORKER).href:new URL('../../edge.generated.mjs',import.meta.url))).default;
 const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync(root+'schema.sql','utf8'));
 const store={prepare(sql){return{bind(...a){return{first:async()=>db.prepare(sql).get(...a)??null,run:async()=>({meta:{changes:Number(db.prepare(sql).run(...a).changes)}})}}}}};
 const env={PASS_DB:store,PASS_SECRET:'fictional-local-only-32-bytes-long',PASS_ADMIN_KEY:'fictional-admin',PASS_ISSUER_KEY:'fictional-issuer',PASS_SCANNER_KEY:'fictional-scanner',PASS_HOST_KEY:'fictional-host',PASS_LOCAL:'1'};

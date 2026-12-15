@@ -546,3 +546,12 @@ body.nx-team{background:var(--paper)}
 
 .nx-over.seat-pop{background:rgba(20,20,20,.56);padding:20px;align-items:center}.nx-over.seat-pop .in{background:var(--paper);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:24px;justify-items:start;text-align:left;gap:14px;width:min(100%,460px);box-sizing:border-box}.nx-over.seat-pop .nx-actions{width:100%;display:flex;flex-wrap:wrap;gap:10px}.nx-over.seat-pop .nx-actions .btn{flex:1 1 auto}.nx-over.seat-pop p{margin:0}.nx-over.seat-pop .nx-h2{font-size:clamp(1.55rem,6.5vw,2.25rem);margin:0}
 body:has(.nx-over){overflow:hidden}
+
+/* Counts are a primary staff task, not buried below the run card. */
+.nx-roster{border:2px solid var(--ink);background:var(--paper);padding:16px;margin-bottom:20px;box-shadow:4px 4px 0 var(--ink)}
+.nx-roster-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.nx-roster-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-align:left;border:1px solid var(--ink);background:var(--chalk);padding:12px;min-height:100px;min-width:0;color:var(--ink);font:inherit}
+button.nx-roster-tile:hover,button.nx-roster-tile:focus-visible{background:var(--yellow)}
+.nx-roster-tile span{font-weight:700;font-size:.78rem;overflow-wrap:anywhere}.nx-roster-tile b{font:400 clamp(1.8rem,5vw,3rem)/1 var(--display)}.nx-roster-tile small{font-size:.68rem;color:var(--smoke)}
+.nx-roster-foot{margin-top:12px;flex-wrap:wrap;font-size:.78rem;gap:8px}
+@media(max-width:390px){.nx-roster{padding:10px}.nx-roster-tile{padding:8px;min-height:90px}.nx-roster-grid{gap:5px}.nx-roster-tile span{font-size:.7rem}}

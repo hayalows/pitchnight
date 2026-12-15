@@ -1,0 +1,431 @@
+[
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "seat draft for 48 passes in 48 seats",
+  "detail": {
+   "anchors": 37,
+   "value": 276,
+   "pairs": 40,
+   "eligible": 37,
+   "algorithm": "OAGO 9 / inherited seating + guarded row constraints",
+   "engine": "oago9",
+   "selected": "oago-seat",
+   "accepted": 0,
+   "baseline": {
+    "anchors": 37,
+    "value": 252,
+    "pairs": 40
+   }
+  }
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "seats published before the day",
+  "detail": ""
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "check-in refused before doors open",
+  "detail": "This action opens at the scheduled doors-open time. You can prepare bookings and seating now."
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "second scan of the same QR is refused",
+  "detail": "Already checked in"
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "unknown code refused",
+  "detail": "Invalid or wrong-event admission pass"
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "walk-ins after seats were full",
+  "detail": "assigned=48 waiting=6 rows=8x6"
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "host adds a row; walk-ins seated, nobody else moves",
+  "detail": 0
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "arrivals counted",
+  "detail": "checked=46 booked=54"
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "OAGO plan for 46 guests in 0.1s",
+  "detail": {
+   "uniquePairs": 252,
+   "repeatPairs": 0,
+   "minContacts": 9,
+   "maxContacts": 12,
+   "meanContacts": 10.956521739130435,
+   "totalPairSlots": 252,
+   "upperBound": 252,
+   "violations": 0,
+   "interestAnchors": 93,
+   "eligibleGuestRounds": 96,
+   "guestsWithAnchor": 32,
+   "skillOpportunities": 6,
+   "guestsHelped": 5,
+   "seatedNeighborRepeats": 5,
+   "retainedDraftPairs": 0
+  }
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "round 1 live",
+  "detail": ""
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "late arrivals flagged for the host",
+  "detail": "pendingLate=5"
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "latecomer told to wait for the next round",
+  "detail": {
+   "waitingForGroup": true,
+   "round": 0,
+   "paused": false
+  }
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "withdrawal mid-round: round 1 keeps running, unplayed rounds cleared",
+  "detail": {
+   "paused": false,
+   "rounds_left": 1
+  }
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "adding an interest mid-round keeps the plan",
+  "detail": ""
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "checked-in guests vote",
+  "detail": 30
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "no-show cannot vote",
+  "detail": "Voting is closed or unavailable"
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "host re-plans rounds 2-3 with latecomers",
+  "detail": {
+   "uniquePairs": 272,
+   "repeatPairs": 0,
+   "minContacts": 8,
+   "maxContacts": 12,
+   "meanContacts": 10.666666666666666,
+   "totalPairSlots": 272,
+   "upperBound": 272,
+   "violations": 0,
+   "interestAnchors": 69,
+   "eligibleGuestRounds": 70,
+   "guestsWithAnchor": 35,
+   "skillOpportunities": 4,
+   "guestsHelped": 3,
+   "seatedNeighborRepeats": 5,
+   "retainedDraftPairs": 0
+  }
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "round 2 includes the latecomers",
+  "detail": {
+   "round": 2,
+   "endsAt": 1800037809015
+  }
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "phones down during a round",
+  "detail": null
+ },
+ {
+  "scenario": "S1 15 Jan \u00b7 48 paid, 51 in",
+  "ok": true,
+  "what": "event closes itself at the end time",
+  "detail": "completed"
+ },
+ {
+  "scenario": "S2 45 booked, 43 in",
+  "ok": true,
+  "what": "group booking + singles",
+  "detail": 45
+ },
+ {
+  "scenario": "S2 45 booked, 43 in",
+  "ok": true,
+  "what": "same MoMo reference twice is refused",
+  "detail": "Reference already recorded"
+ },
+ {
+  "scenario": "S2 45 booked, 43 in",
+  "ok": true,
+  "what": "blocked pair never shares a table",
+  "detail": {
+   "uniquePairs": 252,
+   "repeatPairs": 0,
+   "minContacts": 10,
+   "maxContacts": 12,
+   "meanContacts": 11.720930232558139,
+   "totalPairSlots": 252,
+   "upperBound": 252,
+   "violations": 0,
+   "interestAnchors": 158,
+   "eligibleGuestRounds": 160,
+   "guestsWithAnchor": 40,
+   "skillOpportunities": 20,
+   "guestsHelped": 13,
+   "seatedNeighborRepeats": 6,
+   "retainedDraftPairs": 0
+  }
+ },
+ {
+  "scenario": "S2 45 booked, 43 in",
+  "ok": true,
+  "what": "no-shows left out of groups",
+  "detail": ""
+ },
+ {
+  "scenario": "S2 45 booked, 43 in",
+  "ok": true,
+  "what": "empty seats on the night",
+  "detail": "3 empty of 48, 2 belong to no-shows"
+ },
+ {
+  "scenario": "S2 45 booked, 43 in",
+  "ok": true,
+  "what": "blocked guest never suggested",
+  "detail": ""
+ },
+ {
+  "scenario": "S2 45 booked, 43 in",
+  "ok": true,
+  "what": "say hi both ways makes a mutual",
+  "detail": [
+   {
+    "saved": true
+   },
+   {
+    "saved": true
+   }
+  ]
+ },
+ {
+  "scenario": "S3 50 booked, 60 in",
+  "ok": true,
+  "what": "10 walk-ins on a 54-seat layout",
+  "detail": "assigned=54 waiting=6"
+ },
+ {
+  "scenario": "S3 50 booked, 60 in",
+  "ok": true,
+  "what": "host adds two rows after publishing",
+  "detail": 0
+ },
+ {
+  "scenario": "S3 50 booked, 60 in",
+  "ok": true,
+  "what": "OAGO plan for 60 in 0.1s",
+  "detail": {
+   "uniquePairs": 600,
+   "repeatPairs": 0,
+   "minContacts": 20,
+   "maxContacts": 20,
+   "meanContacts": 20,
+   "totalPairSlots": 600,
+   "upperBound": 600,
+   "violations": 0,
+   "interestAnchors": 92,
+   "eligibleGuestRounds": 100,
+   "guestsWithAnchor": 25,
+   "skillOpportunities": 5,
+   "guestsHelped": 5,
+   "seatedNeighborRepeats": 7,
+   "retainedDraftPairs": 0
+  }
+ },
+ {
+  "scenario": "S4 edge: tiny and revoked",
+  "ok": true,
+  "what": "groups need two checked-in guests",
+  "detail": "At least two eligible guests required"
+ },
+ {
+  "scenario": "S4 edge: tiny and revoked",
+  "ok": true,
+  "what": "revoked pass refused at the door",
+  "detail": [
+   null,
+   "Invalid or wrong-event admission pass"
+  ]
+ },
+ {
+  "scenario": "S4 edge: tiny and revoked",
+  "ok": true,
+  "what": "pass from another event refused",
+  "detail": "Event completed or temporarily paused for rehearsal"
+ },
+ {
+  "scenario": "S5 load: 150 booked, 130 in",
+  "ok": true,
+  "what": "OAGO plan for 130 in 0.1s",
+  "detail": {
+   "uniquePairs": 1600,
+   "repeatPairs": 0,
+   "minContacts": 23,
+   "maxContacts": 25,
+   "meanContacts": 24.615384615384617,
+   "totalPairSlots": 1600,
+   "upperBound": 1600,
+   "violations": 0,
+   "interestAnchors": 505,
+   "eligibleGuestRounds": 505,
+   "guestsWithAnchor": 101,
+   "skillOpportunities": 148,
+   "guestsHelped": 44,
+   "seatedNeighborRepeats": 0,
+   "retainedDraftPairs": 0
+  }
+ },
+ {
+  "scenario": "S5 load: 150 booked, 130 in",
+  "ok": true,
+  "what": "slowest calls (ms)",
+  "detail": [
+   [
+    "scan",
+    true,
+    346
+   ],
+   [
+    "scan",
+    true,
+    308
+   ],
+   [
+    "scan-preview",
+    true,
+    302
+   ]
+  ]
+ },
+ {
+  "scenario": "S6 talk night, no rounds",
+  "ok": true,
+  "what": "event created with rounds switched off",
+  "detail": ""
+ },
+ {
+  "scenario": "S6 talk night, no rounds",
+  "ok": true,
+  "what": "groups cannot start when switched off",
+  "detail": "Groups are switched off for this event. Turn them on in Event settings."
+ },
+ {
+  "scenario": "S6 talk night, no rounds",
+  "ok": true,
+  "what": "guests see what is on now and the team message",
+  "detail": ""
+ },
+ {
+  "scenario": "S6 talk night, no rounds",
+  "ok": true,
+  "what": "questions still work",
+  "detail": ""
+ },
+ {
+  "scenario": "S6 talk night, no rounds",
+  "ok": true,
+  "what": "team edits the lineup during the event",
+  "detail": ""
+ },
+ {
+  "scenario": "S6 talk night, no rounds",
+  "ok": true,
+  "what": "report after the night",
+  "detail": {
+   "booked": 30,
+   "checkedIn": 27,
+   "noShows": 3,
+   "walkIns": 0
+  }
+ },
+ {
+  "scenario": "S7 mixer: scenes, prompts, money, lost phone",
+  "ok": true,
+  "what": "seating refused when switched off",
+  "detail": "Assigned seating is switched off for this event. Turn it on in Event settings."
+ },
+ {
+  "scenario": "S7 mixer: scenes, prompts, money, lost phone",
+  "ok": true,
+  "what": "new link for a lost phone; old link stops working",
+  "detail": "Open your private pass link or ask the team for help"
+ },
+ {
+  "scenario": "S7 mixer: scenes, prompts, money, lost phone",
+  "ok": true,
+  "what": "old door code refused after the new link",
+  "detail": ""
+ },
+ {
+  "scenario": "S7 mixer: scenes, prompts, money, lost phone",
+  "ok": true,
+  "what": "guests see scenes and the table talk prompt",
+  "detail": ""
+ },
+ {
+  "scenario": "S7 mixer: scenes, prompts, money, lost phone",
+  "ok": 1814640604803,
+  "what": "cancelling a pass mid-scene keeps the scene running",
+  "detail": {
+   "paused": false
+  }
+ },
+ {
+  "scenario": "S7 mixer: scenes, prompts, money, lost phone",
+  "ok": true,
+  "what": "expense, refund, and a double refund refused",
+  "detail": "Refund exceeds original recorded payment"
+ },
+ {
+  "scenario": "S7 mixer: scenes, prompts, money, lost phone",
+  "ok": true,
+  "what": "night report: scenes, meetings, money",
+  "detail": {
+   "meetings": 120,
+   "avg": 8,
+   "balance": 200000
+  }
+ }
+]
