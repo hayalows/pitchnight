@@ -58,6 +58,51 @@
 .mh-next-note p:not(.mem-kick){margin:8px 0 0}
 @media(max-width:900px){.mh-room .mh-album{grid-template-columns:1fr}.mh-room .mh-cover{min-height:clamp(210px,57vw,400px)}.mh-mast{display:block}.mh-intro{margin-top:10px;max-width:none}.mh-intro strong{display:inline;margin-left:4px}.mh-room .mh-chips{display:none}.mh-room .mh-copy h2{font-size:clamp(1.9rem,7vw,3rem)}.mh-room .mh-copy .mh-meta{margin:0 0 7px}.mh-room .mh-line{margin:8px 0 14px}.mh-room .mh-actions .btn{flex:1 1 auto;justify-content:center;white-space:nowrap}}
 @media(max-width:420px){.mh-room .mh-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mh-room .mh-actions .btn{font-size:.72rem;padding:10px 8px}.mh-room .mh-count{display:none}.mh-next-note-in{align-items:flex-start;flex-direction:column}.mh-room .mh-p3{top:42%}}
+/* Compact editorial opening: keep the first action within the screen. */
+.mh-room .mh-album{min-width:0}
+.mh-room .mh-cover{min-width:0}
+.mh-room .mh-copy{min-width:0}
+.mh-room .mh-actions .btn{min-width:0;white-space:normal}
+@media(min-width:901px) and (max-height:800px){
+ .mh-room{padding:22px 0 34px}
+ .mh-room .mh-mast{margin-bottom:20px}
+ .mh-room .mh-mast .mem-title{font-size:clamp(3rem,8.7vh,5rem)}
+ .mh-room .mh-cover{min-height:clamp(240px,45vh,360px)}
+ .mh-room .mh-copy{padding:22px}
+ .mh-room .mh-copy h2{font-size:clamp(2rem,4vw,3rem)}
+ .mh-room .mh-chips{display:none}
+ .mh-room .mh-line{font-size:1.2rem;margin:8px 0 14px}
+ .mh-room .mh-p{width:45%}
+}
+@media(max-width:640px){
+ .mh-room{padding:18px 0 32px}
+ .mh-room .mh-mast{margin-bottom:16px}
+ .mh-room .mh-mast .mem-title{font-size:clamp(2.15rem,8.8vw,3.8rem)}
+ .mh-room .mh-intro{font-size:.92rem;line-height:1.35;margin-top:8px}
+ .mh-room .mh-cover{min-height:clamp(142px,42vw,252px)}
+ .mh-room .mh-p{width:46%}
+ .mh-room .mh-copy{padding:13px}
+ .mh-room .mh-copy h2{font-size:clamp(1.65rem,7vw,2.6rem)}
+ .mh-room .mh-line{font-size:1.08rem;margin:6px 0 10px}
+ .mh-room .mh-meta{font-size:.71rem;letter-spacing:.06em}
+ .mh-room .mh-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .mh-room .mh-actions .btn{font-size:.73rem;padding:8px 6px;min-height:44px}
+}
+@media(max-height:500px) and (min-width:600px){
+ .mh-room{padding:12px 0 24px}
+ .mh-room .mh-mast{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+ .mh-room .mh-mast .mem-title{font-size:clamp(2rem,7.5vh,3rem)}
+ .mh-room .mh-intro{font-size:.85rem;margin:0;max-width:32ch}
+ .mh-room .mh-album{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .mh-room .mh-cover{min-height:168px;border-right:3px solid var(--ink);border-bottom:0}
+ .mh-room .mh-p{width:45%}
+ .mh-room .mh-copy{padding:12px}
+ .mh-room .mh-copy h2{font-size:1.7rem}
+ .mh-room .mh-line{font-size:1rem;margin:5px 0 8px}
+ .mh-room .mh-meta{font-size:.68rem;margin-bottom:5px}
+ .mh-room .mh-actions{gap:6px}
+ .mh-room .mh-actions .btn{font-size:.7rem;padding:7px;min-height:44px}
+}
 </style></head><body data-page="memories">
 {{HEADER}}
 <main id="main" class="mem">
