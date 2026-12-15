@@ -1,7 +1,8 @@
 // OffScript Pass team console ("Run the night"). Uses the existing /api/pass staff endpoints only.
-import {$,esc,cleanSlug,local,first,syncClock,now,mmss,fmtShortDate,fmtTime,call,ApiError,toast,busy,overlay,logo,sticker,icon,normalizePhone,waLink,qrSVG,swap} from './nx-common.mjs';
+import {$,esc,cleanSlug,local,first,syncClock,now,mmss,fmtShortDate,fmtTime,call,ApiError,toast,busy,overlay,logo,sticker,icon,normalizePhone,waLink,qrSVG} from './nx-common.mjs';
 
 const app=$('app'),tabs=$('tabs');
+tabs.addEventListener('click',e=>{const a=e.target.closest('[data-view]');if(a){e.preventDefault();go(a.dataset.view)}});
 const st={railClosed:new Set(),seatOptions:null,dragging:false,walkPass:null,signed:null,key:'',event:null,view:'run',w:null,h:null,rec:null,seat:null,timer:null,poller:null,issued:null,scan:{stream:null,loop:null,busy:false,pending:null,last:''},sel:null,filter:'all',q:'',lastAmounts:[]};
 try{st.lastAmounts=JSON.parse(localStorage.getItem('offscript-amounts')||'[]').filter(Number.isFinite).slice(0,3)}catch{}
 const VIEWS=[['event','Event settings','i-cal','admin'],['team','Team access','i-people','owner'],['report','Night report','i-chart','admin'],['money','Money','i-cedi','admin'],['run','Run the night','i-home',null],['bookings','Bookings','i-plus','issuer'],['seats','Seating','i-seat','host'],['door','Check-in','i-scan','scanner'],['groups','Groups','i-groups','host'],['live','Live room','i-q','host'],['more','More tools','i-dots',null]];
@@ -54,7 +55,7 @@ function signIn(msg='',setup=false){
 async function pick(){
  stop();tabs.innerHTML='';const d=await auth('events').catch(e=>({events:[],error:e.message}));
  const today=new Date(now()).toISOString().slice(0,10),days=x=>x?Math.round((Date.parse(x+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/864e5):null;
- const status=e=>{const n=days(e.eventDate);if(e.completedAt&&e.completedAt!=='null')return ['done','Finished'];if(e.pilot===true||e.pilot==='true')return ['pilot','Pilot'];if(n===null)return ['soon','Date not set'];if(n===0)return ['live','Tonight'];if(n<0)return ['done',-n+' day'+(n===-1?'':'s')+' ago'];return ['soon',n===1?'Tomorrow':'In '+n+' days']};
+ const status=e=>{const n=days(e.eventDate);if(e.completedAt&&e.completedAt!=='null')return ['done','Finished'];if(e.pilot===true||e.pilot==='true'||e.pilot===1)return ['pilot','Pilot'];if(n===null)return ['soon','Date not set'];if(n===0)return ['live','Tonight'];if(n<0)return ['done',-n+' day'+(n===-1?'':'s')+' ago'];return ['soon',n===1?'Tomorrow':'In '+n+' days']};
  const list=[...d.events].sort((a,b)=>{const A=days(a.eventDate),B=days(b.eventDate),rank=x=>x===null?2:x>=0?0:1;return rank(A)-rank(B)||(rank(A)===1?A-B:0)||(A??0)-(B??0)});
  app.innerHTML=`<main class="nx-signin nx-picker"><p class="ui-kicker">Signed in as ${esc(st.signed?.name||'')}</p><h1 class="nx-h1" style="margin:12px 0 18px">Pick the <span class="blue">night.</span></h1>
  ${list.length?`<ul class="nx-evlist">${list.map(e=>{const [tone,label]=status(e);return `<li><button class="nx-evcard${e.slug===st.event?' is-current':''}" data-ev="${esc(e.slug)}"><span class="nx-evnum" aria-hidden="true">${esc(String(e.edition||'?').slice(-3))}</span><span class="nx-evbody"><b>${esc(e.title)}</b><small>${esc(e.eventDate?fmtShortDate(e.eventDate):'No date')}${e.venue?' · '+esc(e.venue):''}</small></span><span class="nx-phase" data-tone="${tone}">${esc(label)}</span>${icon('i-arrow')}</button></li>`}).join('')}</ul>`:`<div class="nx-empty">${esc(d.error||'No events yet.')}</div>`}
@@ -65,7 +66,7 @@ async function pick(){
 }
 async function signOut(){stopCamera();try{await auth('logout',{})}catch{}st.signed=null;st.key='';st.event=null;history.replaceState(null,'',location.pathname);signIn()}
 async function open(){
- stop();stopCamera();st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.filter='all';st.bookingFirst='form';st.scan.pending=null;st.scan.last='';st.scan.justIn=null;st.walkPass=null;st.lastInvite=null;st.seatOptions=null;st.dragging=false;clearTimeout(st.scan.clear);st.loadEpoch=(st.loadEpoch||0)+1;
+ stop();stopCamera();st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.filter='all';st.bookingFirst='form';st.bookingPane=null;st.scan.result=null;st.scan.pending=null;st.scan.last='';st.scan.justIn=null;st.walkPass=null;st.lastInvite=null;st.seatOptions=null;st.dragging=false;clearTimeout(st.scan.clear);st.loadEpoch=(st.loadEpoch||0)+1;
  st.lineFor=null;st.evDraft=null;st.sel=null;st.issued=null;st.size=st.rounds=st.minutes=st.mode=st.engine=null;st.groupDirty=false;
  st.w=await api('workspace');syncClock(st.w.director?.facts?.asOf);
  if(!can(VIEWS.find(v=>v[0]===st.view)?.[3]))st.view='run';
@@ -98,7 +99,7 @@ document.addEventListener('keydown',e=>{if(!st.w||e.target.closest?.('input,text
 const F=()=>st.w.director.facts;
 const nameOf=id=>{const t=st.rec?.tickets?.find(x=>x.id===id);if(t)return t.name;const g=st.h?.guests?.find(x=>x.id===id);return g?first(g.alias):'Guest'};
 const numOf=id=>{const g=st.h?.guests?.find(x=>x.id===id);return g?String(g.alias).split('/')[0].replace('Guest','').trim():''};
-function go(v){const spec=VIEWS.find(x=>x[0]===v);if(!spec||!can(spec[3])||!on(v))return;st.loadEpoch=(st.loadEpoch||0)+1;if(st.view==='door'&&v!=='door')stopCamera();st.view=v;const section=[['event','team'],['bookings','seats'],['door'],['groups','live'],['report','money','more']].findIndex(a=>a.includes(v));if(section>=0)st.railClosed.delete(section);st.sel=null;st.seatOptions=null;history.replaceState(null,'',location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v));swap(()=>{show();window.scrollTo(0,0)});load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true))}
+function go(v){const spec=VIEWS.find(x=>x[0]===v);if(!spec||!can(spec[3])||!on(v))return;st.loadEpoch=(st.loadEpoch||0)+1;if(st.view==='door'&&v!=='door')stopCamera();st.view=v;const section=[['event','team'],['bookings','seats'],['door'],['groups','live'],['report','money','more']].findIndex(a=>a.includes(v));if(section>=0)st.railClosed.delete(section);st.sel=null;st.seatOptions=null;history.replaceState(null,'',location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v));show();window.scrollTo(0,0);load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true))}
 const liveNow=()=>{const h=st.h;return !!(h?.round&&h.roundEndsAt>now()&&!h.paused)};
 // Where the night is: 0 set up, 1 before, 2 doors, 3 room, 4 after. Drives the rail markers.
 function phaseOf(){const e=st.w.event,f=F();if(e.phase==='completed')return 4;if(liveNow()||st.h?.activity||(f.round&&f.round>0))return 3;if(e.phase==='open')return 2;return f.total?1:0}
@@ -129,19 +130,19 @@ function show(soft=false){
  if(!st.w)return;
  if(soft&&st.view==='team'&&$('inv')&&st.team){const next=JSON.stringify(st.team);if(st.teamRendered===next)return;refreshTeamList();return}
  if(soft&&st.view==='door'&&(st.scan.stream||st.walkPass)){bump();updateDoorRoster();return}
- const y=window.scrollY,roomX=document.querySelector('.nx-room')?.scrollLeft||0,railY=document.querySelector('.nx-rail')?.scrollTop||0;
+ const expanded=soft?[...app.querySelectorAll('details[open]')].map(x=>x.className).filter(x=>['nx-lineup-all','nx-plantools'].includes(x)):[];const y=window.scrollY,roomX=document.querySelector('.nx-room')?.scrollLeft||0,railY=document.querySelector('.nx-rail')?.scrollTop||0;
  const draft=soft&&st.view==='bookings'&&$('issue')?{rows:[...document.querySelectorAll('[data-guest]')].map(r=>[r.querySelector('[name=n]').value,r.querySelector('[name=p]').value]),amt:$('amt').value,ref:$('ref').value,ver:$('ver').checked,dirty:$('issue').dataset.dirty}:null;
  const v={run,door,groups,seats,bookings,live,more,event:eventView,team:teamView,report:reportView,money:moneyView}[st.view]||run;
  app.innerHTML=bar()+`<div class="nx-shell">${rail()}<main class="nx-main${soft?'':' nx-enter'}" id="main" tabindex="-1" data-route="${st.view}">${st.w.event.pilot?'<div class="nx-pilot-note" role="status">PILOT MODE · Test data only · Date gates relaxed</div>':''}${v()}</main></div>`;
  measureHeader();mtabs();
  if(st.view==='team')st.teamRendered=JSON.stringify(st.team);
  document.querySelectorAll('[data-rail-group]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.railGroup),closed=!st.railClosed.has(i);if(closed)st.railClosed.add(i);else st.railClosed.delete(i);b.setAttribute('aria-expanded',String(!closed));document.querySelector('[data-rail-items="'+i+'"]').hidden=closed}));
- document.querySelectorAll('[data-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.roster){st.filter=a.dataset.roster;st.q='';st.bookingFirst='list';st.bookingPane='list'}go(a.dataset.view)}));
+ app.querySelectorAll('[data-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.roster){st.filter=a.dataset.roster;st.q='';st.bookingFirst='list';st.bookingPane='list'}go(a.dataset.view)}));
  $('switch').addEventListener('click',()=>{stopCamera();st.signed?pick():signIn()});
  ({door:bindDoor,groups:bindGroups,seats:bindSeats,bookings:bindBookings,live:bindLive,run:bindRun,more:bindMore,event:bindEvent,team:bindTeamView,report:bindReport,money:bindMoney}[st.view]||(()=>{}))();
  app.querySelectorAll('form').forEach(form=>{form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true')});
  if(draft){for(let i=1;i<draft.rows.length;i++)$('addg').click();[...document.querySelectorAll('[data-guest]')].forEach((r,i)=>{r.querySelector('[name=n]').value=draft.rows[i][0];r.querySelector('[name=p]').value=draft.rows[i][1]});$('amt').value=draft.amt;$('ref').value=draft.ref;$('ver').checked=draft.ver;if(draft.dirty)$('issue').dataset.dirty='true'}
- if(soft){window.scrollTo(0,y);const room=document.querySelector('.nx-room'),rail=document.querySelector('.nx-rail');if(room)room.scrollLeft=roomX;if(rail)rail.scrollTop=railY}
+ if(soft){for(const cls of expanded){const d=app.querySelector('.'+cls);if(d)d.open=true}window.scrollTo(0,y);const room=document.querySelector('.nx-room'),rail=document.querySelector('.nx-rail');if(room)room.scrollLeft=roomX;if(rail)rail.scrollTop=railY}
 }
 const head=(k,t,right='')=>`<div class="nx-pagehead"><div><p class="ui-kicker">${k}</p><h1>${t}</h1></div>${right}</div>`;
 
@@ -221,7 +222,7 @@ const bindFind=()=>document.querySelectorAll('[data-find]').forEach(b=>b.addEven
 const fmtCode=v=>{const c=v.replace(/[^0-9a-z]/gi,'').toUpperCase();return c.length===8?c.slice(0,4)+'-'+c.slice(4):v.trim()};
 async function preview(raw){
  const admission=raw.includes('.')?raw.trim():fmtCode(raw);
- if(st.walkPass){toast('Finish sharing the walk-in pass first.',true);return}if(st.scan.busy)return;st.scan.busy=true;
+ if(st.walkPass){toast('Finish sharing the walk-in pass first.',true);return}if(st.scan.busy)return;st.scan.busy=true;st.scan.result=null;clearTimeout(st.scan.clear);
  try{const d=await api('scan-preview',{admission});st.scan.pending={admission,ticket:d.ticket,seat:d.seat};renderPending();if(navigator.vibrate)navigator.vibrate(40)}
  catch(e){const t=admission.includes('.')?(st.rec?.tickets||[]).find(x=>x.id===admission.split('.')[0]):(st.rec?.tickets||[]).find(x=>x.code===admission);
   result(e.status===409&&/Already/i.test(e.message)?`<div class="nx-result bad is-warn" role="alert"><button class="nx-result-x" data-dismiss-result aria-label="Dismiss">${icon('i-close')}</button><p class="nx-label">${icon('i-alert')}Already checked in</p><h2 class="nx-h3" style="margin-top:6px">${esc(t?.name||'This pass')} is already inside.</h2><p class="nx-muted">If someone else is holding this pass, ask the team lead before letting them in.</p></div>`:`<div class="nx-result bad" role="alert"><button class="nx-result-x" data-dismiss-result aria-label="Dismiss">${icon('i-close')}</button><p class="nx-label">${icon('i-close')}Not admitted</p><h2 class="nx-h3" style="margin-top:6px">${esc(e.status===404?'Not a pass for this event.':e.message)}</h2>${e.status===404?'<p class="nx-muted">Check the event and the code. Revoked or replaced passes stop working.</p>':''}</div>`);if(navigator.vibrate)navigator.vibrate([60,60,60])}
@@ -232,7 +233,7 @@ function renderPending(){
  const p=st.scan.pending,t=p.ticket,r=$('door-result');if(!r)return;
  r.innerHTML=`<div class="nx-confirm" role="region" aria-label="Confirm guest"><header><span class="nx-label">Is this them?</span><span class="ui-tag">${t.type==='complimentary'?'Free pass':'Paid'}</span></header>
  <div class="who"><span class="nx-av c2" aria-hidden="true">${esc(t.name[0])}</span><div style="min-width:0"><b style="overflow-wrap:anywhere">${esc(t.name)}</b><p class="nx-muted" style="margin:4px 0 0">Ask their name before you admit.</p></div></div>
- <div class="nx-facts"><div><span class="nx-label nx-muted">Pass</span><strong class="nx-num">${esc(t.code)}</strong></div><div><span class="nx-label nx-muted">Seat</span><strong>${p.seat?esc(p.seat.label):'Any'}</strong></div><div><span class="nx-label nx-muted">Status</span><strong>Not in yet</strong></div></div>
+ <div class="nx-facts"><div><span class="nx-label nx-muted">Pass</span><strong class="nx-num">${esc(t.code)}</strong></div><div><span class="nx-label nx-muted">Seat</span><strong>${p.seat?esc(p.seat.label):FX().seating?'Pending':'Free seating'}</strong></div><div><span class="nx-label nx-muted">Status</span><strong>Not in yet</strong></div></div>
  <div class="nx-actions"><button class="btn btn--ghost" id="not-them">Not them</button><button class="btn nx-admit" id="admit" autofocus>${icon('i-check')}Admit</button></div></div>`;
  $('not-them').addEventListener('click',()=>{st.scan.pending=null;result('<div class="nx-result bad" role="alert"><button class="nx-result-x" data-dismiss-result aria-label="Dismiss">'+icon('i-close')+'</button><p class="nx-label">Not admitted</p><p style="margin:6px 0 0">Ask for ID or call the team lead.</p></div>');resume()});
  $('admit').addEventListener('click',e=>busy(e.currentTarget,admit));$('admit').focus();
