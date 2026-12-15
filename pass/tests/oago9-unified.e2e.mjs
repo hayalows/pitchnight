@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import {createHash} from 'node:crypto';import {DatabaseSync} from 'node:sqlite';import worker from '../edge.generated.mjs';import {seatOago9,suggestOago9,pulseOago9,playOago9,passportOago9} from '../oago-adapter.mjs';import {optimizeSeats} from '../seating-engine.mjs';import {suggest} from '../intelligence-v095.mjs';
+const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
+const store={prepare(sql){return{bind(...a){return{first:async()=>db.prepare(sql).get(...a)??null,run:async()=>({meta:{changes:Number(db.prepare(sql).run(...a).changes)}})}}}}};
+const env={PASS_DB:store,PASS_LOCAL:'1',PASS_SECRET:'fictional-unified-secret-for-test-only',PASS_HOST_KEY:'host',PASS_ADMIN_KEY:'admin'};
+const origin='http://localhost:8794',slug='unified-test',now=Date.now(),cookie='a'.repeat(48),hash=createHash('sha256').update(cookie).digest('hex');
+const people=Array.from({length:12},(_,i)=>({id:'g'+i,name:'Test '+i,code:'TEST'+i,reference:'r'+i,checkedIn:now,revoked:false,consent:i!==11,interests:i<8?['music']:['finance'],goal:'meet',participation:'conversation',playConsent:i<6,followUpConsent:i<3,sessionHash:i===0?hash:null,sessionExpires:now+3600000,generation:1}));
+const blocks=[['g0','g2'],['g3','g4']],signals=[['g0','g1'],['g1','g0'],['g0','g2'],['g2','g0']];
+const base={title:'Synthetic unified',edition:'test',venue:'',programme:'',tickets:people,payments:[],blocks,signals,plan:null,round:0,groupDefaults:{size:3,rounds:2,minutes:5},poll:null,audit:[]};
+db.prepare('INSERT INTO pass_events(slug,version,state) VALUES(?,?,?)').run(slug,10,JSON.stringify(base));
+const req=async(action,body,key='host',guest=false)=>{const r=await worker.fetch(new Request(origin+'/api/pass/'+slug+'/'+action,{method:body===undefined?'GET':'POST',headers:{Origin:origin,'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{}),...(guest?{Cookie:'os_pass_unified_test='+cookie}:{})},body:body===undefined?undefined:JSON.stringify(body)}),env);return {status:r.status,data:await r.json()}};
+const ok=(r,status=200)=>{assert.equal(r.status,status,JSON.stringify(r));return r.data};
+const seat=ok(await req('seat-plan',{rows:4,perRow:4})).seating;assert.equal(seat.metrics.engine,'oago9');assert.equal(new Set(seat.slots.filter(Boolean)).size,12);for(const [a,b] of blocks)assert.notEqual(Math.floor(seat.slots.indexOf(a)/4),Math.floor(seat.slots.indexOf(b)/4));
+ok(await req('seat-publish',{expectedRevision:seat.revision}));
+const locked=ok(await req('seat-refresh',{})).seating;assert.deepEqual(locked.slots,seat.slots);
+const p=ok(await req('insights',undefined,'admin'));assert.deepEqual(p.interests,[{name:'music',count:8}]);
+const connection=suggestOago9(people[0],people,blocks,signals,new Set(),suggest);assert(!connection.some(t=>['g1','g2','g11'].includes(t.id)));assert(connection.length>0);
+assert.deepEqual(passportOago9(people[0],people,blocks,signals),['g1']);assert.deepEqual(passportOago9({...people[0],followUpConsent:false},people,blocks,signals),[]);
+assert.equal((await req('play-preview',undefined,null)).status,403);
+const preview=ok(await req('play-preview'));assert(preview.ok,JSON.stringify(preview));assert.deepEqual(preview.groups.flat().sort(),['g0','g1','g2','g3','g4','g5']);assert.equal((await req('activity',{kind:'conversation',useOago:true,expectedRevision:preview.revision-1})).status,409);
+ok(await req('activity',{kind:'conversation',useOago:true,expectedRevision:preview.revision}));
+const d=ok(await req('dashboard',undefined,null,true));assert.equal(d.activity.group.length,3);assert(d.activity.group.some(t=>t.id==='g0'));assert(!('oagoGroups' in d.activity));assert(!d.activity.group.some(t=>t.id==='g2'));
+ok(await req('activity',{kind:'off'}));const state=JSON.parse(db.prepare('SELECT state FROM pass_events WHERE slug=?').get(slug).state);state.completedAt=Date.now();db.prepare('UPDATE pass_events SET state=?,version=version+1 WHERE slug=?').run(JSON.stringify(state),slug);
+const pass=ok(await req('passport',undefined,null,true));assert.equal(pass.followUps.length,1);assert(!JSON.stringify(pass.followUps).includes('g1'));
+let cases=0,accepted=0,core=0;const start=performance.now();
+for(let i=0;i<100;i++){const n=2+i*17%39,w=2+i%7,rows=Math.ceil(n/w)+1,ps=Array.from({length:n},(_,j)=>({id:'p'+j,consent:j%4!==0,interests:['music','finance','food'][j%3]?[['music','finance','food'][j%3]]:[]})),b=Array.from({length:Math.floor(n/8)},(_,j)=>['p'+(j*4),'p'+(j*4+1)]);const r=seatOago9(ps,b,rows,w,null,i,optimizeSeats);cases++;if(r.ok){accepted++;core+=Number(r.metrics.selected==='oago-seat');assert.equal(new Set(r.slots.filter(Boolean)).size,n);for(const [a,c] of b)assert.notEqual(Math.floor(r.slots.indexOf(a)/w),Math.floor(r.slots.indexOf(c)/w));}}
+console.log(JSON.stringify({cases,accepted,core,ms:Math.round(performance.now()-start)}));assert.equal(accepted,cases);
+console.log('PASS unified seating, fixed seats, connection exclusion, private pulse, opt-in Play preview and publication, guest-only group, Passport mutual follow-up and 100 seating stress cases');db.close();
