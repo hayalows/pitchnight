@@ -81,9 +81,9 @@ async function load(){
 }
 function start(){stop();st.poller=setInterval(()=>{if(document.hidden||busyUI())return;load().then(()=>{if(!busyUI())show(true)}).catch(()=>{})},7000);st.timer=setInterval(tick,1000)}
 function stop(){clearInterval(st.poller);clearInterval(st.timer)}
-const busyUI=()=>!!document.querySelector('.nx-over')||(document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))||st.scan.pending;
-function tick(){document.querySelectorAll('[data-until]').forEach(n=>{const left=Number(n.dataset.until)-now();n.textContent=mmss(left);if(left<=0&&n.dataset.done!=='1'){n.dataset.done='1';setTimeout(()=>load().then(()=>show(true)).catch(()=>{}),1200)}})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.w)load().then(()=>show(true)).catch(()=>{})});
+const busyUI=()=>!!document.querySelector('.nx-over,[aria-busy=true],form[data-dirty=true],#play-go,#inv-copy')||(document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))||st.scan.pending;
+function tick(){document.querySelectorAll('[data-until]').forEach(n=>{const left=Number(n.dataset.until)-now();n.textContent=mmss(left);if(left<=0&&n.dataset.done!=='1'){n.dataset.done='1';setTimeout(()=>{if(st.w&&!busyUI())load().then(()=>{if(!busyUI())show(true)}).catch(()=>{})},1200)}})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.w&&!busyUI())load().then(()=>{if(!busyUI())show(true)}).catch(()=>{})});
 document.addEventListener('keydown',e=>{if(!st.w||e.target.closest?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('.nx-over'))return;const map={'1':'run','2':'door','3':'groups','4':'seats','5':'bookings','6':'live'};if(map[e.key]&&can(VIEWS.find(v=>v[0]===map[e.key])[3])){e.preventDefault();go(map[e.key])}if(e.key==='/'&&st.view==='door'){e.preventDefault();$('code')?.focus()}});
 
 // ---------- Shell ----------
@@ -119,6 +119,7 @@ function show(soft=false){
  document.querySelectorAll('[data-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.dataset.view)}));
  $('switch').addEventListener('click',()=>{stopCamera();st.signed?pick():signIn()});
  ({door:bindDoor,groups:bindGroups,seats:bindSeats,bookings:bindBookings,live:bindLive,run:bindRun,more:bindMore,event:bindEvent,team:bindTeamView,report:bindReport,money:bindMoney}[st.view]||(()=>{}))();
+ app.querySelectorAll('form').forEach(form=>{form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true')});
  if(soft)window.scrollTo(0,y);
 }
 const head=(k,t,right='')=>`<div class="nx-pagehead"><div><p class="ui-kicker">${k}</p><h1>${t}</h1></div>${right}</div>`;
@@ -269,7 +270,7 @@ function groups(){
  const cols=p?p.schedule.map((r,ri)=>{const n=ri+1,isLive=n===h.round&&running,done=n<h.round||(n===h.round&&!running),isNext=n===next;return `<section class="nx-round ${isLive?'live':isNext&&!done?'next':''}" aria-label="${L()} ${n}"><header><b>${L()} ${n}</b><span class="nx-label">${isLive?`Live · <span data-until="${h.roundEndsAt}">${mmss(h.roundEndsAt-now())}</span>`:done?'Done':isNext?'Up next':'Planned'}</span></header><div class="body">${r.map((t,ti)=>`<div class="nx-tbl"><h5><span>Table ${ti+1}</span><span>${t.length}</span></h5><ul>${t.map(id=>`<li><i>#${esc(numOf(id))}</i>${esc(nameOf(id).split(' ')[0])}</li>`).join('')}</ul></div>`).join('')}</div></section>`}).join(''):'';
  return head('Room · '+L()+'s',L()+'s.',`<div class="nx-actions" style="margin:0">${actions}</div>`)+banner+
  (st.w.event.phase==='upcoming'&&mode==='checked-in'?'<div class="nx-banner red"><p>Groups with checked-in guests open at doors. You can draft with everyone booked now.</p></div>':'')+
- controls+(p?metrics(p.metrics,new Set(p.schedule.flat(2)).size)+`<div class="nx-rounds">${cols}</div><p class="nx-legend">Guests see only their own table. Interest and skill picks stay private; you see totals. Planner: ${esc(p.algorithm||p.engine||'')}.</p>`:`<div class="nx-empty">No plan yet. Choose table size and rounds, then plan.${f.checked<2&&mode==='checked-in'?' At least two checked-in guests are needed.':''}</div>`);
+ controls+(p?(p.trimmed?'<div class="nx-banner"><p>Future groups need a new plan. Previous plan metrics are no longer current.</p></div>':metrics(p.metrics,new Set(p.schedule.flat(2)).size))+`<div class="nx-rounds">${cols}</div><p class="nx-legend">Guests see only their own table. Interest and skill picks stay private; you see totals. Planner: ${esc(p.algorithm||p.engine||'')}.</p>`:`<div class="nx-empty">No plan yet. Choose table size and rounds, then plan.${f.checked<2&&mode==='checked-in'?' At least two checked-in guests are needed.':''}</div>`);
 }
 function bindGroups(){
  const lim={size:[2,12],rounds:[1,12],minutes:[1,60]};
@@ -373,7 +374,7 @@ function bindLive(){
  document.querySelectorAll('[data-close-poll]').forEach(b=>b.addEventListener('click',()=>busy(b,async()=>{await api('poll-close',{pollId:b.dataset.closePoll});await load();show();toast('Question closed.')})));
  $('ph-on')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{await api('activity',{kind:'conversation',seconds:Number($('ph-s').value)});await load();show();toast('Phones down is on.')}));
  $('ph-off')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{await api('activity',{kind:'off'});await load();show();toast('Ended.')}));
- $('play')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{const r=await api('play-preview');if(!r.ok){$('playres').innerHTML=`<p class="nx-err">${esc(r.reason||r.error||'Not enough opted-in guests right now.')}</p>`;return}$('playres').innerHTML=`<p style="margin:12px 0 0">${(r.groups||[]).length} groups ready.</p><div class="nx-actions"><button class="btn" id="play-go">Start bonus chats (3 min)</button></div>`;$('play-go').addEventListener('click',ev=>busy(ev.currentTarget,async()=>{try{await api('activity',{kind:'conversation',useOago:true,expectedRevision:r.revision});await load();show();toast('Bonus chats started.')}catch(x){if(x.status===409){toast('The room changed. Preview again.',true);return}throw x}}))}));
+ $('play')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{const r=await api('play-preview');if(!r.ok){$('playres').innerHTML=`<p class="nx-err">${esc(r.reason||r.error||'Not enough opted-in guests right now.')}</p>`;return}$('playres').innerHTML=`<p style="margin:12px 0 0">${(r.groups||[]).length} groups ready.</p><ul class="nx-list">${(r.groups||[]).map((g,i)=>`<li><b>Group ${i+1}</b><span>${g.map(id=>esc(nameOf(id))).join(' / ')}</span></li>`).join('')}</ul><div class="nx-actions"><button class="btn" id="play-go">Start bonus chats (3 min)</button></div>`;$('play-go').addEventListener('click',ev=>busy(ev.currentTarget,async()=>{try{await api('activity',{kind:'conversation',useOago:true,expectedRevision:r.revision});await load();show();toast('Bonus chats started.')}catch(x){if(x.status===409){toast('The room changed. Preview again.',true);return}throw x}}))}));
 }
 
 // ---------- More ----------
