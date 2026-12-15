@@ -1,0 +1,29 @@
+/* Participant-only layer on the original Offscript Pass design. */
+body[data-page=pass] .px-app-in,body[data-page=pass] .px-ticket-view>*,body[data-page=pass] .px-live-grid>*,body[data-page=pass] .px-account>*{min-width:0}
+.pg-pilot{padding:11px 15px;border:2px solid var(--ink);background:var(--yellow);font:700 .78rem/1.45 var(--body);letter-spacing:.06em;text-transform:uppercase}
+.pg-announcement{padding:16px 20px;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);background:var(--blue);color:var(--chalk)}.pg-announcement .ui-kicker{color:var(--yellow)}.pg-announcement p{margin:8px 0 0;overflow-wrap:anywhere}
+.pg-progress{display:flex;justify-content:space-between;gap:5px;margin:0;padding:0;list-style:none;position:relative}.pg-progress li{flex:1;display:grid;justify-items:center;align-content:start;gap:5px;text-align:center;font:700 clamp(.58rem,2.5vw,.8rem)/1.25 var(--body);overflow-wrap:anywhere;min-width:0;color:var(--smoke)}.pg-step-dot{display:grid;place-items:center;width:26px;height:26px;border:2px solid var(--rule);background:var(--chalk);font-size:.8rem;z-index:1}.pg-progress li.done .pg-step-dot{border-color:var(--ink);background:var(--ink);color:var(--yellow)}.pg-progress li.next .pg-step-dot{border-color:var(--ink);background:var(--yellow);color:var(--ink)}.pg-progress li.next{color:var(--ink)}
+.pg-lineup{margin:0;padding:0;list-style:none;display:grid;gap:9px}.pg-lineup li{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:9px;align-items:start}.pg-lineup time{font-weight:700;font-variant-numeric:tabular-nums}.pg-lineup .current{color:var(--red-text);font-weight:700}
+.pg-room-note{margin:0 0 18px;overflow-wrap:anywhere}.pg-room-note h3{margin:0 0 8px}.pg-room-note p{margin:0}
+.pg-round-label{font-weight:700;margin:0 0 8px}.pg-table-number{display:block;font:400 clamp(1.8rem,5vw,3.5rem)/1.1 var(--display);text-transform:uppercase;color:var(--blue);margin:8px 0 16px}
+.pg-account-title{width:100%;margin:0;font:400 1.3rem var(--display);text-transform:uppercase}
+#activity-members{justify-content:center;flex-wrap:wrap}#activity-members .ui-chip{background:var(--chalk);color:var(--ink)}
+#guest-dashboard .px-prefs input:not([type=checkbox]),#guest-dashboard .px-prefs select,#guest-dashboard .px-account input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;font-size:16px}
+#guest-dashboard .px-prefs .ui-check{min-height:44px;align-items:flex-start}#guest-dashboard .px-prefs .ui-check input{flex-shrink:0}
+#guest-dashboard .px-prefs .ui-fields{min-width:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+#guest-dashboard .px-prefs fieldset{min-width:0}
+#guest-dashboard .pp{--pw:min(340px,calc(100vw - 56px));max-width:100%}
+#guest-dashboard .pp-id-grid{grid-template-columns:minmax(0,38%) minmax(0,1fr)}#guest-dashboard .pp-name{overflow-wrap:anywhere}
+#guest-dashboard .pp-ctl{gap:8px}#guest-dashboard .pp-where{min-width:82px}#guest-dashboard .pp-ctl button{padding:0 10px}
+@media(min-width:980px){#guest-dashboard .pp{--pw:min(360px,35vw)}.pg-progress{max-width:740px}.px-tabs{width:100%;justify-content:stretch}.px-tabs button{flex:1}}
+@media(max-width:480px){.pg-progress li{font-size:.64rem}.pg-step-dot{width:24px;height:24px}.px-account{display:grid;grid-template-columns:minmax(0,1fr)}.px-account .px-key-settings{width:100%}.pp-cover-t{letter-spacing:.06em}.pp-page{padding:13px}.pp-cover{padding:20px 16px}.pp-id dd.pp-name{font-size:1.12rem}.pp-ctl{gap:6px}}
+@media(prefers-reduced-motion:no-preference) and (max-width:899px){#guest-dashboard .pp-leaf{transition:transform .65s cubic-bezier(.3,.7,.2,1),opacity .22s ease .42s}#guest-dashboard .pp-book{transition:transform .65s cubic-bezier(.2,.8,.2,1)}#guest-dashboard .pp-strap{transition:transform .38s ease,opacity .3s ease}}
+
+/* Keep the navigation and the selected task close together. */
+body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-progress,body[data-pass-pane=connect] #guest-next,body[data-pass-pane=history] #guest-next,body[data-pass-pane=history] #guest-announcement,body[data-pass-pane=connect] #guest-announcement{display:none}
+body[data-pass-pane]:not([data-pass-pane=ticket]) .px-hello .px-greeting-line{display:none}
+body[data-pass-pane]:not([data-pass-pane=ticket]) .px-hello .px-greeting-name{margin-top:4px}
+#guest-dashboard .px-prefs fieldset.ui-fields{padding:14px;border:1px solid var(--rule);margin:10px 0 0;gap:12px}
+#guest-dashboard .px-prefs fieldset.ui-fields legend{font-weight:700;padding:0 4px}
+#guest-dashboard .px-account summary{min-height:44px;display:flex;align-items:center}
+#guest-dashboard .px-account .px-signout{min-height:44px}

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {mergeGuestAssets} from './guest-merge-assets.mjs';
 const here=new URL('.',import.meta.url),read=f=>fs.readFileSync(new URL(f,here),'utf8');
 const etag=b=>'"'+createHash('sha256').update(b).digest('hex')+'"';
 const one=(s,re,what)=>{const m=s.match(re);if(!m)throw Error('Night assets: missing '+what+' in classic page');return m[0]};
@@ -30,5 +31,5 @@ export async function addNightAssets(assets){
   '/pass/nx-team.mjs':[read('nx/team.mjs'),'text/javascript; charset=utf-8'],
   '/pass/nx-jsqr.mjs':[jsqr,'text/javascript; charset=utf-8']};
  for(const k of ['/pass/','/pass/team/','/pass/nx.css','/pass/nx-common.mjs','/pass/nx-guest.mjs','/pass/nx-team.mjs','/pass/nx-jsqr.mjs'])out[k]=[out[k][0],out[k][1],etag(out[k][0])];
- return out;
+ return mergeGuestAssets(out,guestClassic);
 }

@@ -80,17 +80,7 @@ with sync_playwright() as p:
   if w==1280:pg.screenshot(path=str(OUT/'event-1280.png'),full_page=True)
   view(pg,'money');assert not geometry(pg,['.nx-ledger .nx-num','#mx-ref'])
   print('PASS form and ledger geometry',w,h,flush=True)
- for w,h in [(320,568),(390,844),(1280,600),(1920,1080)]:
-  gc=b.new_context(viewport={'width':w,'height':h},reduced_motion='reduce');session(gc,ev.guests[0]);gp=gc.new_page();gp.on('pageerror',lambda e:errors.append(str(e)))
-  gp.goto(f'{O}/pass/?event={slug}&tab=passport');gp.locator('.pp-cover').first.wait_for(timeout=10000)
-  gp.locator('[data-leaf="0"] .pp-front').click();assert gp.locator('.pp.is-open').count()
-  gp.locator('[data-pp-next]').click();assert 'stamps' in gp.locator('[data-pp-where]').inner_text().lower(),gp.locator('[data-pp-where]').inner_text()
-  assert '/classic/' not in gp.url and gp.locator('#pp-save').is_hidden()
-  assert gp.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-  gp.screenshot(path=str(OUT/f'passport-{w}.png'),full_page=True)
-  gp.locator('[data-tab=tonight]').click();gp.locator('.nx-hello').wait_for();assert gp.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
-  if w>=1280:assert gp.locator('#app').bounding_box()['width']>700;gp.screenshot(path=str(OUT/f'guest-{w}.png'),full_page=True)
-  gc.close();print('PASS native Passport and guest layout',w,h,flush=True)
+ # Guest coverage is now in v252-guest.py; this suite covers the unchanged team console.
  assert not errors,errors
  b.close()
  print('ALL V251 UI CHECKS PASSED',flush=True)

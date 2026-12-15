@@ -460,6 +460,7 @@ async function requestBody(request){
 export function createPassWorker(assets={}){
  return {async fetch(request,env,ctx){
  try{const u=new URL(request.url),path=u.pathname;if(path==='/pass'||path==='/pass/team')return Response.redirect(u.origin+path+'/'+u.search,308);
+ if((path==='/pass/classic'||path==='/pass/classic/')&&assets['/pass/guest.mjs'])return Response.redirect(u.origin+'/pass/'+u.search,302);
  if(!path.startsWith('/api/pass/')){const asset=assets[path];if(!asset)return new Response('Not found',{status:404});const etag=asset[2];
  const cached=!!etag&&['GET','HEAD'].includes(request.method)&&request.headers.get('If-None-Match')?.split(',').some(value=>value.trim()==='*'||value.trim().replace(/^W\//,'')===etag);
  return new Response(cached||request.method==='HEAD'?null:asset[0],{status:cached?304:200,headers:{'Content-Type':asset[1],'Cache-Control':etag?'public, no-cache':'no-store',...(etag?{ETag:etag}:{}),'X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; frame-src https://docs.google.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"}})}
