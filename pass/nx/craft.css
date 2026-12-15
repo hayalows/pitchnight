@@ -332,15 +332,15 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 .nx-votes li.is-top span{font-weight:700}
 
 /* ---------- Seating: key, hover, selection ---------- */
-.nx-legend{list-style:none;display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0 0;padding:0;font:700 .66rem/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--smoke)}
-.nx-legend li{display:flex;align-items:center;gap:7px}
-.nx-legend i{width:16px;height:14px;border:2px solid var(--ink);display:block}
-.nx-legend .k-in{background:var(--chalk);box-shadow:inset 0 -5px 0 var(--ink)}
-.nx-legend .k-res{background:var(--rule)}
-.nx-legend .k-open{border-style:dashed}
-.nx-legend .k-sel{background:var(--yellow)}
-.nx-legend .k-sug{background:var(--chalk);outline:2px solid var(--blue);outline-offset:-4px}
-.nx-legend .k-cau{background:var(--yellow);border-style:dashed}
+.nx-seatkey{list-style:none;display:flex;flex-wrap:wrap;gap:8px 16px;margin:10px 0 0;padding:0;font:700 .66rem/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--smoke)}
+.nx-seatkey li{display:flex;align-items:center;gap:7px}
+.nx-seatkey i{width:16px;height:14px;border:2px solid var(--ink);display:block}
+.nx-seatkey .k-in{background:var(--chalk);box-shadow:inset 0 -5px 0 var(--ink)}
+.nx-seatkey .k-res{background:var(--rule)}
+.nx-seatkey .k-open{border-style:dashed}
+.nx-seatkey .k-sel{background:var(--yellow)}
+.nx-seatkey .k-sug{background:var(--chalk);outline:2px solid var(--blue);outline-offset:-4px}
+.nx-seatkey .k-cau{background:var(--yellow);border-style:dashed}
 .nx-seat{transition:transform var(--t1) var(--ease),box-shadow var(--t1) var(--ease),background-color var(--t2);cursor:pointer}
 @media(hover:hover){.nx-seat:not(.empty):not(.sel):hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--ink)}}
 .nx-seat:active{transform:translate(1px,1px);box-shadow:none}
@@ -349,3 +349,55 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 .nx-seat.suggested{animation:nx-rise var(--t3) var(--ease) both}
 .nx-room{scroll-snap-type:x proximity;scrollbar-width:thin}
 .nx-dim-out{position:fixed;inset:0;z-index:79;background:rgba(20,20,20,.5);pointer-events:none;animation:nx-fade-out 200ms var(--ease-in) both}
+
+/* ---------- Rounds: planner tucked away mid-night ---------- */
+.nx-plantools{border:2px solid var(--ink);background:var(--chalk);margin:0 0 20px}
+.nx-plantools>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;min-height:var(--tap);align-items:center}
+.nx-plantools>summary::-webkit-details-marker{display:none}
+.nx-plantools>summary span{font:700 .78rem/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase}
+.nx-plantools>summary small{grid-column:1;color:var(--smoke);font-size:.8rem}
+.nx-plantools>summary::after{content:"";grid-row:1/3;grid-column:2;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform var(--t2) var(--ease)}
+.nx-plantools[open]>summary::after{transform:rotate(-135deg)}
+.nx-plantools[open]>summary{border-bottom:2px solid var(--ink)}
+.nx-plantools>:not(summary){margin:14px}
+.nx-plantools[open]>:not(summary){animation:nx-rise var(--t3) var(--ease) both}
+.nx-round.live{animation:none}
+.nx-round header{transition:background-color var(--t2)}
+/* Stepper and segment pressed states */
+.nx-stepper button{transition:background-color var(--t1),transform var(--t1)}
+.nx-stepper button:not(:disabled):active{transform:scale(.9);background:var(--yellow)}
+.nx-stepper output{transition:transform var(--t2) var(--ease)}
+.nx-seg button{transition:background-color var(--t2) var(--ease),color var(--t2)}
+
+/* ---------- Team access: role cards with a clear selected state ---------- */
+.nx-rolecards{border:0;padding:0;margin:0;display:grid;gap:8px}
+.nx-rolecard{display:grid!important;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px 14px;border:2px solid var(--rule);background:var(--chalk);cursor:pointer;transition:border-color var(--t1),box-shadow var(--t1) var(--ease),transform var(--t1) var(--ease),background-color var(--t2)}
+.nx-rolecard>span{display:grid;gap:2px}
+.nx-rolecard b{font:700 .95rem/1.2 var(--body)}
+.nx-rolecard .nx-muted{font-size:.85rem}
+@media(hover:hover){.nx-rolecard:hover{border-color:var(--ink)}}
+.nx-rolecard:has(input:checked){border-color:var(--ink);background:var(--yellow);box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.nx-rolecard:has(input:checked) .nx-muted{color:var(--ink)}
+.nx-rolecard:has(input:focus-visible){outline:var(--focus);outline-offset:3px}
+
+/* ---------- More tools ---------- */
+.nx-tool-ic{width:44px;height:44px;display:grid;place-items:center;background:var(--ink);color:var(--yellow);border:2px solid var(--ink)}
+.nx-tool-ic svg{width:24px;height:24px}
+.nx-tool-ic.is-quiet{background:var(--paper);color:var(--ink)}
+.nx-tools li{transition:background-color var(--t1)}
+@media(hover:hover){.nx-tools li:hover{background:var(--paper)}}
+
+/* ---------- Event picker ---------- */
+.nx-picker{max-width:680px}
+.nx-evlist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.nx-evcard{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 14px;border:2px solid var(--ink);background:var(--chalk);color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition:transform var(--t1) var(--ease),box-shadow var(--t1) var(--ease)}
+.nx-evcard>svg{width:20px;height:20px}
+.nx-evcard.is-current{box-shadow:5px 5px 0 var(--blue)}
+@media(hover:hover){.nx-evcard:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}}
+.nx-evcard:active{transform:translate(2px,2px);box-shadow:none}
+.nx-evnum{width:52px;height:52px;display:grid;place-items:center;background:var(--ink);color:var(--yellow);font:400 1.35rem/1 var(--display)}
+.nx-evbody{display:grid;gap:3px;min-width:0}
+.nx-evbody b{font:400 1.35rem/1.05 var(--display);text-transform:uppercase;overflow-wrap:anywhere}
+.nx-evbody small{color:var(--smoke);font-size:.82rem}
+.nx-evcard .nx-phase{padding:5px 8px;font-size:.6rem}
+@media(max-width:480px){.nx-evcard{grid-template-columns:auto minmax(0,1fr) auto;row-gap:8px}.nx-evcard .nx-phase{grid-column:2;justify-self:start;grid-row:2}.nx-evcard>svg{grid-row:1/3;grid-column:3}.nx-evnum{grid-row:1/3}}

@@ -107,3 +107,12 @@ body[data-page=pass] :is(a,button,input,select,textarea,summary):focus-visible{o
 body[data-page=pass] .ps-guest-nav button{transition:background-color .2s,color .2s}
 @media (prefers-reduced-motion:reduce){.pg-now,.pg-dot{animation:none}body[data-page=pass] .btn{transition:none}}
 body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-now{display:none}
+/* Room tab: your table, then the question, then optional extras */
+.px-view:has(> .px-live-grid){display:flex;flex-direction:column}
+.px-view:has(> .px-live-grid)>.px-view-head{order:0}
+.px-view:has(> .px-live-grid)>#guest-room-locked{order:1}
+.px-view:has(> .px-live-grid)>.px-live-grid{order:2}
+.px-view:has(> .px-live-grid)>*{order:3}
+.px-view:has(> .px-live-grid)>#guest-bonus{order:4;margin-top:18px}
+/* When the Right now card already says it, the generic next-step card steps back */
+#guest-dashboard[data-now-covers] #guest-next{display:none}
