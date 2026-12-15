@@ -18,6 +18,7 @@ if(process.env.PASS_ADAPT_ASSET_BASE){const previous=(await import(new URL('./re
 else if(process.env.PASS_RELEASE_ASSET_BASE)assets=preserveLiveAssets(process.env.PASS_RELEASE_ASSET_BASE,assets,read('../site/src/pass.html'),read('pass.css'));
 if(!process.env.PASS_ADAPT_ASSET_BASE)throw Error('This release must preserve the verified V2.4.3 asset base');
 assets=patchOagoAssets(assets);
+if(process.env.PASS_NIGHT_UI!=='0')assets=await (await import('./nx-assets.mjs')).addNightAssets(assets);
 // Build from a pinned private checkout, never include the engine in browser assets.
 const core=process.env.OAGO_CORE_PATH;
 if(!core)throw Error('OAGO_CORE_PATH must point to the pinned private checkout');
