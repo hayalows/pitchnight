@@ -117,3 +117,13 @@ export function passportOago9(actor,guests,blocks,signals){
  return (result.pairs||[]).filter(x=>x.ids.includes(actor.id)).map(x=>x.ids.find(id=>id!==actor.id)).filter(id=>eligible.some(t=>t.id===id));
  }catch{return []}
 }
+
+// OAGO graph scores safe seat moves. No private preference text reaches the UI.
+export function rankSeatMoves(guest,people,blocks,slots,width,moves){
+ try{
+  const g=graph(scopedPeople(people,blocks,'seat'),{purpose:'seat',wordHints:false}),idx=new Map(g.nodes.map((n,i)=>[n.id,i])),arrived=new Set(people.filter(t=>t.checkedIn).map(t=>t.id));
+  const w=(a,b)=>g.adj[idx.get(a)]?.get(idx.get(b))?.w??0;
+  function score(id,at,layout){let n=0;for(const i of [at-1,at+1])if(i>=0&&Math.floor(i/width)===Math.floor(at/width)&&layout[i])n+=w(id,layout[i])*(arrived.has(layout[i])?2:1);return n}
+  return moves.map(m=>{const a=slots.slice(),from=a.indexOf(guest.id),other=a[m.index];if(from>=0)a[from]=null;a[m.index]=guest.id;if(other&&other!==guest.id)a[m.replacement]=other;return {...m,score:score(guest.id,m.index,a)+(other&&other!==guest.id?score(other,m.replacement,a)*.5:0)}}).sort((a,b)=>Number(!!a.swap)-Number(!!b.swap)||b.score-a.score||a.index-b.index)
+ }catch{return moves.slice().sort((a,b)=>Number(!!a.swap)-Number(!!b.swap)||a.index-b.index)}
+}

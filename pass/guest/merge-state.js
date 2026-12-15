@@ -36,7 +36,7 @@ function mergeGuestState(d){
 }
 
 function renderPreferenceSummary(p){
- const list=$('profile-values');list.replaceChildren();$('profile-more').open=false;$('profile-more').hidden=!p.consent;$('profile-topline').hidden=true;$('profile-cancel').hidden=true;if(!p.consent)return;
+ const list=$('profile-values'),key=JSON.stringify(p);if(list.dataset.key===key)return;list.dataset.key=key;list.replaceChildren();$('profile-more').open=false;$('profile-more').hidden=!p.consent;$('profile-topline').hidden=true;$('profile-cancel').hidden=true;if(!p.consent)return;
  const map={meet:'Meet new people',fun:'Have fun',professional:'Professional connections',try:'Try something different',present:'Present an idea',conversation:'Conversation',observe:'Observe',games:'Games'};
  const top=[map[p.goal]||p.goal,map[p.participation]||p.participation].filter(Boolean).join(' / ');$('profile-topline').textContent=top;$('profile-topline').hidden=!top;const rows=[['Nickname',p.nickname],['Here to',map[p.goal]||p.goal],['Taking part',map[p.participation]||p.participation],['Would like help with',p.helpConsent?p.helpNeed:''],['Can help with',p.helpConsent?p.helpOffer:''],['Bonus conversations',p.playConsent?'Opted in':'Not opted in'],['Mutual follow-ups',p.followUpConsent?'Opted in':'Not opted in']];
  for(const [k,v] of rows){if(!v)continue;const row=el('div');row.append(el('dt',k),el('dd',v));list.append(row)}

@@ -37,9 +37,9 @@ export const busy=async(btn,fn)=>{if(btn?.disabled)return;const label=btn?.inner
 // Overlay with focus trap; Escape closes.
 export function overlay(html,cls='',onClose){
  const prev=document.activeElement,o=document.createElement('div');o.className='nx-over '+cls;o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.innerHTML=html;document.body.append(o);
- const close=()=>{if(!o.isConnected)return;o.remove();document.removeEventListener('keydown',key);onClose?.();prev?.focus?.()};
- const key=e=>{if(e.key==='Escape')close();if(e.key==='Tab'){const f=[...o.querySelectorAll('button,a,input,select,textarea')].filter(x=>!x.disabled);if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus()}}};
- document.addEventListener('keydown',key);o.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));setTimeout(()=>(o.querySelector('[autofocus]')||o.querySelector('button'))?.focus(),30);
+ const close=()=>{if(!o.isConnected)return;o.remove();document.removeEventListener('keydown',key);onClose?.();prev?.focus?.({preventScroll:true})};
+ const key=e=>{if([...document.querySelectorAll('.nx-over')].at(-1)!==o)return;if(e.key==='Escape')close();if(e.key==='Tab'){const f=[...o.querySelectorAll('button,a,input,select,textarea')].filter(x=>!x.disabled);if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus()}}};
+ document.addEventListener('keydown',key);if(cls==='guest-pop')o.addEventListener('click',e=>{if(e.target===o)close()});o.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));setTimeout(()=>(o.querySelector('[autofocus]')||o.querySelector('button'))?.focus(),30);
  return {el:o,close};
 }
 
