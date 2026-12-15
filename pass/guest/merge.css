@@ -62,3 +62,61 @@ body:not([data-pass-pane="ticket"]) .pg-quick,body:not([data-pass-pane="ticket"]
 .pg-profile-summary .pg-profile-values{margin:4px 0 0}
 #guest-progress{margin:12px 0}
 @media(max-width:480px){.pg-profile-summary{padding:16px}.pg-pref-head h3{font-size:23px;line-height:1.12}.pg-profile-values{grid-template-columns:1fr 1fr;gap:8px}.pg-profile-values dd{overflow-wrap:anywhere}.pg-quick{gap:6px}.pg-quick .btn{padding:10px 8px;flex:1 1 130px}}
+
+/* ---------- V2.5.7 Right now card ---------- */
+.pg-now{position:relative;border:2px solid var(--ink);padding:20px;margin:0 0 4px;box-shadow:6px 6px 0 var(--ink);display:grid;gap:12px;animation:pg-rise .34s cubic-bezier(.22,1,.36,1) both;overflow-wrap:anywhere}
+.pg-now--yellow{background:var(--yellow)}
+.pg-now--blue{background:var(--chalk);box-shadow:6px 6px 0 var(--blue)}
+.pg-now--ink{background:var(--ink);color:var(--paper);box-shadow:6px 6px 0 var(--red)}
+.pg-now h2{margin:0;font:400 clamp(1.9rem,7.5vw,2.6rem)/1 var(--display);text-transform:uppercase}
+.pg-now p{margin:0}
+.pg-now-k{display:flex;align-items:center;gap:8px;font:700 .72rem/1.2 var(--body);letter-spacing:.13em;text-transform:uppercase}
+.pg-now--ink .pg-now-k{color:var(--yellow)}
+.pg-dot{width:9px;height:9px;border-radius:50%;background:var(--red);animation:pg-beat 1.6s ease-in-out infinite}
+.pg-now-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pg-now-timer{font:400 2.2rem/1 var(--display);font-variant-numeric:tabular-nums;color:var(--paper)}
+.pg-now-table{display:grid;gap:2px}
+.pg-now-table span{font:700 .72rem/1 var(--body);letter-spacing:.13em;text-transform:uppercase;color:var(--rule)}
+.pg-now-table b{font:400 clamp(3.4rem,17vw,5.2rem)/.9 var(--display);text-transform:uppercase;color:var(--yellow)}
+.pg-now-with{font:700 .66rem/1 var(--body)!important;letter-spacing:.13em;text-transform:uppercase;color:var(--rule)}
+.pg-now-mates{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.pg-now-mates li{padding:7px 10px;border:1.5px solid var(--paper);font:700 .9rem/1 var(--body)}
+.pg-now-prompt{padding:10px 12px;border-left:4px solid var(--yellow);background:rgba(255,253,245,.08)}
+.pg-now-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.pg-now-seat,.pg-now-meta{display:grid;gap:3px;padding:12px;border:2px solid var(--ink);background:var(--chalk);color:var(--ink)}
+.pg-now-seat span,.pg-now-meta span{font:700 .62rem/1 var(--body);letter-spacing:.13em;text-transform:uppercase}
+.pg-now-seat b{font:400 2.4rem/1 var(--display)}
+.pg-now-meta b{font:400 1.7rem/1.1 var(--display)}
+.pg-now-seat small,.pg-now-meta small{font-size:.78rem;color:var(--smoke)}
+.pg-now-line{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink)}
+.pg-now-line>div{display:grid;gap:4px;padding:10px 12px;min-width:0}
+.pg-now-line .is-now{background:var(--ink);color:var(--paper)}
+.pg-now-line span{font:700 .62rem/1 var(--body);letter-spacing:.13em;text-transform:uppercase}
+.pg-now-line .is-now span{color:var(--yellow)}
+.pg-now-line b{font:400 1.2rem/1.05 var(--display);text-transform:uppercase}
+.pg-now-actions{display:flex;flex-wrap:wrap;gap:10px}
+.pg-now-actions .btn{flex:1 1 160px}
+@keyframes pg-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pg-beat{0%,100%{opacity:1}50%{opacity:.35}}
+/* In the Room tab, your table comes first. */
+.px-live-grid #guest-group-card{order:-1}
+/* Tactile press on every guest button */
+body[data-page=pass] .btn{transition:transform .12s cubic-bezier(.22,1,.36,1),box-shadow .12s cubic-bezier(.22,1,.36,1)}
+body[data-page=pass] .btn:not(:disabled):active{transform:translate(4px,4px);box-shadow:none}
+body[data-page=pass] :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+body[data-page=pass] .ps-guest-nav button{transition:background-color .2s,color .2s}
+@media (prefers-reduced-motion:reduce){.pg-now,.pg-dot{animation:none}body[data-page=pass] .btn{transition:none}}
+body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-now{display:none}
+/* Room tab: your table, then the question, then optional extras */
+.px-view:has(> .px-live-grid){display:flex;flex-direction:column}
+.px-view:has(> .px-live-grid)>.px-view-head{order:0}
+.px-view:has(> .px-live-grid)>#guest-room-locked{order:1}
+.px-view:has(> .px-live-grid)>.px-live-grid{order:2}
+.px-view:has(> .px-live-grid)>*{order:3}
+.px-view:has(> .px-live-grid)>#guest-bonus{order:4;margin-top:18px}
+/* When the Right now card already says it, the generic next-step card steps back */
+#guest-dashboard[data-now-covers] #guest-next{display:none}
+#guest-quick.is-docked{display:flex;flex-wrap:wrap;gap:10px;width:100%;margin:0}
+#guest-quick.is-docked .btn{flex:1 1 150px}
+#guest-quick.is-docked #guest-door-quick{background:var(--ink);color:var(--paper);box-shadow:5px 5px 0 var(--red)}
+#guest-quick.is-docked #guest-pref-edit{background:var(--chalk)}
