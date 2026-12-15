@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from harness import Sim, Ev
 from scenarios import name, phone, tune_some
 random.seed(11)
-PORT = 18800; O = f'http://localhost:{PORT}'; OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/night-ui-shots2'
+PORT = 18802; O = f'http://localhost:{PORT}'; OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/night-ui-shots2'
 os.makedirs(OUT, exist_ok=True)
 sim = Sim(PORT); sim.clock('2027-01-10T12:00:00Z')
 EV = 'tools-' + str(random.randrange(10**6))

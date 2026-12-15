@@ -269,4 +269,4 @@ if __name__ == '__main__':
         try: globals()['scenario' + w](sim)
         except Exception as e:
             import traceback; traceback.print_exc(); note('S' + w, False, 'scenario crashed', repr(e))
-    json.dump(findings, open('/tmp/night-sim-findings.json', 'w'), indent=1)
+    json.dump(findings, open(str(__import__('pathlib').Path(__import__('tempfile').gettempdir())/'night-sim-findings.json'), 'w'), indent=1)

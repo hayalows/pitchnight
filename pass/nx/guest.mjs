@@ -27,7 +27,7 @@ async function boot(){
   else entry(e.message);
  }
 }
-function loading(){tabs.hidden=true;app.innerHTML=`<header class="nx-top">${logo}</header><div class="nx-wait" role="status"><div class="nx-spin"></div><span class="nx-label">Opening your pass</span></div>`}
+function loading(){delete app.dataset.tab;tabs.hidden=true;app.innerHTML=`<header class="nx-top">${logo}</header><div class="nx-wait" role="status"><div class="nx-spin"></div><span class="nx-label">Opening your pass</span></div>`}
 async function claim(slug,code,token){
  if(!/^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/i.test(code)||!/^[a-f0-9]{48}$/.test(token))throw new ApiError('This link is incomplete. Copy the full link or ask the team for a new one.',400);
  st.event=slug;await api('claim',{code:code.toUpperCase(),token});remember(slug);
@@ -35,7 +35,7 @@ async function claim(slug,code,token){
 
 // ---------- Entry ----------
 function entry(msg=''){
- stopLoops();tabs.hidden=true;
+ stopLoops();delete app.dataset.tab;tabs.hidden=true;
  app.innerHTML=`<header class="nx-top">${logo}<div class="nx-evt"><b>My pass</b><span class="nx-label nx-muted">OffScript</span></div></header>
  <section class="nx-hello nx-entry"><p class="ui-kicker">Your night, one tap</p><h1 class="nx-h1" style="margin-top:12px">Open your <span class="blue">pass.</span></h1></section>
  <form class="nx-card nx-card--blue nx-entry" id="open-form" novalidate style="margin-top:22px">
@@ -106,11 +106,11 @@ function line(){
 }
 function render(){
  if(!st.d)return;
- if(st.tune){app.innerHTML=tuneView();bindTune();tabs.hidden=true;return}
+ if(st.tune){app.dataset.tab='tune';app.innerHTML=tuneView();bindTune();tabs.hidden=true;return}
  drawTabs();
  const view={tonight,room,people,passport}[st.tab]||tonight;
- app.innerHTML=header()+view();
- bind();phonesDown();
+ app.dataset.tab=st.tab;app.innerHTML=header()+(st.d.event.pilot?'<div class="nx-pilot-note">PILOT MODE · Test attendance only</div>':'')+view();
+ bind();if(st.tab==='passport')bindPassport();phonesDown();
 }
 
 // ---------- Tonight ----------
@@ -163,8 +163,8 @@ function tuneCta(){
 }
 function tonight(){
  const d=st.d,t=d.ticket,e=d.event,name=first(d.profile?.nickname||t.name.split(' ')[0]);
- if(e.phase==='completed')return `<section class="nx-hello"><p class="ui-kicker">${esc(e.title)} ${esc(e.edition)}</p><h1 class="nx-h1" style="margin-top:12px">Thank you, <span class="blue">${esc(name)}.</span></h1><p class="nx-sub">${t.checkedIn?'Your Passport stamp for this night is ready.':'We missed you this time.'}</p></section>
-  ${t.checkedIn?`<div class="nx-card nx-card--ink" style="margin-top:20px"><h2 class="nx-h2">Collect your stamp.</h2><div class="nx-actions"><button class="btn" data-go="passport">Open Passport</button></div></div>`:''}${ticketCard()}`;
+ if(e.phase==='completed')return `<section class="nx-hello"><p class="ui-kicker">${esc(e.title)} ${esc(e.edition)}</p><h1 class="nx-h1" style="margin-top:12px">Thank you, <span class="blue">${esc(name)}.</span></h1><p class="nx-sub">${t.checkedIn?(e.pilot?'Pilot finished. No genuine stamp will be issued.':'Your Passport stamp for this night is ready.'):'We missed you this time.'}</p></section>
+  ${t.checkedIn?`<div class="nx-card nx-card--ink" style="margin-top:20px"><h2 class="nx-h2">Open your Passport.</h2><div class="nx-actions"><button class="btn" data-go="passport">Open Passport</button></div></div>`:''}${ticketCard()}`;
  let air='';
  if(d.round&&d.roundEndsAt&&!d.paused&&d.group?.length)air=`<div class="nx-air" role="timer"><p class="nx-label">${esc(L())} ${d.round}${d.roundTotal?' of '+d.roundTotal:''} · on now</p><b class="nx-num" data-until="${d.roundEndsAt}">${mmss(d.roundEndsAt-now())}</b></div>`;
  const open=(d.polls||[]).filter(p=>!p.closed);
@@ -206,14 +206,83 @@ function people(){
 }
 
 // ---------- Passport ----------
+const pad=n=>String(n).padStart(2,'0');
+const hash=s=>{let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const PP_INK=['var(--red)','var(--blue)','var(--ink)'];
+const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const ppDate=t=>{const d=new Date(t);return isNaN(d)?'':pad(d.getUTCDate())+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear()};
+const PP_ICONS={
+  mic:'<rect x="-9" y="-22" width="18" height="28" rx="9"/><path d="M-15 -2a15 15 0 0 0 30 0M0 13v9M-8 22h16" fill="none" stroke="currentColor" stroke-width="4"/>',
+  card:'<rect x="-14" y="-20" width="28" height="40" transform="rotate(-10)" fill="none" stroke="currentColor" stroke-width="4"/><path d="M0 -9l7 9-7 9-7-9z" transform="rotate(-10)"/>',
+  peak:'<path d="M-24 18L-6 -14L4 2L10 -6L24 18Z"/>',
+  fork:'<path d="M-10 -22v14a5 5 0 0 0 10 0v-14M-5 -22v14M-5 -4v26M12 -22c-8 6-8 20 0 22v22" fill="none" stroke="currentColor" stroke-width="4"/>',
+  note:'<path d="M-6 12V-18l20-5v28" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="-12" cy="13" r="7"/><circle cx="8" cy="8" r="7"/>',
+  star:'<path d="M0 -22l6 14 15 1-11 10 4 15-14-8-14 8 4-15-11-10 15-1z"/>'
+};
+const ppIcon=title=>{const t=String(title).toLowerCase();return t.includes('pitch')?'mic':/wild|card|game/.test(t)?'card':/road|hike|walk/.test(t)?'peak':/menu|dinner|food/.test(t)?'fork':/beat|music|sing/.test(t)?'note':'star'};
+function stampSVG(st,uid){
+  const seed=hash((st.event||'')+'|'+(st.edition||'')),ink=/pitch/i.test(st.title)?PP_INK[0]:seed%5===0?PP_INK[2]:PP_INK[(seed>>1)%2],shape=(seed>>3)%4,rot=((seed>>6)%25)-12;
+  const title=esc(String(st.title||'OffScript').toUpperCase().replace(/[.:]+$/,'').slice(0,16)),ed='ED. '+esc(String(st.edition||'').toUpperCase().slice(0,6)),date=esc(ppDate(st.at));
+  const fsz=title.length>11?20:title.length>8?24:28,icon=`<g transform="translate(100 ${shape===1?66:72}) scale(.95)" fill="currentColor">${PP_ICONS[ppIcon(st.title)]}</g>`;
+  const T=(x,y,size,txt,font='var(--display)',w=400,ls=0)=>`<text x="${x}" y="${y}" text-anchor="middle" fill="currentColor" style="font:${w} ${size}px/1 ${font};letter-spacing:${ls}em">${txt}</text>`;
+  let body='';
+  if(shape===0){body=`<circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="6"/><circle cx="100" cy="100" r="68" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <path id="${uid}-t" d="M24 100a76 76 0 0 1 152 0" fill="none"/><path id="${uid}-b" d="M18 100a82 82 0 0 0 164 0" fill="none"/>
+    <text fill="currentColor" style="font:700 12px/1 var(--body);letter-spacing:.2em"><textPath href="#${uid}-t" startOffset="50%" text-anchor="middle">OFFSCRIPT · GHANA</textPath></text>
+    <text fill="currentColor" style="font:700 12px/1 var(--body);letter-spacing:.2em"><textPath href="#${uid}-b" startOffset="50%" text-anchor="middle">ATTENDED · ${date}</textPath></text>
+    ${icon}${T(100,124,fsz,title)}${T(100,145,12,ed,'var(--body)',700,.14)}`}
+  else if(shape===1){body=`<path d="M22 22h156v40a10 10 0 0 0 0 20v96H22V82a10 10 0 0 0 0-20z" fill="none" stroke="currentColor" stroke-width="6"/><rect x="34" y="34" width="132" height="132" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
+    ${T(100,52,11,'OFFSCRIPT · GHANA','var(--body)',700,.18)}${icon}${T(100,118,fsz,title)}${T(100,136,12,ed+' · '+date,'var(--body)',700,.06)}
+    <rect x="40" y="144" width="120" height="20" fill="currentColor"/><text x="100" y="159" text-anchor="middle" style="font:700 12px/1 var(--body);letter-spacing:.24em;fill:var(--chalk)">ADMITTED</text>`}
+  else if(shape===2){body=`<path d="M100 8l80 46v92l-80 46-80-46V54z" fill="none" stroke="currentColor" stroke-width="6"/><path d="M100 26l64 37v74l-64 37-64-37V63z" fill="none" stroke="currentColor" stroke-width="2"/>
+    ${T(100,52,10,'OFFSCRIPT','var(--body)',700,.24)}${icon}${T(100,120,fsz,title)}${T(100,138,11,ed,'var(--body)',700,.14)}${T(100,152,10,date,'var(--body)',700,.1)}`}
+  else{body=`<ellipse cx="100" cy="100" rx="94" ry="74" fill="none" stroke="currentColor" stroke-width="6"/><ellipse cx="100" cy="100" rx="80" ry="60" fill="none" stroke="currentColor" stroke-width="2"/>
+    ${T(100,52,9,'ARRIVAL','var(--body)',700,.3)}<g transform="translate(0 -2) scale(.85)" style="transform-origin:100px 72px">${icon}</g>${T(100,112,fsz,title)}${T(100,130,10,ed+' · '+date,'var(--body)',700,.06)}`}
+  return `<svg class="pp-stamp" viewBox="0 0 200 200" aria-hidden="true" focusable="false" style="color:${ink};--r:${rot}deg"><g filter="url(#pp-ink)">${body}</g>${st.verifiedDate?'':`<text x="100" y="108" text-anchor="middle" transform="rotate(-24 100 100)" style="font:400 44px/1 var(--display);fill:var(--smoke);opacity:.8">TEST</text>`}</svg>`;
+}
+
 function passport(){
  const d=st.d,e=d.event,t=d.ticket;
- return `<section class="nx-hello"><p class="ui-kicker">Passport</p><h1 class="nx-h1" style="margin-top:12px">Your stamps.</h1></section>
- <div class="nx-card nx-card--yellow" style="margin-top:18px"><p class="nx-label">${esc(e.title)} ${esc(e.edition)}</p><h2 class="nx-h2" style="margin-top:8px">${e.phase==='completed'&&t.checkedIn?'Stamp ready.':t.checkedIn?'Stamp after the night.':'Check in to earn it.'}</h2><p>${e.phase==='completed'&&t.checkedIn?'Save it to your Passport book on this phone.':'Every OffScript night you attend adds a stamp to your book.'}</p><div class="nx-actions"><a class="btn btn--ink" href="/pass/classic/?event=${esc(st.event)}">Open Passport book</a></div></div>
- <div class="nx-section"><span class="ui-kicker">This phone</span></div>
- <ul class="nx-list"><li><span class="nx-av c1" aria-hidden="true">P</span><div><b>Passkeys and private code</b><small>Open your pass with your face or fingerprint next time</small></div><a class="nx-link" href="/pass/classic/?event=${esc(st.event)}">Set up</a></li>
- <li><span class="nx-av c2" aria-hidden="true">×</span><div><b>Sign out of this phone</b><small>Use your link or code to open it again</small></div><button class="nx-link" id="logout">Sign out</button></li></ul>
- ${sticker(19,104,'right:8px;top:130px;transform:rotate(-7deg)')}`;
+ return `<section class="nx-hello"><p class="ui-kicker">Passport</p><h1 class="nx-h1" style="margin-top:12px">Your stamps.</h1><p class="nx-sub">Tap the cover to open your book.</p></section>
+ <section class="nx-passport-room" aria-label="Passport book"><div id="passport-book" class="pp" aria-label="Offscript passport"></div><div id="pp-feedback" role="status" class="nx-muted"></div><div id="pp-follow"></div></section>
+ <div class="nx-card nx-card--yellow" style="margin-top:18px"><p class="nx-label">${esc(e.title)} ${esc(e.edition)}</p><h2 class="nx-h2" style="margin-top:8px">${e.pilot?'Pilot attendance only.':e.phase==='completed'&&t.checkedIn?'Stamp after verification.':t.checkedIn?'Stamp after the night.':'Check in to earn it.'}</h2><p>${e.pilot?'You can explore the book, but test attendance cannot create real stamps.':'Every verified Offscript night can add a stamp to your book on this device.'}</p><div class="nx-actions"><button class="btn btn--ink" id="pp-save" hidden>Save attendance stamp</button></div></div>
+ <div class="nx-card"><h2 class="nx-h3">Your device</h2><p>Stamps stay on this browser until you remove them. Passkeys and private-code recovery are available under account tools.</p><div class="nx-actions"><a class="btn btn--ghost" href="/pass/classic/?event=${esc(st.event)}">Account tools (classic)</a><button class="btn btn--ghost" id="pp-delete" hidden>Delete my Passport</button><button class="nx-link" id="logout">Sign out</button></div></div>`;
+}
+let ppPage=0,ppData=null,ppEvent=null;
+function bindPassport(){
+ const host=$('passport-book');if(!host)return;
+ const slug=st.event;
+ if(ppEvent!==slug){ppEvent=slug;ppPage=0;ppData=null}
+ if(!ppData)host.innerHTML='<div class="nx-wait" role="status">Opening your book…</div>';
+ else drawPassport(host,ppData);
+ api('passport').then(r=>{if(st.tab!=='passport'||st.event!==slug||!host.isConnected)return;const d=r.data;const same=JSON.stringify(ppData)===JSON.stringify(d);ppData=d;if(!same||!host.querySelector('.pp-book'))drawPassport(host,d);else passportActions(d)}).catch(x=>{if(host.isConnected)$('pp-feedback').textContent=x.message});
+}
+function passportActions(d){
+ const save=$('pp-save'),del=$('pp-delete');
+ if(save)save.hidden=!(d.eligible&&!d.saved&&!d.pilot);
+ if(del)del.hidden=!(d.stamps?.length&&!d.pilot);
+ const f=$('pp-follow');if(f)f.innerHTML=d.followUps?.length?`<div class="nx-card"><h2 class="nx-h3">Mutual follow-ups</h2><p>People you both chose to connect with:</p><p>${d.followUps.map(x=>esc(x.alias)).join(' · ')}</p></div>`:'';
+ if(save)save.onclick=()=>savePassport(save);
+ if(del)del.onclick=()=>busy(del,async()=>{if(!confirm('Delete the Passport history stored for this browser?'))return;await api('passport-delete',{confirmed:true});ppData=null;ppPage=0;bindPassport();toast('Passport removed.')});
+}
+async function savePassport(btn){return busy(btn,async()=>{if(!confirm('Save this verified attendance stamp on this browser?'))return;await api('passport-stamp',{consent:true});ppData=null;ppPage=2;bindPassport();toast('Attendance stamp saved.')})}
+function drawPassport(host,d){
+ const stamps=d.stamps||[],name=st.d.ticket.name,ready=!!(d.eligible&&!d.saved&&!d.pilot),guil='<div class="pp-guil" aria-hidden="true"></div>';
+ const cover=`<div class="pp-cover"><span class="pp-cover-k">OFFSCRIPT · GHANA</span><div class="pp-emblem"><svg viewBox="0 0 202.2 185.4" aria-hidden="true"><use href="#os-logo"/></svg></div><b class="pp-cover-t">PASSPORT</b><i class="pp-cover-s">Beyond the usual.</i><span class="pp-strap" aria-hidden="true"></span>${ready?'<span class="pp-cover-ready">1 stamp ready.</span>':''}</div>`;
+ const inside=`<div class="pp-page pp-inside">${guil}<p class="pp-inside-t">This passport belongs to someone who went off script.</p><p class="pp-inside-s">If found, please return them to good company.</p><span class="pp-fine">Issued by Offscript Ghana</span></div>`;
+ const blank=i=>`<div class="pp-page pp-blank">${guil}<div class="pp-wm"><svg viewBox="0 0 202.2 185.4" aria-hidden="true"><use href="#os-logo"/></svg></div><p class="pp-blank-t">Keep this page for the next good story.</p><span class="pp-pno">${pad(i)}</span></div>`;
+ const no='OS-'+String(hash(st.d.ticket.code+'pp')%1e6).padStart(6,'0'),since=stamps.length?ppDate(Math.min(...stamps.map(s=>s.at))):'Your first night';
+ const leaves=[{front:cover,back:inside},{front:`<div class="pp-page pp-id">${guil}<header class="pp-ph"><span>Offscript Passport</span><span>${esc(no)}</span></header><div class="pp-id-grid"><div class="pp-photo">${sticker(19,88)}</div><dl><dt>Holder</dt><dd class="pp-name">${esc(name)}</dd><dt>Member since</dt><dd>${esc(since)}</dd><dt>Stamps</dt><dd>${stamps.length}</dd><dt>Home</dt><dd>Good company</dd></dl></div><div class="pp-sign"><span>Signature</span><i>${esc(name.split(/\s+/)[0])}</i></div></div>`,back:blank(1)}];
+ const count=Math.max(2,Math.ceil((stamps.length+1)/4));
+ for(let pg=0;pg<count;pg++){let cells='';for(let k=0;k<4;k++){const i=pg*4+k,s=stamps[i];cells+=s?`<div class="pp-slot is-full" aria-label="${esc(s.title+' '+s.edition)}"><div class="pp-stamp-wrap">${stampSVG(s,'nx-pp-'+i)}</div><span class="pp-cap">${esc(s.title)} · ${esc(s.edition)}</span></div>`:i===stamps.length&&ready?'<button type="button" class="pp-slot is-ready" data-pp-stamp><span class="pp-press"></span><b>Stamp it.</b><span>Save verified attendance.</span></button>':`<div class="pp-slot is-empty"><span>№ ${pad(i+1)}</span></div>`};leaves.push({front:`<div class="pp-page pp-visa">${guil}<header class="pp-ph"><span>Stamps</span><span>Page ${pg+1}</span></header><div class="pp-grid">${cells}</div></div>`,back:blank(pg+2)})}
+ leaves.push({front:`<div class="pp-page pp-rules">${guil}<header class="pp-ph"><span>House rules</span><span>Read me</span></header><ol><li>Show up.</li><li>Say hi first.</li><li>Phones down when asked.</li><li>Leave with one new name.</li></ol><p class="pp-rules-s">See you at the next edition.</p></div>`,back:blank(count+2)});
+ host.innerHTML=`<div class="pp-stage"><div class="pp-book">${leaves.map((l,i)=>`<section class="pp-leaf" data-leaf="${i}"><div class="pp-face pp-front">${l.front}</div><div class="pp-face pp-back">${l.back}</div></section>`).join('')}</div></div><div class="pp-ctl"><button data-pp-prev aria-label="Previous page">Back</button><span class="pp-where" data-pp-where role="status"></span><button data-pp-next aria-label="Next page">Next</button><button data-pp-close>Close</button></div>`;
+ const sync=()=>{ppPage=Math.max(0,Math.min(leaves.length-1,ppPage));const wide=matchMedia('(min-width:900px)').matches;host.classList.toggle('is-wide',wide);host.classList.toggle('is-open',ppPage>0);host.querySelectorAll('.pp-leaf').forEach((l,i)=>{const turned=i<ppPage;l.classList.toggle('is-turned',turned);l.style.zIndex=turned?i+1:leaves.length-i+1;l.querySelector('.pp-front').inert=i!==ppPage;l.querySelector('.pp-back').inert=true;l.setAttribute('aria-hidden',String(i!==ppPage&&!(wide&&i===ppPage-1)))});const cover=host.querySelector('[data-leaf="0"] .pp-front');cover.setAttribute('role','button');cover.tabIndex=ppPage===0?0:-1;cover.setAttribute('aria-label','Open your Offscript Passport');host.querySelector('[data-pp-where]').textContent=ppPage===0?'Closed':ppPage===1?'Your details':ppPage===leaves.length-1?'House rules':'Stamps · page '+(ppPage-1);host.querySelector('[data-pp-prev]').disabled=ppPage===0;host.querySelector('[data-pp-next]').disabled=ppPage===leaves.length-1;host.querySelector('[data-pp-close]').hidden=ppPage===0};
+ const go=n=>{ppPage=n;sync();if(ppPage>0)host.querySelector('[data-pp-next]').focus({preventScroll:true})};
+ host.onclick=e=>{const b=e.target.closest('button,[data-leaf="0"] .pp-front');if(!b)return;if(b.matches('[data-pp-stamp]'))savePassport(b);else if(b.matches('[data-pp-next]'))go(ppPage+1);else if(b.matches('[data-pp-prev]'))go(ppPage-1);else if(b.matches('[data-pp-close]'))go(0);else if(ppPage===0)go(1)};
+ host.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(ppPage+(e.key==='ArrowRight'?1:-1))}else if(ppPage===0&&(e.key==='Enter'||e.key===' ')&&e.target.closest('.pp-front')){e.preventDefault();go(1)}};
+ let x=null;host.onpointerdown=e=>{if(e.target.closest('.pp-stage'))x=e.clientX};host.onpointerup=e=>{if(x===null)return;const dx=e.clientX-x;x=null;if(Math.abs(dx)>50&&ppPage>0)go(ppPage+(dx<0?1:-1))};host.onpointercancel=()=>x=null;
+ sync();passportActions(d);
 }
 
 // ---------- Tune your night ----------

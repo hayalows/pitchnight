@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from harness import Sim, Ev
 from scenarios import name, phone, tune_some, TAGS
 random.seed(3)
-PORT = 18800; O = f'http://localhost:{PORT}'; OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/night-ui-shots'
+PORT = 18802; O = f'http://localhost:{PORT}'; OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/night-ui-shots'
 os.makedirs(OUT, exist_ok=True)
 sim = Sim(PORT)
 sim.clock('2027-01-10T12:00:00Z')
@@ -31,8 +31,24 @@ except Exception as e: print('bootstrap', getattr(e, 'code', e))
 # fake camera showing the QR of a guest who is not in yet
 door_guest = ev.guests[40]
 adm = ev.dash(door_guest)['admission']
-subprocess.run(['node', '-e', f"""const qr=require(process.cwd()+'/pass/node_modules/qrcode-generator');const q=qr(0,'M');q.addData('{adm}');q.make();const n=q.getModuleCount(),s=12,m=4;let out='P2\\n'+((n+2*m)*s)+' '+((n+2*m)*s)+'\\n255\\n';for(let y=0;y<(n+2*m)*s;y++){{const r=[];for(let x=0;x<(n+2*m)*s;x++){{const c=Math.floor(x/s)-m,rr=Math.floor(y/s)-m;r.push(c>=0&&rr>=0&&c<n&&rr<n&&q.isDark(rr,c)?0:255)}}out+=r.join(' ')+'\\n'}}require('fs').writeFileSync('/tmp/qr.pgm',out)"""], check=True)
-subprocess.run('ffmpeg -y -loglevel error -loop 1 -i /tmp/qr.pgm -vf "scale=640:640,pad=960:720:160:40:white,format=yuv420p" -t 4 -r 10 /tmp/qr.y4m', shell=True, check=True)
+# Portable fake camera Y4M, no ffmpeg dependency. QR contains synthetic admission only.
+import pathlib,tempfile
+camera=str(pathlib.Path(tempfile.gettempdir())/'offscript-v25-qr.y4m')
+matrix=json.loads(subprocess.check_output(['node','-e',"const q=require('./pass/node_modules/qrcode-generator')(0,'M');q.addData(process.argv[1]);q.make();console.log(JSON.stringify(Array.from({length:q.getModuleCount()},(_,y)=>Array.from({length:q.getModuleCount()},(_,x)=>q.isDark(y,x)))))",adm]))
+n=len(matrix);scale=640//(n+8);side=scale*(n+8);w,h=960,720
+frame=bytearray([235])*(w*h)
+left=(w-side)//2;top=(h-side)//2
+for y in range(n):
+ for x in range(n):
+  if matrix[y][x]:
+   for r in range(scale):
+    at=(top+(y+4)*scale+r)*w+left+(x+4)*scale
+    frame[at:at+scale]=bytes([16])*scale
+uv=bytes([128])*(w*h//2)
+with open(camera,'wb') as out:
+ out.write(b'YUV4MPEG2 W960 H720 F10:1 Ip A1:1 C420jpeg\n')
+ for _ in range(40):out.write(b'FRAME\n'+frame+uv)
+
 
 errors = []; report = []
 def add_session(ctx, g):
@@ -50,7 +66,7 @@ def shot(pg, tag, full=True):
     pg.wait_for_timeout(250); check(pg, tag); pg.screenshot(path=f'{OUT}/{tag}.png', full_page=full)
 
 with sync_playwright() as pw:
-    br = pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'), headless=True, args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=/tmp/qr.y4m'])
+    br = pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'), headless=True, args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture='+camera])
     # ---- Guest: fresh link at 390 ----
     c = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2); pg = c.new_page(); watch(pg, 'guest')
     pg.goto(f'{O}/pass/?event={EV}#code={fresh["code"]}&claim={fresh["claim"]}')

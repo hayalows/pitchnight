@@ -1,5 +1,10 @@
 """Synthetic event harness for OffScript Pass: real Worker + OAGO 9 on a controllable clock."""
-import json, urllib.request, urllib.error, http.cookiejar, random, time
+import json, urllib.request, urllib.error, http.cookiejar, random, time, socket
+# Local test-only: skip IPv6 when simulator is bound to IPv4 on Windows.
+_original_getaddrinfo=socket.getaddrinfo
+def _getaddrinfo(host,port,*a,**kw):
+    return _original_getaddrinfo('127.0.0.1' if host=='localhost' else host,port,*a,**kw)
+socket.getaddrinfo=_getaddrinfo
 
 class Sim:
     def __init__(s, port=18800):
