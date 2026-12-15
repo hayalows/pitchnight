@@ -1,0 +1,5 @@
+import http from 'node:http';import fs from 'node:fs';import {DatabaseSync} from 'node:sqlite';import worker from '../edge.generated.mjs';
+const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
+const store={prepare(sql){return{bind(...a){return{first:async()=>db.prepare(sql).get(...a)??null,run:async()=>({meta:{changes:Number(db.prepare(sql).run(...a).changes)}})}}}}};
+const env={PASS_DB:store,PASS_SECRET:'fictional-local-only-32-bytes-long',PASS_ADMIN_KEY:'fictional-admin',PASS_ISSUER_KEY:'fictional-issuer',PASS_SCANNER_KEY:'fictional-scanner',PASS_HOST_KEY:'fictional-host',PASS_LOCAL:'1'};
+http.createServer(async(req,res)=>{try{const chunks=[];for await(const c of req)chunks.push(c);const r=await worker.fetch(new Request('http://localhost:18794'+req.url,{method:req.method,headers:req.headers,body:chunks.length?Buffer.concat(chunks):undefined}),env,{});res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()))}catch(e){res.writeHead(500);res.end('Fixture error')}}).listen(18794,'127.0.0.1');

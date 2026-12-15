@@ -11,3 +11,6 @@ pass/webauthn.generated.mjs
 .dev.vars
 .dev.vars.*
 .wrangler/
+
+# Private OAGO runtime: generated only at release time
+pass/oago-runtime.generated.mjs
