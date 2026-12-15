@@ -79,9 +79,9 @@ async function refresh(first=false){
  if(first){startLoops();if(!st.d.profile?.saved&&!st.d.ticket.checkedIn&&new URL(location.href).searchParams.get('tune')==='1')st.tune=newDraft()}
  render();
 }
-function startLoops(){stopLoops();st.poller=setInterval(()=>{if(!document.hidden&&!st.tune)refresh().catch(()=>{})},8000);st.timer=setInterval(tick,1000)}
+function startLoops(){stopLoops();st.poller=setInterval(()=>{if(!document.hidden&&!st.tune&&!document.querySelector('[aria-busy=true],.nx-over'))refresh().catch(()=>{})},8000);st.timer=setInterval(tick,1000)}
 function stopLoops(){clearInterval(st.poller);clearInterval(st.timer)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.d&&!st.tune)refresh().catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.d&&!st.tune&&!document.querySelector('[aria-busy=true],.nx-over'))refresh().catch(()=>{})});
 window.addEventListener('online',()=>{if(st.d)refresh().catch(()=>{})});
 function tick(){document.querySelectorAll('[data-until]').forEach(n=>{n.textContent=mmss(Number(n.dataset.until)-now())});
  const d=st.d;if(!d)return;if(d.activity&&d.activity.endsAt<now()){d.activity=null;render()}}
@@ -217,7 +217,7 @@ function passport(){
 }
 
 // ---------- Tune your night ----------
-const newDraft=()=>{const p=st.d.profile||{};return {step:p.consent===false&&p.saved?1:1,consent:p.consent!==false,nickname:p.nickname||'',interests:[...(p.interests||[])].filter(x=>TAGS.includes(x)),goal:p.goal||'',participation:p.participation||'',helpNeed:p.helpNeed||'',helpOffer:p.helpOffer||'',playConsent:!!p.playConsent,followUpConsent:!!p.followUpConsent}};
+const newDraft=()=>{const p=st.d.profile||{};return {step:p.consent===false&&p.saved?1:1,consent:p.saved?p.consent===true:null,nickname:p.nickname||'',interests:[...(p.interests||[])].filter(x=>TAGS.includes(x)),customInterests:[...(p.interests||[])].filter(x=>!TAGS.includes(x)).slice(0,3),goal:p.goal||'',participation:p.participation||'',helpNeed:p.helpNeed||'',helpOffer:p.helpOffer||'',playConsent:!!p.playConsent,followUpConsent:!!p.followUpConsent}};
 const STEPS=5;
 function tuneView(){
  const s=st.tune,bar=`<div class="nx-progress" aria-label="Step ${s.step} of ${STEPS}">${Array.from({length:STEPS},(_,i)=>`<span class="${i+1<s.step?'on':i+1===s.step?'now':''}"></span>`).join('')}</div>`;
@@ -226,10 +226,10 @@ function tuneView(){
  const lock=t=>`<p class="nx-privacy">${icon('i-lock')}<span>${t}</span></p>`;
  let body='';
  if(s.step===1)body=`<p class="nx-label nx-muted">1 of 5 · Your choice</p><h1 class="nx-q">Share a little?</h1><p class="nx-muted">We use a few taps to seat you near good company. Your pass works either way.</p>
-  ${chips([['yes','Yes, tune my night'],['no','No thanks, keep it private']],v=>(v==='yes')===s.consent,'consent')}
+  ${chips([['yes','Yes, tune my night'],['no','No thanks, keep it private']],v=>s.consent!==null&&(v==='yes')===s.consent,'consent')}
   <label class="ui-field" style="margin-top:22px">Name others see (optional)<input id="nick" maxlength="40" value="${esc(s.nickname)}" placeholder="${esc(st.d.ticket.name.split(' ')[0])}" ${s.consent?'':'disabled'}></label>
   ${lock('Others only see a guest number and this name. Never your phone or surname.')}`;
- if(s.step===2)body=`<p class="nx-label nx-muted">2 of 5 · Interests</p><h1 class="nx-q">What are you into?</h1><p class="nx-muted">Pick a few. People who share one may sit near you.</p>${chips(TAGS.map(t=>[t,cap(t)]),v=>s.interests.includes(v),'tag')}${lock('Only the planner sees your picks. The team sees totals, never names.')}`;
+ if(s.step===2)body=`<p class="nx-label nx-muted">2 of 5 · Interests</p><h1 class="nx-q">What are you into?</h1><p class="nx-muted">Pick a few. People who share one may sit near you.</p>${chips(TAGS.map(t=>[t,cap(t)]),v=>s.interests.includes(v),'tag')}${s.customInterests.length?`<h2 class="nx-label" style="margin-top:20px">Your saved custom interests</h2>${chips(s.customInterests.map(t=>[t,t+' ×']),()=>true,'custom')}`:''}${lock('Only the planner sees your picks. The team sees totals, never names.')}`;
  if(s.step===3)body=`<p class="nx-label nx-muted">3 of 5 · Your night</p><h1 class="nx-q">Why are you coming?</h1>${chips(GOALS,v=>s.goal===v,'goal','nx-chip--y')}<h2 class="nx-label" style="margin:26px 0 0">I enjoy</h2>${chips(PREFS,v=>s.participation===v,'part','nx-chip--b')}`;
  if(s.step===4)body=`<p class="nx-label nx-muted">4 of 5 · Skill swap · optional</p><h1 class="nx-q">Trade a skill.</h1><p class="nx-muted">Pick one of each, or skip. We try to put you at a table with a match.</p>
   <div class="nx-swap"><div><h3>I could use help with</h3>${chips(HELP.map(t=>[t,cap(t)]),v=>s.helpNeed===v,'need','nx-chip--y')}</div><div><h3>I can help with</h3>${chips(HELP.map(t=>[t,cap(t)]),v=>s.helpOffer===v,'offer','nx-chip--b')}</div></div>${lock('Used only to plan groups. Helping is a chat, not a promise of work.')}`;
@@ -238,27 +238,28 @@ function tuneView(){
   <label class="ui-check nx-card"><input type="checkbox" id="follow" ${s.followUpConsent?'checked':''}><span><b>Follow-up.</b> After the night, suggest a follow-up only when we both chose it and already said hi.</span></label>
   ${lock('No contact details are ever shared.')}`;
  return `<header class="nx-top">${logo}<div class="nx-evt"><b>Tune your night</b><button class="nx-link" id="tune-close" style="min-height:32px;padding:0">Close</button></div></header>${bar}${live}<form id="tune-form" novalidate>${body}</form><div style="height:40px"></div>
- <div class="nx-stepbar"><button class="btn btn--ghost" id="tune-back" type="button">${s.step===1?'Cancel':'Back'}</button><button class="btn" id="tune-next" type="button">${s.step===STEPS||(s.step===1&&!s.consent)?'Save':'Next'}</button></div>`;
+ <div class="nx-stepbar"><button class="btn btn--ghost" id="tune-back" type="button">${s.step===1?'Cancel':'Back'}</button><button class="btn" id="tune-next" type="button">${s.step===STEPS||(s.step===1&&s.consent===false)?'Save':'Next'}</button></div>`;
 }
 function bindTune(){
  const s=st.tune;window.scrollTo(0,0);
- const toggle=(attr,fn)=>app.querySelectorAll(`[data-${attr}]`).forEach(b=>b.addEventListener('click',()=>{fn(b.dataset[attr]);syncNick();app.innerHTML=tuneView();bindTune()}));
+ const toggle=(attr,fn)=>app.querySelectorAll(`[data-${attr}]`).forEach(b=>b.addEventListener('click',()=>{const value=b.dataset[attr];syncNick();fn(value);const y=window.scrollY;app.innerHTML=tuneView();bindTune();window.scrollTo(0,y);[...app.querySelectorAll(`[data-${attr}]`)].find(x=>x.dataset[attr]===value)?.focus({preventScroll:true})}));
  const syncNick=()=>{const n=$('nick');if(n)s.nickname=n.value};
  toggle('consent',v=>s.consent=v==='yes');toggle('tag',v=>{s.interests=s.interests.includes(v)?s.interests.filter(x=>x!==v):[...s.interests,v]});
+ toggle('custom',v=>s.customInterests=s.customInterests.filter(x=>x!==v));
  toggle('goal',v=>s.goal=s.goal===v?'':v);toggle('part',v=>s.participation=s.participation===v?'':v);
  toggle('need',v=>s.helpNeed=s.helpNeed===v?'':v);toggle('offer',v=>s.helpOffer=s.helpOffer===v?'':v);
  $('nick')?.addEventListener('input',syncNick);
  $('play')?.addEventListener('change',e=>s.playConsent=e.target.checked);$('follow')?.addEventListener('change',e=>s.followUpConsent=e.target.checked);
  $('tune-close').addEventListener('click',()=>{st.tune=null;render()});
  $('tune-back').addEventListener('click',()=>{syncNick();if(s.step===1){st.tune=null;render()}else{s.step--;app.innerHTML=tuneView();bindTune()}});
- $('tune-next').addEventListener('click',e=>{syncNick();if(s.step<STEPS&&!(s.step===1&&!s.consent)){s.step++;app.innerHTML=tuneView();bindTune();return}busy(e.currentTarget,()=>saveProfile(s.consent?{consent:true,nickname:s.nickname.trim(),interests:s.interests,goal:s.goal,participation:s.participation,helpConsent:!!(s.helpNeed||s.helpOffer),helpNeed:s.helpNeed,helpOffer:s.helpOffer,playConsent:s.playConsent,followUpConsent:s.followUpConsent}:{consent:false}))});
+ $('tune-next').addEventListener('click',e=>{syncNick();if(s.step===1&&s.consent===null){toast('Choose whether to share your preferences. Your pass works either way.',true);return}if(s.step<STEPS&&!(s.step===1&&!s.consent)){s.step++;app.innerHTML=tuneView();bindTune();return}busy(e.currentTarget,()=>saveProfile(s.consent?{consent:true,nickname:s.nickname.trim(),interests:s.interests,customInterests:s.customInterests,goal:s.goal,participation:s.participation,helpConsent:!!(s.helpNeed||s.helpOffer),helpNeed:s.helpNeed,helpOffer:s.helpOffer,playConsent:s.playConsent,followUpConsent:s.followUpConsent}:{consent:false}))});
 }
 async function saveProfile(body){await api('profile',body);st.tune=null;st.tag=null;await refresh();toast(body.consent?'Saved. Your night is tuned.':'Saved. Your preferences stay private.')}
 
 // ---------- Actions ----------
 function bind(){
  app.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();st.tab=b.dataset.go;setUrl();render();window.scrollTo(0,0)}));
- $('tune-start')?.addEventListener('click',()=>{st.tune=newDraft();if(!st.tune.consent)st.tune.consent=true;render()});
+ $('tune-start')?.addEventListener('click',()=>{st.tune=newDraft();render()});
  $('tune-edit')?.addEventListener('click',()=>{st.tune=newDraft();render()});
  $('tune-skip')?.addEventListener('click',e=>busy(e.currentTarget,()=>saveProfile({consent:false})));
  $('door-open')?.addEventListener('click',doorMode);
