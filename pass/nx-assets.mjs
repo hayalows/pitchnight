@@ -25,7 +25,7 @@ export async function addNightAssets(assets){
   '/pass/classic/':guestClassic,'/pass/team/classic/':teamClassic,
   '/pass/':[page('nx/guest.html'),'text/html; charset=utf-8'],
   '/pass/team/':[page('nx/team.html'),'text/html; charset=utf-8'],
-  '/pass/nx.css':[read('nx/nx.css'),'text/css; charset=utf-8'],
+  '/pass/nx.css':[read('nx/nx.css')+'\n'+read('nx/craft.css'),'text/css; charset=utf-8'],
   '/pass/nx-common.mjs':[read('nx/common.mjs'),'text/javascript; charset=utf-8'],
   '/pass/nx-guest.mjs':[read('nx/guest.mjs'),'text/javascript; charset=utf-8'],
   '/pass/nx-team.mjs':[read('nx/team.mjs'),'text/javascript; charset=utf-8'],

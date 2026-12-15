@@ -31,15 +31,18 @@ export async function call(path,body,{headers={},validator}={}){
 }
 
 let toastTimer;
-export function toast(msg,err=false){let t=$('nx-toast');if(!t){t=document.createElement('div');t.id='nx-toast';t.setAttribute('role',err?'alert':'status');document.body.append(t)}t.className='nx-toast'+(err?' err':'');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true},err?6000:3200)}
+export function toast(msg,err=false){let t=$('nx-toast');if(!t){t=document.createElement('div');t.id='nx-toast';document.body.append(t)}t.setAttribute('role',err?'alert':'status');t.className='nx-toast'+(err?' err':'');t.innerHTML=`<svg aria-hidden="true"><use href="#${err?'i-alert':'i-check'}"/></svg><span></span>`;t.querySelector('span').textContent=msg;t.hidden=false;t.classList.remove('nx-toast-out');void t.offsetWidth;t.classList.add('nx-toast-in');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.classList.add('nx-toast-out');toastTimer=setTimeout(()=>{t.hidden=true},reduced()?0:220)},err?6000:3200)}
+export const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Route changes animate through the View Transitions API where it exists; soft refreshes never animate.
+export const swap=fn=>{if(!document.startViewTransition||reduced()||document.hidden)return fn();try{return document.startViewTransition(fn)}catch{return fn()}};
 export const busy=async(btn,fn)=>{if(btn?.disabled)return;const label=btn?.innerHTML;if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true')}try{return await fn()}catch(e){toast(e.message||String(e),true)}finally{if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');if(label!==undefined&&btn.isConnected&&btn.dataset.keep!=='1')btn.innerHTML=label}}};
 
 // Overlay with focus trap; Escape closes.
 export function overlay(html,cls='',onClose){
  const prev=document.activeElement,o=document.createElement('div');o.className='nx-over '+cls;o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.innerHTML=html;document.body.append(o);
- const close=()=>{if(!o.isConnected)return;o.remove();document.removeEventListener('keydown',key);onClose?.();prev?.focus?.({preventScroll:true})};
+ const close=()=>{if(!o.isConnected||o.dataset.closing)return;o.dataset.closing='1';document.removeEventListener('keydown',key);const done=()=>{o.remove();onClose?.();prev?.focus?.({preventScroll:true})};if(reduced())return done();o.classList.add('is-out');setTimeout(done,200)};
  const key=e=>{if([...document.querySelectorAll('.nx-over')].at(-1)!==o)return;if(e.key==='Escape')close();if(e.key==='Tab'){const f=[...o.querySelectorAll('button,a,input,select,textarea')].filter(x=>!x.disabled);if(!f.length)return;if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===f.at(-1)){e.preventDefault();f[0].focus()}}};
- document.addEventListener('keydown',key);if(cls==='guest-pop')o.addEventListener('click',e=>{if(e.target===o)close()});o.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));setTimeout(()=>(o.querySelector('[autofocus]')||o.querySelector('button'))?.focus(),30);
+ document.addEventListener('keydown',key);if(/guest-pop|seat-pop|walk-pop/.test(cls))o.addEventListener('click',e=>{if(e.target===o&&!o.querySelector('form[data-dirty=true]'))close()});o.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));setTimeout(()=>(o.querySelector('[autofocus]')||o.querySelector('button'))?.focus(),30);
  return {el:o,close};
 }
 
