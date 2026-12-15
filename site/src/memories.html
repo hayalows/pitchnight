@@ -3,27 +3,7 @@
 <style>{{MEM_CSS}}
 /* The shelf of nights */
 .mh-hero{border-bottom:3px solid var(--ink);padding:clamp(44px,7vw,104px) 0 clamp(44px,6vw,88px)}
-.mh-hero-in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,80px);align-items:end}
-.mh-log{border:var(--line);background:var(--chalk);box-shadow:8px 8px 0 var(--ink);transform:rotate(1.5deg)}
-.mh-log header{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:var(--line);background:var(--ink);color:var(--paper);font:700 .72rem/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase}
-.mh-log header b{color:var(--yellow);font-weight:700}
-.mh-log ol{list-style:none;margin:0;padding:0}
-.mh-log li{border-bottom:1px solid var(--rule)}
-.mh-log li:last-child{border-bottom:0}
-.mh-log a,.mh-log .mh-wait{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;color:var(--ink);text-decoration:none}
-.mh-log a:hover{background:var(--yellow)}
-.mh-log .no{font:400 1.9rem/1 var(--display);color:var(--red)}
-.mh-log .what b{display:block;font:400 1.2rem/1.1 var(--display);text-transform:uppercase}
-.mh-log .what small{display:block;margin-top:4px;font:500 .84rem/1.35 var(--body);color:var(--smoke)}
-.mh-log .ct{font:700 .74rem/1.3 var(--body);letter-spacing:.1em;text-transform:uppercase;text-align:right}
-.mh-log .mh-wait{color:var(--smoke)}
-.mh-log .mh-wait .no{color:var(--rule);-webkit-text-stroke:1.5px var(--smoke)}
-.mh-log footer{padding:10px 16px;border-top:var(--line);font:italic 400 1.1rem/1.25 var(--serif);color:var(--red-text)}
 
-.mh-shelf{padding:clamp(56px,7vw,104px) 0}
-.mh-shelf-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:clamp(28px,4vw,48px)}
-.mh-shelf-head h2,.mh-ribbon-head h2{font:400 clamp(2.4rem,5.4vw,4.6rem)/1 var(--display);text-transform:uppercase;margin:0}
-.mh-shelf-head p,.mh-ribbon-head p{font:italic 400 clamp(1.2rem,2vw,1.6rem)/1.22 var(--serif);color:var(--red-text);margin:12px 0 0}
 .mh-albums{display:grid;gap:clamp(28px,4vw,48px)}
 .mh-album{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);border:3px solid var(--ink);background:var(--chalk);box-shadow:10px 10px 0 var(--ink)}
 .mh-cover{position:relative;display:block;min-height:clamp(300px,34vw,460px);background:var(--ink);overflow:hidden;border-right:3px solid var(--ink)}
@@ -37,9 +17,9 @@
 .mh-album:hover .mh-p3,.mh-cover:focus-visible .mh-p3{transform:translate(-4%,10%) rotate(-5deg)}
 .mh-copy{padding:clamp(24px,3.4vw,48px);display:flex;flex-direction:column;justify-content:center}
 .mh-meta{margin:0 0 14px;font:700 .74rem/1.3 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--smoke)}
-.mh-copy h3{font:400 clamp(2.6rem,5vw,4.4rem)/1 var(--display);text-transform:uppercase;margin:0}
-.mh-copy h3 a{color:var(--ink);text-decoration:none}
-.mh-copy h3 a:hover{color:var(--blue)}
+.mh-copy h2{font:400 clamp(2.6rem,5vw,4.4rem)/1 var(--display);text-transform:uppercase;margin:0}
+.mh-copy h2 a{color:var(--ink);text-decoration:none}
+.mh-copy h2 a:hover{color:var(--blue)}
 .mh-line{font:italic 400 clamp(1.25rem,2vw,1.6rem)/1.22 var(--serif);color:var(--red-text);margin:14px 0 22px}
 .mh-chips{list-style:none;margin:0 0 26px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .mh-chips li{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border:2px solid var(--ink);font:700 .72rem/1.3 var(--body);letter-spacing:.08em;text-transform:uppercase}
@@ -47,51 +27,45 @@
 .mh-actions{display:flex;flex-wrap:wrap;gap:14px}
 .mh-actions .btn{flex:0 0 auto}
 .mh-count{font-weight:500;letter-spacing:0;text-transform:none;opacity:.8}
-.mh-album--empty{background:var(--paper);box-shadow:10px 10px 0 var(--rule);border-style:dashed}
-.mh-cover--empty{background:var(--paper);border-right:3px dashed var(--ink);display:grid;place-items:center}
-.mh-cover--empty .mh-ed{-webkit-text-stroke:2px var(--rule)}
-.mh-empty-frame{position:relative;z-index:1;display:grid;place-items:center;width:58%;aspect-ratio:3/2;border:3px dashed var(--ink);background:var(--chalk);font:italic 400 clamp(1.4rem,2.6vw,2rem)/1.2 var(--serif);color:var(--red-text);transform:rotate(-3deg)}
 
-.mh-ribbon{padding:clamp(48px,6vw,88px) 0 clamp(56px,7vw,96px);border-top:3px solid var(--ink)}
-.mh-ribbon-head{margin-bottom:clamp(22px,3vw,34px)}
-.mh-ribbon .mem-frame a{display:block;height:clamp(200px,26vw,320px);position:relative;overflow:hidden}
-.mh-ribbon .mem-frame img{display:block;height:100%;width:auto;max-width:none;transition:transform .5s cubic-bezier(.22,1,.36,1),filter 1.3s cubic-bezier(.22,1,.36,1)}
-.mh-ribbon .mem-frame a:hover img{transform:scale(1.04)}
-.mh-ribbon .mem-frame a:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 
 @media (max-width:900px){
- .mh-hero-in{grid-template-columns:1fr}
- .mh-log{transform:none;max-width:560px}
  .mh-album{grid-template-columns:1fr}
  .mh-cover{border-right:0;border-bottom:3px solid var(--ink);min-height:clamp(260px,70vw,420px)}
- .mh-cover--empty{border-bottom:3px dashed var(--ink)}
- .mh-shelf-head{flex-direction:column;align-items:flex-start}
 }
 @media (prefers-reduced-motion:reduce){.mh-p{transition:none}.mh-album:hover .mh-p{transform:none}}
+/* Photo-first archive, one card per completed night. */
+.mh-room{padding:clamp(24px,4vw,58px) 0 clamp(40px,5vw,72px)}
+.mh-mast{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(20px,3vw,36px)}
+.mh-mast .mem-title{font-size:clamp(2.85rem,6.8vw,6.8rem);line-height:.98}
+.mh-mast .mem-kick{margin-bottom:10px}
+.mh-intro{max-width:32ch;margin:0;font-size:1rem;line-height:1.5}
+.mh-intro strong{display:block;margin-top:6px;color:var(--blue);font-size:.9rem}
+.mh-room .mh-album{grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr);box-shadow:6px 6px 0 var(--ink)}
+.mh-room .mh-cover{min-height:clamp(300px,35vw,480px)}
+.mh-room .mh-p{width:53%;border-width:5px;border-bottom-width:16px}
+.mh-room .mh-copy{padding:clamp(18px,3vw,38px)}
+.mh-room .mh-copy h2{font-size:clamp(2rem,4.2vw,3.8rem)}
+.mh-room .mh-line{margin:10px 0 16px}
+.mh-room .mh-chips{margin-bottom:18px;gap:6px}
+.mh-room .mh-chips li{border:1px solid var(--rule);letter-spacing:0;text-transform:none;padding:6px 8px;font-size:.85rem}
+.mh-room .mh-actions{gap:10px}
+.mh-room .mh-actions .btn{min-height:48px}
+.mh-next-note{padding:clamp(28px,4vw,52px) 0;border-bottom:1px solid var(--rule)}
+.mh-next-note-in{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.mh-next-note .mem-kick{margin:0 0 8px}
+.mh-next-note h2{font:400 clamp(1.8rem,4vw,3rem)/1.05 var(--display);text-transform:uppercase;margin:0}
+.mh-next-note p:not(.mem-kick){margin:8px 0 0}
+@media(max-width:900px){.mh-room .mh-album{grid-template-columns:1fr}.mh-room .mh-cover{min-height:clamp(210px,57vw,400px)}.mh-mast{display:block}.mh-intro{margin-top:10px;max-width:none}.mh-intro strong{display:inline;margin-left:4px}.mh-room .mh-chips{display:none}.mh-room .mh-copy h2{font-size:clamp(1.9rem,7vw,3rem)}.mh-room .mh-copy .mh-meta{margin:0 0 7px}.mh-room .mh-line{margin:8px 0 14px}.mh-room .mh-actions .btn{flex:1 1 auto;justify-content:center;white-space:nowrap}}
+@media(max-width:420px){.mh-room .mh-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mh-room .mh-actions .btn{font-size:.72rem;padding:10px 8px}.mh-room .mh-count{display:none}.mh-next-note-in{align-items:flex-start;flex-direction:column}.mh-room .mh-p3{top:42%}}
 </style></head><body data-page="memories">
 {{HEADER}}
 <main id="main" class="mem">
-<section class="mh-hero" aria-labelledby="mh-title"><div class="wrap mh-hero-in">
- <div>
-  <p class="mem-kick"><i aria-hidden="true"></i>Memories</p>
-  <h1 class="mem-title" id="mh-title">Every night,<br><span>kept.</span></h1>
-  <p class="mem-serif">One roll for every OffScript night.</p>
-  <p class="mem-lede">Pick a night and step back in. Each one has its own page, its own story and its own replay.</p>
- </div>
- <div class="mh-log" aria-label="Every roll so far">
-  <header><span>The lab log</span><b>{{MH_NIGHTS}} {{MH_NIGHTS_WORD}} · {{MH_PHOTOS}} photos</b></header>
-  <ol>{{MH_LOG}}</ol>
-  <footer>Every roll gets its own page.</footer>
- </div>
-</div></section>
-<section class="mh-shelf" aria-labelledby="mh-shelf-t"><div class="wrap">
- <div class="mh-shelf-head"><div><h2 id="mh-shelf-t">The nights.</h2><p>Open one. Play it. Find yourself.</p></div></div>
+<section class="mh-hero mh-room" aria-labelledby="mh-title"><div class="wrap">
+ <div class="mh-mast"><div><p class="mem-kick"><i aria-hidden="true"></i>Memories</p><h1 class="mem-title" id="mh-title">Every night, <span>kept.</span></h1></div><p class="mh-intro">The people, the conversations, the moments in between. <strong>{{MH_NIGHTS}} {{MH_NIGHTS_WORD}} · {{MH_PHOTOS}} photos</strong></p></div>
  <div class="mh-albums">{{MH_SHELF}}</div>
 </div></section>
-<section class="mh-ribbon" aria-labelledby="mh-ribbon-t">
- <div class="wrap mh-ribbon-head"><h2 id="mh-ribbon-t">From every night.</h2><p>A few favourites. Tap one to open its night.</p></div>
- <div class="mem-strip"><div class="mem-strip-scroll" tabindex="0" role="region" aria-label="Favourite photos from every night. Scroll sideways."><ol>{{MH_RIBBON}}</ol></div><div class="wrap mem-strip-ctrl"><button type="button" data-dir="-1" aria-label="Scroll back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-dir="1" aria-label="Scroll on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
-</section>
+<section class="mh-next-note" aria-label="Next edition"><div class="wrap mh-next-note-in"><div><p class="mem-kick"><i aria-hidden="true"></i>Next roll</p><h2>See you at the next one.</h2><p>Edition {{MH_NEXT_ED}} is on the way.</p></div><a class="btn" href="/#list" data-os-list>Get on the list <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div></section>
 <section class="mem-note" aria-labelledby="mem-note-t"><div class="wrap"><div class="mem-note-in">
  <h2 id="mem-note-t">Spot yourself?</h2>
  <div><p>Share the photos you love. If there is a photo of you that you would rather we took down, email us and we will remove it.</p><a href="mailto:offscript.beyondtheusual@gmail.com?subject=OffScript%20photo">offscript.beyondtheusual@gmail.com</a></div>
@@ -99,23 +73,5 @@
 </main>
 {{FOOTER}}
 <script>{{SITE_JS}}</script>
-<script>
-(function(){
-  var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.documentElement.classList.add("js-mem");
-  var frames=[].slice.call(document.querySelectorAll(".mem-frame"));
-  if(reduce||!("IntersectionObserver" in window))frames.forEach(function(f){f.classList.add("is-dev")});
-  else{var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var f=e.target;setTimeout(function(){f.classList.add("is-dev")},(+f.dataset.k||0)%4*120);io.unobserve(f)}})},{threshold:.35});frames.forEach(function(f){io.observe(f)})}
-  [].forEach.call(document.querySelectorAll(".mem-strip"),function(strip){
-    var sc=strip.querySelector(".mem-strip-scroll");
-    strip.querySelectorAll("[data-dir]").forEach(function(b){b.addEventListener("click",function(){sc.scrollBy({left:+b.dataset.dir*sc.clientWidth*.8,behavior:reduce?"auto":"smooth"})})});
-    var down=null,moved=false;
-    sc.addEventListener("pointerdown",function(e){if(e.pointerType!=="mouse"||e.button!==0)return;down={x:e.clientX,l:sc.scrollLeft};moved=false});
-    window.addEventListener("pointermove",function(e){if(!down)return;var dx=e.clientX-down.x;if(Math.abs(dx)>5){moved=true;sc.classList.add("is-drag")}if(moved)sc.scrollLeft=down.l-dx});
-    window.addEventListener("pointerup",function(){if(!down)return;down=null;setTimeout(function(){sc.classList.remove("is-drag")},0)});
-    sc.addEventListener("click",function(e){if(moved){e.preventDefault();e.stopPropagation();moved=false}},true);
-    sc.addEventListener("dragstart",function(e){e.preventDefault()});
-  });
-})();
-</script>
+
 </body></html>
