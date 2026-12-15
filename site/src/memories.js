@@ -96,8 +96,7 @@
     viewer.zoom=1;viewer.px=viewer.py=0;
     vImg.style.transition="none";
     loadView(p);zoomState();drawThumbs();
-    if(dir&&!reduce){vImg.style.transform="translateX("+(dir*60)+"px)";vImg.style.opacity="0";requestAnimationFrame(function(){requestAnimationFrame(function(){vImg.style.transition="transform .32s cubic-bezier(.22,1,.36,1),opacity .25s ease";vImg.style.transform="none";vImg.style.opacity="1"})})}
-    else{vImg.style.transform="none";vImg.style.opacity="1"}
+    vImg.style.transform="none";vImg.style.opacity="1";
     vCap.textContent=p.cap;
     vCount.textContent=data[p.part].title.replace(/\.$/,"")+" · "+(viewer.at+1)+" of "+all.length;
     if(!(navigator.connection&&navigator.connection.saveData))preload(all[viewer.at+1]);
