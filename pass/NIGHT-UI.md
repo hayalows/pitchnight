@@ -21,7 +21,20 @@ New guest and team screens for OffScript Pass, built on the OAGO 9 engine (V2.4.
 - Bookings: one-screen issue with quick amounts, group bookings (up to 12), Send on WhatsApp with the private link, and a searchable, filterable guest list.
 - Live room: questions with live counts, phones down, OAGO bonus chats.
 - Works from 320 px phones to 2560 px monitors: bottom tabs on phones, a left rail on laptops, wider layouts on large screens. Keyboard: 1–6 switch views; / jumps to the code field at the door.
-- Everything else (edit event, money, team access, revoke or recover, rehearsal, close event) stays in the classic screens at `/pass/team/classic/` and `/pass/classic/`, linked from More tools.
+- **Event settings:** create events from a template (Pitch night, Mixer, Talk or workshop, Blank). Edit the name, date, doors, end time and venue. Build the **lineup** (time, title, kind). Switch each tool on or off per event: groups, assigned seats, live questions, phones down, bonus chats. Choose what to call rounds (Round, Scene, Take, Table, Turn) and add table-talk prompts. Practice mode and close event live here too.
+- **Run the night** shows the lineup with "Now" and a "Next" button, so guests see what is on. It follows the clock until the team marks an item.
+- **Message every guest** (Live room): a short banner at the top of every pass.
+- **Guest details** (tap any guest in Bookings): status, payment, whether they opened their pass, admit by hand, send a new link for a lost phone (old link, code and QR stop working), cancel the pass.
+- **Money:** received, refunds, expenses and balance; record an expense, refund or correction (never deleted); export CSV. Amounts are entered in cedis and stored in pesewas, as before.
+- **Team access** (owner): invite by link with a role (Admin, Bookings, Door, Host or Custom), accept the invite in the Night UI, change roles, switch accounts off and on. Each person only sees the tools their role allows.
+- **Night report:** attendance, no-shows, walk-ins, an arrivals chart, rounds played, new meetings, mutual hellos, votes, preferences in aggregate (groups under five hidden) and money. Export as CSV, or print and save as PDF.
+- The classic screens stay at `/pass/team/classic/` and `/pass/classic/` as a **backup**. Only guest passkeys and the Passport book still open there; everything the team needs is in the Night UI.
+
+## Server additions (V2.5)
+
+- `features` (groups, seating, questions, phones, bonus, label, prompts) and a structured `lineup` on create and edit-event. Both are exposed in `publicEvent`. Switched-off tools are refused by the server, not just hidden.
+- `announce` (host): a short message shown to guests for 4 hours. `now` (host): marks the current lineup item.
+- `report` (admin GET): aggregate after-event report; no names.
 
 ## Server changes (found by synthetic events)
 
@@ -31,7 +44,11 @@ New guest and team screens for OffScript Pass, built on the OAGO 9 engine (V2.4.
    - the live round keeps running, and the host re-plans when ready.
 2. **A published seating layout could not grow.** Walk-ins beyond capacity stayed without a seat for the rest of the night. Now the host can add rows of the same width. Every seated guest keeps their seat, and the width still cannot change.
 
-Covered by `pass/tests/night-fixes.e2e.mjs`.
+3. **Cancelling a pass during a round paused the round for everyone.** Now only the unplayed rounds are cleared.
+4. **A block between two guests in a future round paused the live round.** Now it pauses only if they share the live table; otherwise only the unplayed rounds are cleared.
+5. **The Night UI sent pass amounts in cedis where the server stores pesewas** (caught before any release). It is fixed: the UI converts, so GH₵70 is stored as 7000.
+
+Covered by `pass/tests/night-fixes.e2e.mjs`. `pass/tests/api.e2e.mjs` is updated for fix 4: the safety intent is kept (the pair is never grouped again).
 
 ## Synthetic event results (15 Dec 2026)
 
@@ -43,7 +60,10 @@ Covered by `pass/tests/night-fixes.e2e.mjs`.
 - **S4.** A tiny event and edge cases: groups need 2 checked-in guests, and revoked or other-event passes are refused.
 - **S5.** 150 booked, 130 in: OAGO plans 5 rounds instantly, and the slowest API call was 132 ms locally.
 
-Result: 35 of 35 checks pass after the fixes; 2 failed before them. The browser run (`ui_test.py`) covered 55 pages at 360, 390, 768, 1280, 1440, 1920 and 2560 px with no horizontal scroll. It included camera QR scan → Admit through a fake camera feed, the tune flow, voting, Say hi, bookings issue, and bad-link and door-code errors.
+- **S6, talk night with rounds switched off:** groups are refused, guests see the lineup "Now" and the team message, the lineup is edited mid-event, and the report comes after the night.
+- **S7, mixer with Scenes and prompts:** seating is refused when off, a lost phone gets a new link (old link and door code dead), an expense and a refund are recorded and a double refund refused, a pass is cancelled mid-scene and the scene keeps running, and the report shows scenes, meetings and balance.
+
+Result: 48 of 48 checks pass. The second browser run (`ui_test2.py`, 29 pages at 1440 and 390 px) covered event settings and the lineup, Next/Now, the guest message, money with password confirm, guest details and a new link, an invite accepted in a fresh browser (the Door role sees only Run, Door and More), creating an event from a template, and guest views with Scenes and with rounds off. The browser run (`ui_test.py`) covered 55 pages at 360, 390, 768, 1280, 1440, 1920 and 2560 px with no horizontal scroll. It included camera QR scan → Admit through a fake camera feed, the tune flow, voting, Say hi, bookings issue, and bad-link and door-code errors.
 
 Not verified: real phones (iOS Safari camera, Android BarcodeDetector), real WhatsApp delivery, screen readers, production data.
 

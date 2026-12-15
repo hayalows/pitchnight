@@ -87,6 +87,10 @@ function tick(){document.querySelectorAll('[data-until]').forEach(n=>{n.textCont
  const d=st.d;if(!d)return;if(d.activity&&d.activity.endsAt<now()){d.activity=null;render()}}
 
 // ---------- Layout ----------
+const FX=()=>st.d?.event?.features||{groups:true,seating:true,questions:true,phones:true,bonus:true,label:'Round',prompts:[]};
+const L=()=>FX().label||'Round';
+function nowIdx(e){const l=e.lineup||[];if(!l.length)return -1;if(Number.isInteger(e.nowIndex))return e.nowIndex;const d=new Date(now());if(e.eventDate&&d.toISOString().slice(0,10)!==e.eventDate)return -1;const hm=d.toISOString().slice(11,16);let k=-1;l.forEach((i,j)=>{if(i.at<=hm)k=j});return k}
+const announce=()=>{const a=st.d.event.announcement;return a?`<div class="nx-banner" role="status" style="margin-top:16px"><p><span class="nx-label" style="display:block;margin-bottom:4px">From the team · ${esc(fmtTime(a.at))}</span>${esc(a.text)}</p></div>`:''};
 const NAV=[['tonight','Tonight','i-ticket'],['room','Room','i-room'],['people','People','i-people'],['passport','Passport','i-book']];
 function header(){const e=st.d.event,live=e.phase==='open'&&st.d.ticket.checkedIn;return `<header class="nx-top">${logo}<div class="nx-evt"><b>${esc(e.title)} ${esc(e.edition)}</b>${live?'<span class="nx-live">Live now</span>':`<span class="nx-label nx-muted">${esc(e.phase==='completed'?'Finished':fmtShortDate(e.eventDate))}</span>`}</div></header>`}
 function drawTabs(){
@@ -96,9 +100,9 @@ function drawTabs(){
  tabs.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();st.tab=a.dataset.tab;setUrl();render();window.scrollTo(0,0)}));
 }
 function line(){
- const d=st.d,steps=[['Pass',true],['Tune',!!d.profile?.saved],['Door',!!d.ticket.checkedIn],['Seat',!!d.seat],['Groups',d.round>0||d.roundFinished]];
+ const d=st.d,steps=[['Pass',true],['Tune',!!d.profile?.saved],['Door',!!d.ticket.checkedIn],...(FX().seating?[['Seat',!!d.seat||!!d.ticket.checkedIn]]:[]),...(FX().groups?[[L()+'s',d.round>0||d.roundFinished]]:[['Night',d.event.phase==='completed']])];
  const nowIdx=steps.findIndex(s=>!s[1]);
- return `<ol class="nx-line" aria-label="Your night">${steps.map(([s,done],i)=>`<li class="nx-stop ${done?'done':i===nowIdx?'now':''}"><i>${done?'✓':i+1}</i>${s}<span class="visually-hidden">${done?' done':i===nowIdx?' next':''}</span></li>`).join('')}</ol>`;
+ return `<ol class="nx-line" style="grid-template-columns:repeat(${steps.length},1fr)" aria-label="Your night">${steps.map(([s,done],i)=>`<li class="nx-stop ${done?'done':i===nowIdx?'now':''}"><i>${done?'✓':i+1}</i>${s}<span class="visually-hidden">${done?' done':i===nowIdx?' next':''}</span></li>`).join('')}</ol>`;
 }
 function render(){
  if(!st.d)return;
@@ -112,10 +116,10 @@ function render(){
 // ---------- Tonight ----------
 const aliasSub=a=>{const s=String(a||'').replace(/^You\s*\(|\)$/g,'');return s.includes('/')?s.split('/')[0].trim():'No name shared'};
 function nightCard(){
- const e=st.d.event,prog=String(e.programme||'').split(/(?<=\.)\s+/).filter(Boolean);
+ const e=st.d.event,prog=String(e.programme||'').split(/(?<=\.)\s+/).filter(Boolean),l=e.lineup||[],k=nowIdx(e);
  return `<div class="nx-section"><span class="ui-kicker">The night</span><button class="nx-link" id="ics">Add to calendar</button></div>
  <div class="nx-card">
-  ${prog.length?`<ol class="nx-tl">${prog.map(p=>{const m=p.match(/^([^0-9]*?)\s*(\d{1,2}[:.]\d{2})\.?$/);return m?`<li><b class="nx-num">${esc(m[2].replace('.',':'))}</b><span>${esc(m[1].replace(/\.$/,''))}</span></li>`:`<li><b>·</b><span>${esc(p)}</span></li>`}).join('')}</ol>`:''}
+  ${l.length?`<ol class="nx-tl">${l.map((i,j)=>`<li class="${j===k?'on':''}"><b class="nx-num">${esc(i.at)}</b><span>${j===k?'<b class="nx-label" style="color:var(--red-text)">Now · </b>':''}${esc(i.title)}</span></li>`).join('')}</ol>`:prog.length?`<ol class="nx-tl">${prog.map(p=>{const m=p.match(/^([^0-9]*?)\s*(\d{1,2}[:.]\d{2})\.?$/);return m?`<li><b class="nx-num">${esc(m[2].replace('.',':'))}</b><span>${esc(m[1].replace(/\.$/,''))}</span></li>`:`<li><b>·</b><span>${esc(p)}</span></li>`}).join('')}</ol>`:''}
   <div class="nx-meta"><div><span class="nx-label nx-muted">Date</span><strong>${esc(fmtDate(e.eventDate))}${e.opensAt?`<br>Doors ${esc(fmtTime(e.opensAt))}`:''}</strong></div><div><span class="nx-label nx-muted">Where</span><strong>${esc(e.venue||'Venue soon')}</strong></div></div>
   ${e.venue?`<div class="nx-actions"><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.venue)}">Directions</a></div>`:''}
  </div>`;
@@ -134,9 +138,10 @@ function ticketCard(){
 function groupCard(){
  const d=st.d;if(!d.group?.length)return '';
  return `<div class="nx-card nx-card--red">
-  <div class="nx-row" style="align-items:flex-start"><div><p class="nx-label">Round ${d.round}${d.roundTotal?' of '+d.roundTotal:''} · your table</p><h2 class="nx-h2" style="margin-top:8px">Find table ${d.groupNumber}.</h2><p class="nx-muted" style="margin-top:6px">Say hi first.</p></div><div class="nx-table"><div><small>Table</small><br><b>${d.groupNumber}</b></div></div></div>
+  <div class="nx-row" style="align-items:flex-start"><div><p class="nx-label">${esc(L())} ${d.round}${d.roundTotal?' of '+d.roundTotal:''} · your table</p><h2 class="nx-h2" style="margin-top:8px">Find table ${d.groupNumber}.</h2><p class="nx-muted" style="margin-top:6px">Say hi first.</p></div><div class="nx-table"><div><small>Table</small><br><b>${d.groupNumber}</b></div></div></div>
   <div class="nx-group">${d.group.map((p,i)=>{const me=p.id===d.ticket.id;return `<div class="nx-person ${me?'me':''}"><span class="nx-av c${(i+1)%5}" aria-hidden="true">${esc(first(p.alias)[0])}</span><div style="min-width:0"><b>${me?'You':esc(first(p.alias))}</b><small>${esc(aliasSub(p.alias))}</small></div></div>`}).join('')}</div>
-  <p class="ui-fine">Next round moves you to a new table. This page updates by itself.</p></div>`;
+  ${FX().prompts?.length?`<p class="nx-privacy" style="border-left-color:var(--red)"><span><b class="nx-label" style="display:block;margin-bottom:4px">Table talk</b>${esc(FX().prompts[(d.round-1)%FX().prompts.length])}</span></p>`:''}
+  <p class="ui-fine">The next ${esc(L().toLowerCase())} moves you to a new table. This page updates by itself.</p></div>`;
 }
 function pollCard(p,compact){
  const voted=p.myVote!=null;
@@ -161,19 +166,19 @@ function tonight(){
  if(e.phase==='completed')return `<section class="nx-hello"><p class="ui-kicker">${esc(e.title)} ${esc(e.edition)}</p><h1 class="nx-h1" style="margin-top:12px">Thank you, <span class="blue">${esc(name)}.</span></h1><p class="nx-sub">${t.checkedIn?'Your Passport stamp for this night is ready.':'We missed you this time.'}</p></section>
   ${t.checkedIn?`<div class="nx-card nx-card--ink" style="margin-top:20px"><h2 class="nx-h2">Collect your stamp.</h2><div class="nx-actions"><button class="btn" data-go="passport">Open Passport</button></div></div>`:''}${ticketCard()}`;
  let air='';
- if(d.round&&d.roundEndsAt&&!d.paused&&d.group?.length)air=`<div class="nx-air" role="timer"><p class="nx-label">Round ${d.round}${d.roundTotal?' of '+d.roundTotal:''} · on now</p><b class="nx-num" data-until="${d.roundEndsAt}">${mmss(d.roundEndsAt-now())}</b></div>`;
+ if(d.round&&d.roundEndsAt&&!d.paused&&d.group?.length)air=`<div class="nx-air" role="timer"><p class="nx-label">${esc(L())} ${d.round}${d.roundTotal?' of '+d.roundTotal:''} · on now</p><b class="nx-num" data-until="${d.roundEndsAt}">${mmss(d.roundEndsAt-now())}</b></div>`;
  const open=(d.polls||[]).filter(p=>!p.closed);
  if(!t.checkedIn){
   return `<section class="nx-hello"><p class="ui-kicker">${e.phase==='open'?'Doors are open':'You are on the list'}</p><h1 class="nx-h1" style="margin-top:12px">Hi, <span class="blue">${esc(name)}.</span></h1><p class="nx-sub">${esc(fmtDate(e.eventDate))}${e.opensAt?' · Doors '+esc(fmtTime(e.opensAt)):''}</p></section>
-  ${line()}${tuneCta()}${ticketCard()}${d.profile?.saved?`<p class="nx-muted" style="margin:-8px 0 18px;font-size:.92rem">Preferences saved. <button class="nx-link" id="tune-edit" style="padding:0 6px">Edit</button></p>`:''}${nightCard()}`;
+  ${announce()}${line()}${tuneCta()}${ticketCard()}${d.profile?.saved?`<p class="nx-muted" style="margin:-8px 0 18px;font-size:.92rem">Preferences saved. <button class="nx-link" id="tune-edit" style="padding:0 6px">Edit</button></p>`:''}${nightCard()}`;
  }
  let status='';
  if(d.activity?.group?.length)status=`<div class="nx-card nx-card--blue"><p class="nx-label">Bonus chat · <span data-until="${d.activity.endsAt}">${mmss(d.activity.endsAt-now())}</span></p><h2 class="nx-h3" style="margin-top:8px">Join this little group.</h2><div class="nx-group">${d.activity.group.map((p,i)=>`<div class="nx-person ${p.id===t.id?'me':''}"><span class="nx-av c${(i+1)%5}" aria-hidden="true">${esc(first(p.alias)[0])}</span><div><b>${p.id===t.id?'You':esc(first(p.alias))}</b></div></div>`).join('')}</div></div>`;
- else if(d.waitingForGroup)status=`<div class="nx-card nx-card--blue"><p class="nx-label">Groups</p><h2 class="nx-h3" style="margin-top:8px">You join the next round.</h2><p>This round started before you arrived. Grab a drink; your table appears here when the host starts the next round.</p></div>`;
- else if(d.round&&d.paused&&!d.group?.length)status=`<div class="nx-card"><p class="nx-label">Groups</p><h2 class="nx-h3" style="margin-top:8px">Next round soon.</h2><p class="nx-muted">The host is setting up the next tables.</p></div>`;
- return `${air}<section class="nx-hello"><h1 class="nx-h1">You're in, <span class="blue">${esc(name)}.</span></h1></section>${line()}
+ else if(d.waitingForGroup)status=`<div class="nx-card nx-card--blue"><p class="nx-label">Groups</p><h2 class="nx-h3" style="margin-top:8px">You join the next ${esc(L().toLowerCase())}.</h2><p>This one started before you arrived. Grab a drink; your table appears here when the host starts the next one.</p></div>`;
+ else if(d.round&&d.paused&&!d.group?.length)status=`<div class="nx-card"><p class="nx-label">Groups</p><h2 class="nx-h3" style="margin-top:8px">Next ${esc(L().toLowerCase())} soon.</h2><p class="nx-muted">The host is setting up the next tables.</p></div>`;
+ return `${air}<section class="nx-hello"><h1 class="nx-h1">You're in, <span class="blue">${esc(name)}.</span></h1></section>${announce()}${line()}
   ${groupCard()}${status}${open.slice(0,1).map(p=>pollCard(p,true)).join('')}
-  <div class="nx-card nx-card--blue"><div class="nx-row"><div><p class="nx-label">Your seat</p><h2 class="nx-h2" style="margin-top:6px">${d.seat?esc('Row '+d.seat.row+' · Seat '+d.seat.seat):'Sit anywhere'}</h2></div><span class="ui-tag ui-tag--ink">Checked in ✓</span></div>${d.seat?'':'<p class="nx-muted">Seats were not assigned for you. Ask the team if you need help.</p>'}</div>
+  ${FX().seating?'':'<template>'}<div class="nx-card nx-card--blue"><div class="nx-row"><div><p class="nx-label">Your seat</p><h2 class="nx-h2" style="margin-top:6px">${d.seat?esc('Row '+d.seat.row+' · Seat '+d.seat.seat):'Sit anywhere'}</h2></div><span class="ui-tag ui-tag--ink">Checked in ✓</span></div>${d.seat?'':'<p class="nx-muted">No seat is assigned to you yet. Sit anywhere unless the team says otherwise.</p>'}</div>${FX().seating?'':'</template>'}
   ${!d.profile?.saved?tuneCta():''}${nightCard()}`;
 }
 
@@ -181,10 +186,10 @@ function tonight(){
 function room(){
  const d=st.d,polls=d.polls||[];
  if(!d.ticket.checkedIn)return `<section class="nx-hello"><p class="ui-kicker">In the room</p><h1 class="nx-h1" style="margin-top:12px">Opens at the door.</h1><p class="nx-sub">Live questions, bonus chats and phones-down moments show here after you check in.</p></section>${sticker(2,110,'right:10px;top:150px;transform:rotate(8deg)')}`;
- return `<section class="nx-hello"><p class="ui-kicker">In the room</p><h1 class="nx-h1" style="margin-top:12px">What's live.</h1></section>
- ${polls.length?polls.map(p=>pollCard(p,false)).join(''):'<div class="nx-empty" style="margin-top:18px">No questions yet. The host will post them here.</div>'}
- <div class="nx-card" style="margin-top:22px"><div class="nx-row"><div><p class="nx-label">Bonus chats · 3 min</p><h2 class="nx-h3" style="margin-top:8px">${d.activity?.group?.length?'On now.':'Not running.'}</h2></div><span class="ui-tag">${d.profile?.playConsent?'You opted in':'Off for you'}</span></div><p class="nx-muted">${d.profile?.playConsent?'You may be invited into short extra chats.':'Turn this on in People if you want short extra chats.'}</p></div>
- <div class="nx-card nx-card--ink"><p class="nx-label" style="color:var(--yellow)">Phones down</p><h2 class="nx-h3" style="margin-top:8px;color:var(--paper)">${d.activity&&!d.activity.group?.length?'On now.':'Not called yet.'}</h2><p>When the host calls it, this screen goes dark with a timer. Put your phone face down and talk.</p></div>`;
+ return `<section class="nx-hello"><p class="ui-kicker">In the room</p><h1 class="nx-h1" style="margin-top:12px">What's live.</h1></section>${announce()}
+ ${!FX().questions?'':polls.length?polls.map(p=>pollCard(p,false)).join(''):'<div class="nx-empty" style="margin-top:18px">No questions yet. The host will post them here.</div>'}
+ ${FX().bonus?'':'<template>'}<div class="nx-card" style="margin-top:22px"><div class="nx-row"><div><p class="nx-label">Bonus chats · 3 min</p><h2 class="nx-h3" style="margin-top:8px">${d.activity?.group?.length?'On now.':'Not running.'}</h2></div><span class="ui-tag">${d.profile?.playConsent?'You opted in':'Off for you'}</span></div><p class="nx-muted">${d.profile?.playConsent?'You may be invited into short extra chats.':'Turn it on in Tune your night if you want short extra chats.'}</p></div>${FX().bonus?'':'</template>'}
+ ${FX().phones?'':'<template>'}<div class="nx-card nx-card--ink"><p class="nx-label" style="color:var(--yellow)">Phones down</p><h2 class="nx-h3" style="margin-top:8px;color:var(--paper)">${d.activity&&!d.activity.group?.length?'On now.':'Not called yet.'}</h2><p>When the host calls it, this screen goes dark with a timer. Put your phone face down and talk.</p></div>${FX().phones?'':'</template>'}`;
 }
 
 // ---------- People ----------
@@ -229,7 +234,7 @@ function tuneView(){
  if(s.step===4)body=`<p class="nx-label nx-muted">4 of 5 · Skill swap · optional</p><h1 class="nx-q">Trade a skill.</h1><p class="nx-muted">Pick one of each, or skip. We try to put you at a table with a match.</p>
   <div class="nx-swap"><div><h3>I could use help with</h3>${chips(HELP.map(t=>[t,cap(t)]),v=>s.helpNeed===v,'need','nx-chip--y')}</div><div><h3>I can help with</h3>${chips(HELP.map(t=>[t,cap(t)]),v=>s.helpOffer===v,'offer','nx-chip--b')}</div></div>${lock('Used only to plan groups. Helping is a chat, not a promise of work.')}`;
  if(s.step===5)body=`<p class="nx-label nx-muted">5 of 5 · Extras</p><h1 class="nx-q">Two more yeses?</h1>
-  <label class="ui-check nx-card" style="margin-top:18px"><input type="checkbox" id="play" ${s.playConsent?'checked':''}><span><b>Bonus chats.</b> Invite me into short 3-minute conversation groups during the night.</span></label>
+  ${FX().bonus?'':'<template>'}<label class="ui-check nx-card" style="margin-top:18px"><input type="checkbox" id="play" ${s.playConsent?'checked':''}><span><b>Bonus chats.</b> Invite me into short 3-minute conversation groups during the night.</span></label>${FX().bonus?'':'</template>'}
   <label class="ui-check nx-card"><input type="checkbox" id="follow" ${s.followUpConsent?'checked':''}><span><b>Follow-up.</b> After the night, suggest a follow-up only when we both chose it and already said hi.</span></label>
   ${lock('No contact details are ever shared.')}`;
  return `<header class="nx-top">${logo}<div class="nx-evt"><b>Tune your night</b><button class="nx-link" id="tune-close" style="min-height:32px;padding:0">Close</button></div></header>${bar}${live}<form id="tune-form" novalidate>${body}</form><div style="height:40px"></div>

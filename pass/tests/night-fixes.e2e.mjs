@@ -28,4 +28,17 @@ assert.equal((await req('seat-plan',{rows:3,perRow:5})).status,409,'width stays 
 assert.equal((await req('seat-plan',{rows:2,perRow:4})).status,409,'rows cannot shrink');
 const grown=ok(await req('seat-plan',{rows:4,perRow:4})).seating;assert.equal(grown.waiting,0);assert.equal(grown.published,true);
 for(let i=0;i<s.slots.length;i++)if(s.slots[i])assert.equal(grown.slots[i],s.slots[i],'seated guests keep their seats');
-console.log('PASS live round survives preference edits and withdrawal; published seating grows by rows without moving anyone');
+// 3. Event features, lineup, announcement, now marker and the night report
+const lineup=[{at:'19:00',title:'Pitches',kind:'pitch'},{at:'18:00',title:'Doors open',kind:'doors'},{at:'21:00',title:'Close',kind:'close'}];
+let ev=ok(await req('edit-event',{title:'Night fixes',edition:'t',venue:'Hall',programme:'',lineup,features:{groups:false,seating:true,questions:true,phones:false,bonus:false,label:'Scene',prompts:['What are you building?']}})).event;
+assert.deepEqual(ev.lineup.map(i=>i.at),['18:00','19:00','21:00'],'lineup sorted by time');assert.equal(ev.features.groups,false);assert.equal(ev.features.label,'Scene');assert.match(ev.programme,/Doors open 18:00/);
+assert.equal((await req('plan',{mode:'checked-in',size:4,rounds:2,engine:'oago9'})).status,409,'groups off blocks planning');
+assert.equal((await req('activity',{kind:'conversation',seconds:120})).status,409,'phones down off');
+assert.equal((await req('edit-event',{title:'x',edition:'t',lineup:[{at:'25:00',title:'Bad'}]})).status,400,'bad time refused');
+assert.equal((await req('edit-event',{title:'x',edition:'t',features:{label:'Party'}})).status,400,'unknown label refused');
+ok(await req('announce',{text:'Pitches start in 5 minutes.'},'host'));ok(await req('now',{index:1},'host'));
+let gd=ok(await req('dashboard',undefined,null,true));assert.equal(gd.event.announcement.text,'Pitches start in 5 minutes.');assert.equal(gd.event.nowIndex,1);assert.equal(gd.event.features.label,'Scene');
+assert.equal((await req('now',{index:9},'host')).status,400);ok(await req('announce',{text:''},'host'));gd=ok(await req('dashboard',undefined,null,true));assert.equal(gd.event.announcement,null);
+const rep=ok(await req('report'));assert.equal(rep.booked,14);assert.equal(rep.checkedIn,12);assert.equal(rep.rounds.played,1);assert(rep.rounds.uniqueMeetings>0);assert.equal(rep.money.receipts,50);assert(!JSON.stringify(rep).includes('Night 3'),'report has no names');
+assert.equal((await req('report',undefined,'host')).status,403,'report is admin only');
+console.log('PASS live round survives preference edits and withdrawal; published seating grows by rows; features gate tools; lineup, announcement, now marker; admin-only aggregate report');

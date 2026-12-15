@@ -191,9 +191,80 @@ def scenario5(sim):
     note(sc, slow[0][2] < 8000, 'slowest calls (ms)', slow)
     return ev
 
+def scenario6(sim):
+    sc = 'S6 talk night, no rounds'
+    sim.clock('2027-06-01T10:00:00Z')
+    ev = Ev(sim, 'founders-talk-01')
+    r = ev.create(title='Founders Talk', edition='01', venue='KNUST', eventDate='2027-06-05', opensAt='2027-06-05T17:30', endsAt='2027-06-05T19:30',
+        features={'groups': False, 'seating': True, 'questions': True, 'phones': False, 'bonus': False, 'label': 'Round'},
+        lineup=[{'at': '17:30', 'title': 'Doors open', 'kind': 'doors'}, {'at': '18:00', 'title': 'Talk', 'kind': 'talk'}, {'at': '19:00', 'title': 'Q and A', 'kind': 'talk'}])
+    note(sc, r.get('event', {}).get('features', {}).get('groups') is False, 'event created with rounds switched off')
+    for i in range(600, 630): ev.issue(name(i), phone(i), 5000)
+    sp = ev.call('seat-plan', {'rows': 5, 'perRow': 6}); ev.call('seat-publish', {'expectedRevision': sp['seating']['revision']})
+    sim.clock('2027-06-05T17:40:00Z')
+    for g in ev.guests[:27]: ev.admit(g)
+    pl = ev.call('plan', {'mode': 'checked-in', 'size': 4, 'rounds': 2, 'engine': 'oago9'})
+    note(sc, pl.get('_status') == 409, 'groups cannot start when switched off', pl.get('error'))
+    for g in ev.guests[:3]: ev.claim(g)
+    ev.call('now', {'index': 1})
+    ev.call('announce', {'text': 'Talk starting. Please find your seat.'})
+    d = ev.dash(ev.guests[0])
+    note(sc, d['event']['nowIndex'] == 1 and d['event']['announcement']['text'].startswith('Talk'), 'guests see what is on now and the team message')
+    poll = ev.call('poll-add', {'question': 'Best part?', 'options': ['Story', 'Numbers'], 'duration': 300})
+    note(sc, 'poll' in poll, 'questions still work')
+    # mid-event edit: talk runs late, lineup updated
+    lu = d['event']['lineup']; lu[2]['at'] = '19:15'
+    e2 = ev.call('edit-event', {'title': 'Founders Talk', 'edition': '01', 'venue': 'KNUST', 'lineup': lu, 'features': d['event']['features']})
+    note(sc, e2.get('event', {}).get('lineup', [{}])[-1].get('at') == '19:15', 'team edits the lineup during the event')
+    sim.clock('2027-06-05T19:31:00Z')
+    rp = ev.call('report')
+    note(sc, rp['checkedIn'] == 27 and rp['noShows'] == 3 and rp['rounds']['played'] == 0 and rp['money']['receipts'] == 30 * 5000, 'report after the night', {k: rp[k] for k in ['booked', 'checkedIn', 'noShows', 'walkIns']})
+
+def scenario7(sim):
+    sc = 'S7 mixer: scenes, prompts, money, lost phone'
+    sim.clock('2027-07-01T10:00:00Z')
+    ev = Ev(sim, 'offscript-mixer-01')
+    ev.create(title='OffScript Mixer', edition='01', venue='Accra', eventDate='2027-07-03', opensAt='2027-07-03T18:30', endsAt='2027-07-03T21:30',
+        features={'groups': True, 'seating': False, 'questions': True, 'phones': True, 'bonus': True, 'label': 'Scene', 'prompts': ['What are you building?', 'Best advice you ignored?']})
+    for i in range(700, 736): ev.issue(name(i), phone(i), 10000)
+    tune_some(ev, share=.85, help_share=.5)
+    sp = ev.call('seat-plan', {'rows': 6, 'perRow': 6})
+    note(sc, sp.get('_status') == 409, 'seating refused when switched off', sp.get('error'))
+    sim.clock('2027-07-03T18:40:00Z')
+    # lost phone: guest 5 gets a new link before the door; old link dies
+    old = ev.guests[5]
+    rec = ev.call('recover', {'code': old['code']})
+    oldd = ev.dash(old)
+    note(sc, 'pass' in rec and oldd.get('_status') in (401, 404), 'new link for a lost phone; old link stops working', oldd.get('error'))
+    newp = rec['pass']
+    for g in ev.guests[:30]:
+        if g is old: ev.call('scan', {'admission': newp['code'], 'confirmed': True})
+        else: ev.admit(g)
+    stale = ev.call('scan-preview', {'admission': old['code']})
+    note(sc, stale.get('_status') == 404, 'old door code refused after the new link')
+    pl = ev.call('plan', {'mode': 'checked-in', 'size': 5, 'rounds': 3, 'engine': 'oago9'})
+    ev.call('publish', {'round': 1, 'expectedRevision': pl['plan']['revision'], 'minutes': 10})
+    d = ev.dash(ev.guests[0])
+    note(sc, d['event']['features']['label'] == 'Scene' and d['event']['features']['prompts'][0].startswith('What'), 'guests see scenes and the table talk prompt')
+    # money: an expense and a refund for one cancelled guest
+    ex = ev.call('finance-entry', {'kind': 'expense', 'reference': 'VENUE-01', 'note': 'Venue', 'amount': 150000, 'verified': True})
+    pay = ev.call('records')['payments'][-1]['reference']
+    rf = ev.call('finance-entry', {'kind': 'refund', 'reference': 'REFUND-01', 'target': pay, 'note': 'Could not come', 'amount': 10000, 'verified': True})
+    too = ev.call('finance-entry', {'kind': 'refund', 'reference': 'REFUND-02', 'target': pay, 'note': 'Twice', 'amount': 10000, 'verified': True})
+    rv = ev.call('revoke', {'code': ev.guests[-1]['code']})
+    hh = ev.call('host')
+    note(sc, hh['plan'] is not None and not hh['paused'] and hh['roundEndsAt'], 'cancelling a pass mid-scene keeps the scene running', {'paused': hh['paused']})
+    ev.call('repair-plan', {'size': 5, 'rounds': 2, 'engine': 'oago9'}) if len(hh['plan']['schedule']) < 2 else None
+    note(sc, 'finance' in ex and 'finance' in rf and too.get('_status') == 409, 'expense, refund, and a double refund refused', too.get('error'))
+    sim.clock(add_ms=11 * 60000)
+    h = ev.call('host'); ev.call('publish', {'round': 2, 'expectedRevision': h['plan']['revision'], 'minutes': 10})
+    sim.clock('2027-07-03T21:35:00Z')
+    rp = ev.call('report')
+    note(sc, rp['rounds']['played'] == 2 and rp['rounds']['label'] == 'Scene' and rp['money']['balance'] == 36 * 10000 - 150000 - 10000 and rp['revoked'] == 1, 'night report: scenes, meetings, money', {'meetings': rp['rounds']['uniqueMeetings'], 'avg': rp['rounds']['avgNewPeople'], 'balance': rp['money']['balance']})
+
 if __name__ == '__main__':
     sim = Sim(int(sys.argv[1]) if len(sys.argv) > 1 else 18800)
-    which = sys.argv[2:] or ['1', '2', '3', '4', '5']
+    which = sys.argv[2:] or ['1', '2', '3', '4', '5', '6', '7']
     for w in which:
         try: globals()['scenario' + w](sim)
         except Exception as e:

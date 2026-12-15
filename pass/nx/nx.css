@@ -375,3 +375,10 @@ body.nx-team{background:var(--paper)}
 /* Guest on a laptop: keep the phone column, centred */
 @media(min-width:700px){.nx-app{padding-bottom:130px}}
 @media print{.nx-tabs,.nx-teamtabs,.nx-rail,.nx-bar{display:none}}
+
+.nx-lu{grid-template-columns:110px minmax(0,1fr) 140px auto!important;gap:8px!important}
+@media(max-width:640px){.nx-lu{grid-template-columns:1fr 1fr!important}.nx-lu [data-lu="title"]{grid-column:1/-1;order:-1}}
+.nx-codefield--text input{font:500 1rem/1.3 var(--body);letter-spacing:0;text-transform:none}
+@media print{body{background:var(--chalk)}.nx-main{padding:0}.nx-pagehead .nx-actions{display:none}}
+.nx-card p,.nx-banner p{overflow-wrap:anywhere}.nx-main{overflow-x:clip}
+@media(max-width:640px){.nx-list--stack li{grid-template-columns:auto minmax(0,1fr)}.nx-list--stack li>:nth-child(3){grid-column:1/-1;justify-self:start}}
