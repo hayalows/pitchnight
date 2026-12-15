@@ -472,7 +472,7 @@ function eventForm(e,create=false){
  <div class="nx-2" style="margin-top:14px"><label class="ui-field">Call the rounds<select id="ef-label">${['Round','Scene','Take','Table','Turn'].map(v=>`<option ${f.label===v?'selected':''}>${v}</option>`).join('')}</select></label><span></span></div>
  <label class="ui-field" style="margin-top:14px">Table talk prompts, one per line (shown to each table, one per ${esc((f.label||'Round').toLowerCase())})<textarea id="ef-prompts" rows="4" placeholder="What is something you are building right now?&#10;Best advice you ignored?">${esc((f.prompts||[]).join('\n'))}</textarea></label></div>
  <p class="nx-err" id="ef-err" role="alert"></p>
- <div class="nx-actions"><button class="btn">${create?'Create event':'Save changes'}</button>${create?'<button type="button" class="btn btn--ghost" id="ef-cancel">Cancel</button>':''}</div></form>`;
+ <div class="nx-actions nx-savebar"><button class="btn">${create?'Create event':'Save changes'}</button>${create?'<button type="button" class="btn btn--ghost" id="ef-cancel">Cancel</button>':''}</div></form>`;
 }
 function syncLineup(){document.querySelectorAll('[data-lu]').forEach(x=>{const row=st.lineDraft[Number(x.dataset.k)];if(row)row[x.dataset.lu]=x.value})}
 function bindEventForm(onSubmit,rerender){

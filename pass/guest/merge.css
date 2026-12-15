@@ -116,3 +116,7 @@ body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-now{display:none}
 .px-view:has(> .px-live-grid)>#guest-bonus{order:4;margin-top:18px}
 /* When the Right now card already says it, the generic next-step card steps back */
 #guest-dashboard[data-now-covers] #guest-next{display:none}
+#guest-quick.is-docked{display:flex;flex-wrap:wrap;gap:10px;width:100%;margin:0}
+#guest-quick.is-docked .btn{flex:1 1 150px}
+#guest-quick.is-docked #guest-door-quick{background:var(--ink);color:var(--paper);box-shadow:5px 5px 0 var(--red)}
+#guest-quick.is-docked #guest-pref-edit{background:var(--chalk)}

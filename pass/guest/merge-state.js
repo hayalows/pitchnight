@@ -70,20 +70,21 @@ function renderNow(d){
  const line=e.lineup||[],hm=new Date(server).toISOString().slice(11,16),k=Number.isInteger(e.nowIndex)?e.nowIndex:(e.eventDate===new Date(server).toISOString().slice(0,10)&&!e.pilot?line.reduce((j,x,i)=>x.at<=hm?i:j,-1):-1),cur=line[k],nxt=line[k+1];
  const seat=d.seat?`<div class="pg-now-seat"><span>Your seat</span><b>${pgEsc(d.seat.label)}</b><small>Row ${pgEsc(d.seat.row)} · Seat ${pgEsc(d.seat.seat)}</small></div>`:'';
  let tone='',html='';
- $('guest-quick').hidden=!t.checkedIn&&!t.revoked&&e.phase!=='completed';
- if(t.revoked){box.hidden=true;return}
+ const restore=()=>{const q=$('guest-quick');if(q?.closest('#guest-now')){box.after(q);q.classList.remove('is-docked')}};
+ if(t.revoked){restore();box.hidden=true;return}
  const dash=$('guest-dashboard'),na=d.nextAction||{},actionable=na.label&&na.pane&&na.pane!=='ticket';
- if(e.phase==='completed'){box.hidden=true;dash?.removeAttribute('data-now-covers');return}
+ if(e.phase==='completed'){restore();box.hidden=true;dash?.removeAttribute('data-now-covers');return}
  if(!t.checkedIn){
   const open=e.phase==='open';tone='yellow';
-  html=`<p class="pg-now-k">${open?'Doors are open':'Your way in'}</p><h2>${open?'Show your QR at the door.':'See you '+pgEsc(e.eventDate?new Date(e.eventDate+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'}):'soon')+'.'}</h2><div class="pg-now-row">${seat}<div class="pg-now-meta"><span>${open?'Doors opened':'Doors'}</span><b>${pgEsc(pgTime(e.opensAt)||'Soon')}</b><small>${pgEsc(e.venue||'')}</small></div></div><div class="pg-now-actions"><button class="btn btn--ink" type="button" data-pg-qr>Show my QR</button><button class="btn btn--ghost" type="button" data-pg-go="connect">${d.profile?.saved?'My preferences':'Tune my night'}</button></div>`}
+  html=`<p class="pg-now-k">${open?'Doors are open':'Your way in'}</p><h2>${open?'Show your QR at the door.':'See you '+pgEsc(e.eventDate?new Date(e.eventDate+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'}):'soon')+'.'}</h2><div class="pg-now-row">${seat}<div class="pg-now-meta"><span>${open?'Doors opened':'Doors'}</span><b>${pgEsc(pgTime(e.opensAt)||'Soon')}</b><small>${pgEsc(e.venue||'')}</small></div></div><div class="pg-now-actions" data-pg-slot></div>`}
  else if(d.round&&d.group?.length&&!d.paused&&d.roundEndsAt>server){
   tone='ink';const mates=d.group.filter(g=>g.id!==t.id).map(g=>`<li>${pgEsc(String(g.alias).split('/').pop().trim())}</li>`).join('');const prompt=f.prompts?.length?f.prompts[(d.round-1)%f.prompts.length]:'';
   html=`<div class="pg-now-top"><p class="pg-now-k"><i class="pg-dot"></i>${pgEsc(label)} ${d.round} of ${d.roundTotal}</p><b class="pg-now-timer" data-pg-until="${d.roundEndsAt}">${pgClock(d.roundEndsAt-server)}</b></div><div class="pg-now-table"><span>Find</span><b>Table ${pgEsc(d.groupNumber)}</b></div>${mates?`<p class="pg-now-with">With</p><ul class="pg-now-mates">${mates}</ul>`:''}${prompt?`<p class="pg-now-prompt"><strong>Table talk:</strong> ${pgEsc(prompt)}</p>`:''}<div class="pg-now-actions"><button class="btn" type="button" data-pg-go="live">Open the room</button></div>`}
  else if(d.waitingForGroup){tone='blue';html=`<p class="pg-now-k">You're in</p><h2>Next ${pgEsc(label.toLowerCase())}, you join a table.</h2><p>The host adds latecomers between ${pgEsc(label.toLowerCase())}s. Stay close.</p>${seat?`<div class="pg-now-row">${seat}</div>`:''}`}
  else{tone='blue';html=`<p class="pg-now-k">You're in</p><h2>${d.seat?'Take seat '+pgEsc(d.seat.label)+'.':'Find a seat. Enjoy the night.'}</h2>${cur||nxt?`<div class="pg-now-line"><div class="is-now"><span>Now</span><b>${pgEsc(cur?.title||'Starting soon')}</b></div><div><span>Next${nxt?' · '+pgEsc(nxt.at):''}</span><b>${pgEsc(nxt?.title||'End of the night')}</b></div></div>`:''}`}
  if(dash){if(actionable)dash.removeAttribute('data-now-covers');else dash.setAttribute('data-now-covers','')}
- const key=tone+html;if(box.dataset.key===key){box.hidden=false;return}box.dataset.key=key;box.className='pg-now pg-now--'+tone;box.innerHTML=html;box.hidden=false;
+ const key=tone+html;if(box.dataset.key===key){box.hidden=false;return}box.dataset.key=key;restore();box.className='pg-now pg-now--'+tone;box.innerHTML=html;box.hidden=false;
+ const quick=$('guest-quick'),slot=box.querySelector('[data-pg-slot]');if(slot&&quick){slot.append(quick);quick.classList.add('is-docked')}else if(quick&&quick.parentElement!==box.parentElement){box.after(quick);quick.classList.remove('is-docked')}
  box.querySelectorAll('[data-pg-go]').forEach(b=>b.addEventListener('click',()=>{chooseGuestPane(b.dataset.pgGo);window.scrollTo({top:0,behavior:'smooth'})}));
  box.querySelector('[data-pg-qr]')?.addEventListener('click',()=>document.querySelector('[data-door-open]')?.click());
 }
