@@ -123,7 +123,9 @@ export function rankSeatMoves(guest,people,blocks,slots,width,moves){
  try{
   const g=graph(scopedPeople(people,blocks,'seat'),{purpose:'seat',wordHints:false}),idx=new Map(g.nodes.map((n,i)=>[n.id,i])),arrived=new Set(people.filter(t=>t.checkedIn).map(t=>t.id));
   const w=(a,b)=>g.adj[idx.get(a)]?.get(idx.get(b))?.w??0;
+  const peopleById=new Map(people.map(t=>[t.id,t])),topics=new Map(g.nodes.map(n=>[n.id,n.topics]));
+  function evidence(id,at,layout){const own=topics.get(id)||[],neighbors=[at-1,at+1].filter(i=>i>=0&&Math.floor(i/width)===Math.floor(at/width)&&layout[i]).map(i=>layout[i]),known=neighbors.filter(v=>peopleById.get(v)?.consent===true&&(topics.get(v)||[]).length),shared=own.length&&known.some(v=>own.some(t=>(topics.get(v)||[]).includes(t)));return !own.length||!known.length?'unknown':shared?'match':'different'}
   function score(id,at,layout){let n=0;for(const i of [at-1,at+1])if(i>=0&&Math.floor(i/width)===Math.floor(at/width)&&layout[i])n+=w(id,layout[i])*(arrived.has(layout[i])?2:1);return n}
-  return moves.map(m=>{const a=slots.slice(),from=a.indexOf(guest.id),other=a[m.index];if(from>=0)a[from]=null;a[m.index]=guest.id;if(other&&other!==guest.id)a[m.replacement]=other;return {...m,score:score(guest.id,m.index,a)+(other&&other!==guest.id?score(other,m.replacement,a)*.5:0)}}).sort((a,b)=>Number(!!a.swap)-Number(!!b.swap)||b.score-a.score||a.index-b.index)
+  return moves.map(m=>{const a=slots.slice(),from=a.indexOf(guest.id),other=a[m.index];if(from>=0)a[from]=null;a[m.index]=guest.id;if(other&&other!==guest.id)a[m.replacement]=other;return {...m,advice:evidence(guest.id,m.index,a),score:score(guest.id,m.index,a)+(other&&other!==guest.id?score(other,m.replacement,a)*.5:0)}}).sort((a,b)=>Number(!!a.swap)-Number(!!b.swap)||Number(b.advice==='match')-Number(a.advice==='match')||Number(a.advice==='different')-Number(b.advice==='different')||b.score-a.score||a.index-b.index)
  }catch{return moves.slice().sort((a,b)=>Number(!!a.swap)-Number(!!b.swap)||a.index-b.index)}
 }

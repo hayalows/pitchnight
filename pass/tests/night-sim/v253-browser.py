@@ -94,7 +94,7 @@ with sync_playwright() as p:
   metrics['checks'].append('One click from Run to full 12-person list')
   shot(pg,'team-list-mobile',True)
   view(pg,'seats');assert 'published: guests can see' in pg.locator('body').inner_text().lower()
- view(pg,'team');pg.locator('#inv-email').fill('scanner@example.invalid');pg.locator('[name=inv-role][value=scanner]').check();pg.locator('#inv button.btn').click();pg.locator('#inv-copy').wait_for(timeout=10000)
+ view(pg,'team');pg.locator('#inv-email').fill('scanner@example.invalid');pg.locator('[name=inv-role][value=scanner]').check();pg.get_by_role('button',name='Create invite link',exact=True).click();pg.locator('#inv-copy').wait_for(timeout=10000)
  inv=pg.locator('#inv-out p').nth(1).inner_text().strip()
  assert '/pass/team/#invite=' in inv,inv
  sc=b.new_context(viewport={'width':390,'height':844});sg=sc.new_page();watch(sg)

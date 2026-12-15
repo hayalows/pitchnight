@@ -168,23 +168,23 @@ function seatAvailability(s){const x=seatView(s),total=active(s).length;return {
 function safeSeatMoves(s,t){
  const x=s.seating;need(x,409,'Generate seating first');const people=active(s),valid=new Set(people.map(g=>g.id)),slots=x.slots.map(id=>valid.has(id)?id:null),from=slots.indexOf(t.id),by=new Map(people.map(g=>[g.id,g])),blocked=new Set(s.blocks.map(p=>pair(...p)));
  const safe=(id,i,a)=>a.slice(i-i%x.perRow,i-i%x.perRow+x.perRow).every(v=>!v||v===id||!blocked.has(pair(v,id)));
- const moves=[];
- for(let i=0;i<slots.length;i++){if(i===from)continue;const occupant=slots[i],other=by.get(occupant),a=slots.slice();if(from>=0)a[from]=null;a[i]=t.id;if(!safe(t.id,i,a))continue;
+ const moves=[],unavailable=[];
+ for(let i=0;i<slots.length;i++){if(i===from){unavailable.push({index:i,reason:'This is their current seat.'});continue}const occupant=slots[i],other=by.get(occupant),a=slots.slice();if(from>=0)a[from]=null;a[i]=t.id;if(other?.checkedIn){unavailable.push({index:i,reason:'A checked-in guest already has this seat.'});continue}if(!safe(t.id,i,a)){unavailable.push({index:i,reason:'This row conflicts with a seating restriction.'});continue}
   if(!other){moves.push({index:i,swap:false});continue}
   // Never displace an arrived guest, or leave an absent guest without another safe chair.
-  if(!t.checkedIn||other.checkedIn||!x.published||!seatReassignable(s))continue;
+  if(!t.checkedIn||!x.published||!seatReassignable(s)){unavailable.push({index:i,reason:'This seat is reserved. Exchanges require an arrived guest and an open grace period.'});continue}
   const destinations=from>=0?[from]:a.map((v,j)=>v===null?j:-1).filter(j=>j>=0);
-  for(const j of destinations){if(j===i||a[j])continue;a[j]=other.id;if(safe(other.id,j,a)&&safe(t.id,i,a)){moves.push({index:i,swap:true,replacement:j});a[j]=null;break}a[j]=null}
+  let found=false;for(const j of destinations){if(j===i||a[j])continue;a[j]=other.id;if(safe(other.id,j,a)&&safe(t.id,i,a)){moves.push({index:i,swap:true,replacement:j});a[j]=null;found=true;break}a[j]=null}if(!found)unavailable.push({index:i,reason:'The reserved guest has no safe replacement seat.'});
  }
- return {slots,moves:rankSeatMoves(t,people,s.blocks,slots,x.perRow,moves)};
+ return {slots,moves:rankSeatMoves(t,people,s.blocks,slots,x.perRow,moves),unavailable};
 }
-function seatOptions(s,b){const t=ticketByCode(s,b.code);need(t&&!t.revoked,404,'Active pass not found');const x=s.seating,{moves}=safeSeatMoves(s,t);return {revision:x.revision??0,options:moves.map(m=>({row:Math.floor(m.index/x.perRow)+1,seat:m.index%x.perRow+1,label:seatLabel(m.index,x.perRow),swap:m.swap,replacement:m.swap?seatLabel(m.replacement,x.perRow):null,reason:m.score>0?'Compatible nearby interests':'Safe available position'}))}}
+function seatOptions(s,b){const t=ticketByCode(s,b.code);need(t&&!t.revoked,404,'Active pass not found');const x=s.seating,{moves,unavailable}=safeSeatMoves(s,t);return {revision:x.revision??0,unavailable:unavailable.map(m=>({row:Math.floor(m.index/x.perRow)+1,seat:m.index%x.perRow+1,reason:m.reason})),options:moves.map(m=>({row:Math.floor(m.index/x.perRow)+1,seat:m.index%x.perRow+1,label:seatLabel(m.index,x.perRow),swap:m.swap,replacement:m.swap?seatLabel(m.replacement,x.perRow):null,advice:m.advice||'unknown',reason:m.advice==='match'?'Shared interests with a nearby guest':m.advice==='different'?'No shared interests recorded with the nearby guests. A different seat may offer a better match.':'Not enough shared preference data nearby; this seat is safe.'}))}}
 function moveSeat(s,b){
  const x=s.seating;need(x,409,'Generate seating first');const t=ticketByCode(s,b.code);need(t&&!t.revoked,404,'Active pass not found');
  need(Number.isInteger(b.row)&&Number.isInteger(b.seat)&&b.row>=1&&b.row<=x.rows&&b.seat>=1&&b.seat<=x.perRow,400,'Choose a valid row and seat');
  if(b.expectedRevision!==undefined||b.swap===true)need(Number.isSafeInteger(b.expectedRevision)&&b.expectedRevision===(x.revision??0),409,'Seating changed. Select the guest again.');
- const index=(b.row-1)*x.perRow+b.seat-1,{slots,moves}=safeSeatMoves(s,t),m=moves.find(v=>v.index===index);if(slots[index]===t.id)return seatView(s);
- need(m,409,'Seat unavailable or conflicts with a safety restriction');need(!m.swap||b.swap===true&&b.confirmed===true,409,'Confirm the reserved seat exchange');
+ const index=(b.row-1)*x.perRow+b.seat-1,{slots,moves,unavailable}=safeSeatMoves(s,t),m=moves.find(v=>v.index===index);if(slots[index]===t.id)return seatView(s);
+ need(m,409,unavailable.find(v=>v.index===index)?.reason||'Seat unavailable.');if(b.expectedRevision!==undefined&&m.advice==='different')need(b.acceptAdvice===true,409,'OAGO: no shared interests recorded nearby. Choose another seat or confirm this safe move.');need(!m.swap||b.swap===true&&b.confirmed===true,409,'Confirm the reserved seat exchange');
  const from=slots.indexOf(t.id),other=slots[index];if(from>=0)slots[from]=null;slots[index]=t.id;if(m.swap)slots[m.replacement]=other;
  x.slots=slots;x.updated=now();x.metrics=null;return seatView(s);
 }

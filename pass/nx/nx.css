@@ -566,3 +566,25 @@ button.nx-roster-tile:hover,button.nx-roster-tile:focus-visible{background:var(-
 @media(max-width:600px){.nx-over.guest-pop .in{padding:18px}.nx-seat-policy form{justify-content:flex-start}.nx-seat{min-width:64px}.nx-room .nx-srow{min-width:max-content}.nx-seat-policy .nx-search{min-height:44px}}
 
 .nx-seat.suggested.best{outline:3px solid var(--blue);background:#dbe5ff;box-shadow:inset 0 -4px 0 var(--blue)}.nx-seat.suggested:not(.best){outline:1px dashed var(--blue);outline-offset:-2px}.nx-room .nx-srow{min-width:max-content}.nx-rail [data-rail-items][hidden]{display:none!important}
+
+/* V2.5.5: compact operations and independent navigation. */
+@media(min-width:901px){
+ .nx-shell{align-items:start;min-height:calc(100dvh - var(--nx-header-h,72px))}
+ .nx-rail{position:sticky;top:var(--nx-header-h,72px);height:calc(100dvh - var(--nx-header-h,72px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-gutter:stable;align-self:start}
+ .nx-main{width:100%;box-sizing:border-box}
+ .nx-door-wide{max-width:none!important}
+ .nx-door-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+ .nx-door-roster{position:sticky;top:calc(var(--nx-header-h,72px) + 12px)}
+ .nx-door-roster #door-list{max-height:calc(100dvh - var(--nx-header-h,72px) - 150px);min-height:92px;overflow-y:auto;overscroll-behavior:contain}
+}
+.nx-door-roster{min-width:0}.nx-door-roster-head{flex-wrap:wrap;margin-bottom:12px;gap:8px}.nx-door-roster-head h2{display:flex;gap:8px;align-items:center}.nx-door-roster-head h2 span{font:700 .82rem/1 var(--body);background:var(--ink);color:var(--paper);padding:5px 7px}.nx-door-roster .nx-search{margin:0 0 10px}.nx-door-roster .nx-list{margin:0}.nx-door-scan{min-width:0}.nx-door-scan .nx-scanwrap{margin-top:0}.nx-door-roster .nx-list li{padding:9px 10px;gap:8px}
+.nx-seat-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:var(--line);padding:10px 12px;margin:0 0 14px;background:var(--chalk)}.nx-seat-strip>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.nx-seat-strip span{font-size:.8rem;color:var(--smoke)}.nx-seat-strip .btn{min-height:40px}
+.nx-seat.seat-caution{outline:2px dashed #926200;outline-offset:-3px;background:#fff0b5}.nx-seat.seat-unavailable{opacity:.65}.nx-seat.drop-target.seat-unavailable{outline:3px solid var(--red);background:#ffe0d8}.nx-seat.drop-target.seat-caution{outline:3px solid #926200}
+.nx-over.walk-pop{background:rgba(20,20,20,.55);padding:12px;overflow:hidden;align-items:center}
+.nx-over.walk-pop .in{background:var(--paper);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:0;width:min(100%,600px);max-height:calc(100dvh - 24px);box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:0;text-align:left;overflow:hidden}
+.nx-walk-body{padding:12px 20px;overflow-y:auto;min-height:0;display:grid;gap:12px}.walk-pop header{padding:16px 20px 10px}.walk-pop header h2{font-size:clamp(1.65rem,4vw,2.1rem)}.nx-walk-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}.nx-walk-fields .ui-field{min-width:0;display:grid;gap:5px}.nx-walk-fields input{min-width:0;width:100%;box-sizing:border-box;font-size:16px;min-height:44px}.nx-walk-body .ui-check{min-height:36px;margin:0}.nx-walk-body .nx-err{margin:0}
+.nx-walk-footer{border-top:var(--line);padding:10px 20px 14px;background:var(--chalk);flex:none}.nx-walk-footer p{margin:0 0 8px;font-size:.76rem}.nx-walk-footer .nx-actions{margin:0;display:flex;flex-wrap:nowrap}.nx-walk-footer .btn{flex:1;min-height:44px}.nx-walk-footer .btn:last-child{flex:2}
+@media(max-width:900px){.nx-door-wide{max-width:none!important}.nx-door-roster{margin-top:24px}.nx-door-roster #door-list{max-height:55dvh;overflow-y:auto}.nx-seat-strip>div{gap:6px;flex-direction:column;align-items:flex-start}}
+@media(max-width:420px){.nx-walk-body{padding:10px 14px;gap:8px}.walk-pop header{padding:12px 14px 8px}.nx-walk-fields{grid-template-columns:1fr;gap:8px}.nx-walk-footer{padding:8px 14px 12px}.nx-walk-footer .btn{font-size:.7rem;padding:10px 8px}.nx-door-roster-head .btn{min-height:44px}}
+
+#inv-ready[hidden]{display:none!important}.nx-over.guest-pop #inv-out{min-width:0}.nx-over.guest-pop #inv-out p{margin:0 0 12px}.nx-over.guest-pop #inv-out .nx-actions{margin:0}.nx-seat-strip .btn{min-height:44px}

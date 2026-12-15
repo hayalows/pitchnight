@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import {DatabaseSync} from 'node:sqlite';import worker from '../edge.generated.mjs';
+const db=new DatabaseSync(':memory:');db.exec(fs.readFileSync('pass/schema.sql','utf8'));const store={prepare(sql){return{bind(...a){return{first:async()=>db.prepare(sql).get(...a)??null,run:async()=>({meta:{changes:Number(db.prepare(sql).run(...a).changes)}})}}}}};
+const env={PASS_DB:store,PASS_LOCAL:'1',PASS_SECRET:'synthetic-advisory-test-only-32-bytes',PASS_ADMIN_KEY:'admin',PASS_HOST_KEY:'host',PASS_SCANNER_KEY:'scanner'};
+const clock=Date.parse('2027-01-15T19:40:00Z');Date.now=()=>clock;const slug='advisory-test',origin='http://localhost:8794';
+const t=(i,consent,interests)=>({id:String(i).padStart(16,'0'),code:'AAAA-000'+i,name:'Guest '+i,consent,interests,checkedIn:clock-1000,revoked:false,generation:1,type:'paid',goal:'',participation:''});
+const a=t(1,true,['finance']),same=t(2,true,['finance']),diff=t(3,true,['music']),privateGuest=t(4,false,['finance']),blocked=t(5,true,['design']);
+const tickets=[a,same,diff,privateGuest,blocked],slots=[a.id,null,privateGuest.id,null,same.id,null,null,null,diff.id,null,null,null,blocked.id,null,null,null];
+const s={title:'Advisory test',edition:'1',venue:'',programme:'',eventDate:'2027-01-15',opensAt:clock-40*60000,endsAt:clock+3600000,tickets,payments:[],blocks:[[a.id,blocked.id]],signals:[],round:0,poll:null,audit:[],seating:{rows:4,perRow:4,slots,published:true,revision:1}};
+db.prepare('INSERT INTO pass_events(slug,version,state) VALUES(?,0,?)').run(slug,JSON.stringify(s));
+async function req(action,body,key='host'){const res=await worker.fetch(new Request(origin+'/api/pass/'+slug+'/'+action,{method:body===undefined?'GET':'POST',headers:{Origin:origin,'Content-Type':'application/json',Authorization:'Bearer '+key},body:body===undefined?undefined:JSON.stringify(body)}),env,{});return {status:res.status,data:await res.json()}}
+const ok=(r,status=200)=>{assert.equal(r.status,status,JSON.stringify(r));return r.data};
+const v=ok(await req('seat-options',{code:a.code})),at=(row,seat)=>v.options.find(x=>x.row===row&&x.seat===seat),deny=(row,seat)=>v.unavailable.find(x=>x.row===row&&x.seat===seat);
+assert.equal(at(2,2).advice,'match');assert.equal(at(3,2).advice,'different');assert.equal(at(1,2).advice,'unknown');assert.match(deny(4,2).reason,/restriction/);assert.match(deny(2,1).reason,/checked-in/);
+assert(!JSON.stringify(v).includes('finance')&&!JSON.stringify(v).includes('music')&&!JSON.stringify(v).includes('design'),'no private interest content in staff response');
+assert(v.options.indexOf(at(2,2))<v.options.indexOf(at(3,2)),'shared interests ranked higher');
+ok(await req('seat-options',{code:a.code},'scanner'),403);
+ok(await req('seat-move',{code:a.code,row:4,seat:2,expectedRevision:v.revision,acceptAdvice:true}),409);
+ok(await req('seat-move',{code:a.code,row:3,seat:2,expectedRevision:v.revision}),409);
+const updated=ok(await req('seat-move',{code:a.code,row:3,seat:2,expectedRevision:v.revision,acceptAdvice:true})).seating;assert.equal(updated.slots[9],a.id);assert.equal(updated.assigned,5);
+ok(await req('seat-move',{code:a.code,row:2,seat:2,expectedRevision:v.revision,acceptAdvice:true}),409);
+console.log('PASS OAGO advisory: match, mismatch, unknown/non-consent, exact safety reasons, no preference leak, explicit override, unauthorized and stale moves rejected');db.close();
