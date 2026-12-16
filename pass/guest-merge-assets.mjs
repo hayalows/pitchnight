@@ -50,6 +50,19 @@ export function mergeGuestAssets(assets,guest){
  j("!['/pass','/pass/'].includes(u.pathname)","!['/pass','/pass/','/pass/classic','/pass/classic/'].includes(u.pathname)");
  // Classic's rendering is retained, with state-aware additions and no second app.
  client += '\n'+fs.readFileSync(new URL('./guest/merge-state.js',import.meta.url),'utf8');
+ h('aria-describedby="key-hint" required','aria-describedby="key-hint private-code-help" required');
+ h('placeholder="XXXX-XXXX-XXXX-XXXX" aria-describedby="key-hint private-code-help"', 'placeholder="Code or link" aria-describedby="key-hint private-code-help"');
+ h("It's in your booking message. Paste the whole link if that's what you have.", "Use the 16-character private code or the full link from your booking message.");
+ j("$('claim-link').value='';rememberPass();", "$('claim-link').value='';$('private-code').value='';delete $('private-code').dataset.kind;rememberPass();");
+ h('<p id="key-hint"','<p id="private-code-help" class="ui-fine" role="alert"></p><p id="key-hint"');
+ h('required></label><button class="btn" type="submit">Open my pass</button></form>','required></label><button class="btn" type="submit">Open pasted link</button></form>');
+ const entryStart=experience.indexOf('function bindCodeField(){'),entryEnd=experience.indexOf('\nlet guest=null,lookKey=null,countdownTimer=null;',entryStart);
+ if(entryStart<0||entryEnd<entryStart)throw Error('Guest merge drift: expected pass entry function');
+ experience=experience.slice(0,entryStart)+fs.readFileSync(new URL('./guest/entry-experience.js',import.meta.url),'utf8')+experience.slice(entryEnd);
+ x("let guest=null,lookKey=null,countdownTimer=null;", "let guest=null,lookKey=null,countdownTimer=null,guestClockSkew=0;");
+ x("const e=guest.event,skew=(guest.serverTime||Date.now())-Date.now();", "const e=guest.event;");
+ x("const left=start-(Date.now()+skew);", "const left=start-(Date.now()+guestClockSkew);");
+ x("const first=!guest;guest=d;lookKey=", "const first=!guest;guest=d;guestClockSkew=d.serverTime?d.serverTime-Date.now():0;lookKey=");
  x("if(e.phase==='completed'||e.completedAt){box.hidden=true;return}","if(e.pilot||e.phase==='completed'||e.completedAt){box.hidden=true;return}");
  x("cal.hidden=!(d.event.opensAt||d.event.eventDate)||d.event.phase==='completed'","cal.hidden=!!d.event.pilot||!(d.event.opensAt||d.event.eventDate)||d.event.phase==='completed'");
  x("const wideQ=matchMedia('(min-width: 860px)');","const wideQ=matchMedia('(min-width: 980px)');");

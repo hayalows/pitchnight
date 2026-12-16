@@ -120,3 +120,8 @@ body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-now{display:none}
 #guest-quick.is-docked .btn{flex:1 1 150px}
 #guest-quick.is-docked #guest-door-quick{background:var(--ink);color:var(--paper);box-shadow:5px 5px 0 var(--red)}
 #guest-quick.is-docked #guest-pref-edit{background:var(--chalk)}
+
+/* Keep the example and action legible on narrow and split layouts. */
+#private-code{min-width:0}
+#private-code::placeholder{opacity:1}
+@media(min-width:900px) and (max-width:1060px){.px-key-row,.px-other{grid-template-columns:minmax(0,1fr)}}
