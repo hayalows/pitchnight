@@ -409,3 +409,10 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 
 /* The mobile rail is filled only after an event is open. */
 .nx-teamtabs:empty{display:none}
+
+/* Desktop already exposes event tools in the rail. Phones use More once. */
+.nx-more-phone{display:none}
+.nx-account-link{margin-top:16px}
+.nx-account-tools{max-width:720px;margin-top:16px}
+.nx-account-tools summary{cursor:pointer;min-height:44px;align-content:center}
+@media(max-width:900px){.nx-more-desktop{display:none}.nx-more-phone{display:revert}}

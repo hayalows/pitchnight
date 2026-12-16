@@ -53,6 +53,16 @@ with sync_playwright() as p:
   pg.locator('#code').fill('XXXX-YYYY');pg.locator('#code-form').evaluate('(f)=>f.requestSubmit()');expect(pg.get_by_role('region',name='Confirm guest')).to_be_visible()
   pg.locator('#admit').click();expect(pg.get_by_text('Check admission in the roster before trying again')).to_be_visible()
   assert not err,err
+  if name.startswith('mobile'):
+   pg.locator('#tabs [data-view=more]').click()
+   expect(pg.get_by_role('heading',name='More tools.')).to_be_visible()
+   expect(pg.locator('#main [data-view=money]')).to_be_visible()
+   assert pg.locator('#main [data-view=door]').count()==0
+  else:
+   pg.get_by_role('link',name='Staff account').click()
+   expect(pg.get_by_role('heading',name='Staff account.')).to_be_visible()
+   expect(pg.locator('.nx-rail [data-view=money]')).to_be_visible()
+   expect(pg.locator('#main [data-view=money]')).to_be_hidden()
   pg.goto('https://qa.offscript.test/pass/')
   entry=pg.locator('#private-code')
   entry.fill('http://');pg.locator('#key-form button').click()
