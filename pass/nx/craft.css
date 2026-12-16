@@ -294,17 +294,26 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 @media(max-width:900px){#door-result .nx-confirm{box-shadow:0 0 0 100vmax rgba(20,20,20,.42),6px 6px 0 var(--ink)}}
 
 /* ---------- Segmented tabs (phones) and filters ---------- */
-.nx-seg-tabs{display:none}
-@media(max-width:1100px){
- .nx-wide-only{display:none!important}
- .nx-seg-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:2px solid var(--ink);margin:0 0 16px;background:var(--chalk);position:sticky;top:var(--nx-header-h,60px);z-index:5}
- .nx-seg-tabs button{min-height:48px;border:0;background:none;font:700 .74rem/1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background-color var(--t2) var(--ease),color var(--t2)}
- .nx-seg-tabs button+button{border-left:2px solid var(--ink)}
- .nx-seg-tabs button[aria-selected=true]{background:var(--ink);color:var(--yellow)}
- .nx-seg-tabs b{font:400 1rem/1 var(--display);padding:2px 6px;border:1.5px solid currentColor}
- #bkgrid{display:flex!important;flex-direction:column}
- #bkgrid[data-pane=form]>#issue,#bkgrid[data-pane=list]>.nx-booking-list{order:-1}
- #bkgrid>*{animation:nx-rise var(--t3) var(--ease) both}
+/* Bookings: the guest list is the default. Keep issuance one clear action away. */
+@media(max-width:900px){.nx-wide-only{display:none!important}}
+#booking-toggle{flex:none;min-height:44px;margin-left:auto}
+.nx-booking-workspace #issue{max-width:43rem;scroll-margin-block:calc(var(--nx-header-h,72px) + 12px) 12px}
+.nx-booking-head,.nx-booking-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-bottom:12px}
+.nx-booking-head .nx-label,.nx-booking-tools .nx-filters,.nx-booking-tools .nx-search{margin:0}
+.nx-booking-tools .nx-search{flex:1 1 17rem;max-width:none;min-width:0}
+.nx-booking-tools .nx-filters{flex:none}
+.nx-booking-list .nx-list .nx-booking-row{display:block;padding:0;min-height:0}
+.nx-booking-list .nx-list .nx-booking-empty{display:block;color:var(--smoke);align-content:center}
+.nx-booking-guest{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 14px;border:0;background:transparent;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.nx-booking-guest:focus-visible{outline-offset:-4px!important}
+.nx-booking-guest .nx-pill{pointer-events:none}
+@media(hover:hover){.nx-booking-guest:hover{background:var(--paper)}.nx-booking-guest:hover .nx-pill{box-shadow:2px 2px 0 var(--ink)}}
+@media(max-width:560px){
+ .nx-booking-tools .nx-search{flex-basis:100%}
+ .nx-booking-guest{gap:8px;padding-inline:10px}
+ .nx-booking-guest .nx-pill{min-height:32px;padding-inline:6px;letter-spacing:.06em}
+ .nx-booking-tools .nx-filters{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
+ .nx-booking-tools .nx-filters button{min-width:0;padding:6px 2px;min-height:44px;white-space:normal;letter-spacing:.04em}
 }
 .nx-filters{display:flex;gap:0;border:2px solid var(--ink);width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 .nx-filters button{border:0!important;box-shadow:none!important;margin:0!important;min-height:42px;padding:0 14px;white-space:nowrap;background:var(--chalk);transition:background-color var(--t2),color var(--t2)}
@@ -434,10 +443,25 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 .nx-seat-progress{margin:0 0 8px;block-size:1.5em;line-height:1.5;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.875rem;font-weight:700;color:var(--ink)}
 .nx-seat.nx-seat-pending{border-style:dashed;background:#fff3ba;cursor:progress}
 .nx-seat.nx-seat-pending::after{content:"Pending";color:var(--ink);background:none;padding:0}
-.nx-seat.nx-drag-fit{outline:1px dashed var(--blue);outline-offset:-3px}
-.nx-seat.nx-drag-top{outline:2px solid var(--blue);outline-offset:-3px}
-.nx-seat.nx-drag-caution{outline:2px dashed #926200;outline-offset:-3px}
-.nx-seat.nx-drag-unavailable{opacity:.6}
+/* Labeled move advice remains visible as staff scroll the room. */
+.nx-seat-guide{box-sizing:border-box;padding:7px 8px;margin:0 0 8px;background:var(--chalk);border:1px solid var(--rule)}
+.nx-seat-guide.is-active{position:sticky;inset-block-start:calc(var(--nx-header-h,60px) + 4px);z-index:8;border-color:var(--ink)}
+.nx-seat-guide p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.75rem;font-weight:700;line-height:1.5;margin:0 0 4px}
+.nx-seat-guide ul{list-style:none;display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:0;color:var(--ink);font-size:.62rem;font-weight:800}
+.nx-seat-guide li{padding:2px 4px;line-height:1.1;border:1px solid var(--guide-line);background:var(--guide-fill)}
+.nx-drag-top{--guide-fill:#c9d9ff;--guide-line:#143cac}
+.nx-drag-fit{--guide-fill:#e9efff;--guide-line:#143cac}
+.nx-drag-open{--guide-fill:#e9f5dc;--guide-line:#376829}
+.nx-drag-swap{--guide-fill:#f2e7ff;--guide-line:#6d398f}
+.nx-drag-caution{--guide-fill:#fff0ad;--guide-line:#805200}
+.nx-drag-unavailable{--guide-fill:#f0eae0;--guide-line:#665e51}
+.nx-drag-source{--guide-fill:#fff2ba;--guide-line:#735900}
+.nx-room .nx-seat[data-drag-label]{background:var(--guide-fill);outline:2px dashed var(--guide-line);outline-offset:-4px}
+.nx-room .nx-seat.nx-drag-top{outline-width:3px;outline-style:solid}
+.nx-room .nx-seat.nx-drag-unavailable{background:repeating-linear-gradient(-45deg,var(--guide-fill),var(--guide-fill) 8px,#e8e1d6 8px,#e8e1d6 10px);outline-style:dotted}
+.nx-room .nx-seat[data-drag-label].drop-target{outline-width:3px;outline-style:solid}
+.nx-room .nx-seat[data-drag-label]::after{content:attr(data-drag-label);justify-self:stretch;padding:0;background:none;color:var(--ink);font:800 .6rem/1 var(--body);letter-spacing:0;text-transform:none;text-align:center}
+.nx-room .nx-seat[data-drag-label]:focus-visible{outline-style:double;outline-width:4px}
 
 .nx-seat.nx-seat-checking{border-style:dashed;outline:2px solid var(--blue);outline-offset:-3px;cursor:progress}
 .nx-seat.nx-seat-checking b{color:var(--ink)}
@@ -450,3 +474,17 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 
 .nx-seat-unassigned .nx-list li>span{min-inline-size:0;overflow-wrap:anywhere}
 .nx-seat-unassigned .nx-list li>.btn{flex:none}
+
+.nx-seat-tools{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;min-width:0}
+.nx-over.seat-pop .nx-venue-dialog.in{width:min(860px,100%);max-width:860px}
+.nx-venue-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.nx-venue-head .nx-h2{margin:4px 0 10px}
+#nx-venue-status{margin:8px 0}
+#nx-venue-canvas{display:block;width:100%;height:clamp(210px,42vh,440px);background:#272c3b;border:1px solid var(--ink);touch-action:none;cursor:grab}
+#nx-venue-canvas:active{cursor:grabbing}
+.nx-venue-tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px}
+.nx-venue-tools .nx-seg button{min-width:44px;min-height:44px}
+#nx-venue-canvas[hidden],.nx-venue-tools[hidden]{display:none}
+@media(max-width:480px){.nx-seat-strip:has(#nx-venue-open){flex-wrap:wrap}.nx-seat-tools{justify-content:flex-start}}
+
+.nx-booking-guest .nx-pill.in{color:var(--ink)}

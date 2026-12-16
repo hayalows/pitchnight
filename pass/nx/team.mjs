@@ -81,7 +81,7 @@ async function pick(){
 }
 async function signOut(){clearWorkspace();try{await auth('logout',{})}catch{}st.signed=null;st.key='';st.event=null;history.replaceState(null,'',location.pathname);signIn()}
 function clearWorkspace(){
- stop();stopCamera();st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.doorQ='';st.filter='all';st.bookingFirst='form';st.bookingPane=null;st.issueSubmitting=false;st.scan.result=null;st.scan.pending=null;st.scan.busy=false;st.scan.admitting=false;st.walkInOpen=false;st.walkInSubmitting=false;st.scan.last='';st.scan.justIn=null;st.walkPass=null;st.lastInvite=null;st.seatOptions=null;st.dragging=false;st.seatDrag=null;st.seatMove=null;clearTimeout(st.scan.clear);st.loadEpoch=(st.loadEpoch||0)+1;
+ stop();stopCamera();st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.doorQ='';st.filter='all';st.bookingPane='list';st.issueSubmitting=false;st.scan.result=null;st.scan.pending=null;st.scan.busy=false;st.scan.admitting=false;st.walkInOpen=false;st.walkInSubmitting=false;st.scan.last='';st.scan.justIn=null;st.walkPass=null;st.lastInvite=null;st.seatOptions=null;st.dragging=false;st.seatDrag=null;st.seatMove=null;clearTimeout(st.scan.clear);st.loadEpoch=(st.loadEpoch||0)+1;
  st.lineFor=null;st.evDraft=null;st.lineDraft=null;st.sel=null;st.issued=null;st.size=st.rounds=st.minutes=st.mode=st.engine=null;st.groupDirty=false;
 }
 async function open(){
@@ -114,7 +114,7 @@ async function load(){
 }
 function start(){stop();st.poller=setInterval(()=>{if(document.hidden||busyUI())return;load().then(()=>{if(!busyUI())show(true)}).catch(()=>{})},7000);st.timer=setInterval(tick,1000)}
 function stop(){clearInterval(st.poller);clearInterval(st.timer)}
-const busyUI=()=>st.dragging||!!st.seatMove||!!st.sel||!!document.querySelector('.nx-over,[aria-busy=true],form[data-dirty=true],#play-go,#inv-copy')||(document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))||st.scan.pending;
+const busyUI=()=>st.dragging||!!st.seatMove||!!st.sel||!!document.querySelector('.nx-over,[aria-busy=true],form[data-dirty=true]:not([hidden]),#play-go,#inv-copy')||(document.activeElement&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))||st.scan.pending;
 function tick(){document.querySelectorAll('[data-until]').forEach(n=>{const left=Number(n.dataset.until)-now();n.textContent=mmss(left);if(left<=0&&n.dataset.done!=='1'){n.dataset.done='1';setTimeout(()=>{if(st.w&&!busyUI())load().then(()=>{if(!busyUI())show(true)}).catch(()=>{})},1200)}})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&st.w&&!busyUI())load().then(()=>{if(!busyUI())show(true)}).catch(()=>{})});
 document.addEventListener('keydown',e=>{if(!st.w||e.target.closest?.('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('.nx-over'))return;const map={'1':'run','2':'door','3':'groups','4':'seats','5':'bookings','6':'live'};if(map[e.key]&&can(VIEWS.find(v=>v[0]===map[e.key])[3])){e.preventDefault();go(map[e.key])}if(e.key==='/'&&st.view==='door'){e.preventDefault();$('code')?.focus()}});
@@ -170,7 +170,7 @@ function show(soft=false){
  const liveDraft=soft&&st.view==='live'?['an','pf'].flatMap(id=>{const f=$(id);return f?.dataset.dirty==='true'?[[id,[...f.querySelectorAll('input[id],textarea[id],select[id]')].map(x=>[x.id,x.value])]]:[]}):[];
  const focused=soft?document.activeElement:null;
  const oldFocus=focused?.closest('.nx-rail [data-view],.nx-teamtabs [data-view]'), focusView=oldFocus?.dataset.view, focusRail=!!oldFocus?.closest('.nx-rail');
- const innerFocus=focused?.closest('#main')?(focused.id?'#'+CSS.escape(focused.id):focused.matches('[data-f]')?'[data-f='+JSON.stringify(focused.dataset.f)+']':focused.matches('[data-mk]')?'[data-mk='+JSON.stringify(focused.dataset.mk)+']':focused.matches('summary')&&focused.parentElement.classList.length?'details.'+CSS.escape(focused.parentElement.classList[0])+' > summary':focused.matches('.nx-account-help a[href]')?'.nx-account-help a':null):null;
+ const innerFocus=focused?.closest('#main')?(focused.id?'#'+CSS.escape(focused.id):focused.matches('[data-guest-open]')?'[data-guest-open='+JSON.stringify(focused.dataset.guestOpen)+']':focused.matches('[data-f]')?'[data-f='+JSON.stringify(focused.dataset.f)+']':focused.matches('[data-mk]')?'[data-mk='+JSON.stringify(focused.dataset.mk)+']':focused.matches('summary')&&focused.parentElement.classList.length?'details.'+CSS.escape(focused.parentElement.classList[0])+' > summary':focused.matches('.nx-account-help a[href]')?'.nx-account-help a':null):null;
  const expanded=soft?[...app.querySelectorAll('details[open]')].map(x=>x.className).filter(x=>['nx-lineup-all','nx-plantools','nx-account-help'].includes(x)):[];const y=window.scrollY,x=window.scrollX,roomX=document.querySelector('.nx-room')?.scrollLeft||0,railY=document.querySelector('.nx-rail')?.scrollTop||0;
  const seatRows=soft&&st.view==='seats'?[...app.querySelectorAll('.nx-room .nx-srow')]:[];
  const seatAnchor=y>0?seatRows.find(row=>{const r=row.getBoundingClientRect();return r.bottom>0&&r.top<window.innerHeight}):null;
@@ -181,7 +181,7 @@ function show(soft=false){
  measureHeader();mtabs();
  if(st.view==='team')st.teamRendered=JSON.stringify(st.team);
  document.querySelectorAll('[data-rail-group]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.railGroup),closed=!st.railClosed.has(i);if(closed)st.railClosed.add(i);else st.railClosed.delete(i);b.setAttribute('aria-expanded',String(!closed));document.querySelector('[data-rail-items="'+i+'"]').hidden=closed}));
- app.querySelectorAll('[data-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.roster){st.filter=a.dataset.roster;st.q='';st.bookingFirst='list';st.bookingPane='list'}go(a.dataset.view,!!a.dataset.roster)}));
+ app.querySelectorAll('[data-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.roster){st.filter=a.dataset.roster;st.q='';st.bookingPane='list'}go(a.dataset.view,!!a.dataset.roster)}));
  $('switch').addEventListener('click',()=>{if(!canLeaveView())return;st.signed?pick():signIn()});
  ({door:bindDoor,groups:bindGroups,seats:bindSeats,bookings:bindBookings,live:bindLive,run:bindRun,more:bindMore,event:bindEvent,team:bindTeamView,report:bindReport,money:bindMoney}[st.view]||(()=>{}))();
  app.querySelectorAll('form:not(#code-form, #evf)').forEach(form=>{form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true')});
@@ -378,26 +378,52 @@ function seats(){
  const guests=new Map((st.seat.guests||[]).map(g=>[g.id,g])),av=st.seat.availability||{},options=st.seatOptions?.options||[],choice=(row,seat)=>options.find(o=>o.row===row&&o.seat===seat),unassigned=[...guests.values()].filter(g=>!s?.slots.includes(g.id));
  const sugPer=f.total>192?5:6,sugRows=Math.min(Math.floor(200/sugPer),Math.max(1,Math.ceil(Math.max(f.total,1)*1.1/sugPer)));
  const form=`<form class="nx-controls" id="sf"><label>Rows<input class="nx-search" style="margin:0;width:100px" id="sr" inputmode="numeric" value="${s?.rows||sugRows}"></label><label>Seats per row<input class="nx-search" style="margin:0;width:100px" id="sp" inputmode="numeric" value="${s?.perRow||sugPer}"></label><button class="btn btn--ghost" ${s?.published?'disabled title="Published layouts are locked"':''}>${s?'Re-draft seats':'Draft seats'}</button><span class="ui-fine" style="margin:0">${f.total} passes. Leave a few spare seats.</span></form>`;
- if(!s)return head('Before · Seating','Seating.')+'<p class="ui-fine">Draft privately, then publish. Guests can see their seat before check-in.</p>'+form+'<div class="nx-empty">No seating yet. Enter the real rows and seats in the room, then draft.</div>';
+ if(!s)return head('Before · Seating','Seating.',showVenuePreview()?'<button type="button" class="btn btn--sm btn--ghost" id="nx-venue-open">3D venue preview</button>':'')+'<p class="ui-fine">Draft privately, then publish. Guests can see their seat before check-in.</p>'+form+'<div class="nx-empty">No seating yet. Enter the real rows and seats in the room, then draft.</div>';
  const pendingMove=st.seatMove,preview=pendingMove?.preview,ghost=pendingMove?.ghost;
  const visualSlots=preview&&s.revision===pendingMove.revision&&s.slots[preview.from]===preview.id&&!s.slots[preview.to]?s.slots.slice():s.slots;
  if(visualSlots!==s.slots){visualSlots[preview.from]=null;visualSlots[preview.to]=preview.id}
  let rows='';for(let r=0;r<s.rows;r++){rows+=`<div class="nx-srow"><span>R${r+1}</span>`;for(let c=0;c<s.perRow;c++){const i=r*s.perRow+c,id=visualSlots[i],g=guests.get(id),pendingSeat=visualSlots!==s.slots&&i===preview.to,checking=ghost?.to===i&&s.revision===pendingMove.revision&&!id,lbl='R'+(r+1)+'-'+String(c+1).padStart(2,'0');rows+=g?`<button draggable="${!pendingMove}" class="nx-seat ${pendingSeat?'nx-seat-pending ':''}${g.checkedIn?'in':'reserved'} ${st.sel===g.code?'sel':''} ${choice(r+1,c+1)?(choice(r+1,c+1).advice==='different'?'seat-caution':options.indexOf(choice(r+1,c+1))<3?'suggested best':'suggested'):''}" data-seat-position="${r+1},${c+1}" data-seat-guest="${esc(g.code)}" aria-label="Seat ${lbl}, ${esc(g.name)}, ${pendingSeat?'move pending':g.checkedIn?'checked in':'reserved'}" aria-pressed="${st.sel===g.code}"><small>${lbl}</small><b title="${esc(g.name)}">${esc(short(g.name))}</b></button>`:`<button class="nx-seat empty ${checking?'nx-seat-checking ':''}${choice(r+1,c+1)?(choice(r+1,c+1).advice==='different'?'seat-caution':options.indexOf(choice(r+1,c+1))<3?'suggested best':'suggested'):''}" data-seat-position="${r+1},${c+1}" data-seat-empty="${r+1},${c+1}" ${st.sel?'':'tabindex="-1"'} aria-label="${checking?'Checking seat ':'Empty seat '}${lbl}"><small>${lbl}</small><b class="nx-muted">${checking?'Checking…':choice(r+1,c+1)?(choice(r+1,c+1).advice==='different'?'Review':'Suggested'):st.sel?'Unavailable':'Open'}</b></button>`}rows+='</div>'}
- const m=s.metrics;const seatTools='<div class="nx-seat-strip"><div><b>'+esc(String(av.remaining??0))+' unreserved</b><span>'+esc(String(av.capacity??s.rows*s.perRow))+' chairs · '+esc(String(av.graceMinutes??30))+' min grace'+(av.canReassign?' · Exchanges open':'')+'</span></div><button class="btn btn--sm btn--ghost" id="seat-policy-edit">Seat settings</button></div>';const pending=unassigned.length?'<section class="nx-card nx-seat-unassigned"><h2 class="nx-h3">Guests without seats</h2><ul class="nx-list">'+unassigned.map(g=>'<li><span>'+esc(g.name)+'</span><button class="btn btn--sm btn--ghost" data-seat-assign="'+esc(g.code)+'">Assign</button></li>').join('')+'</ul></section>':'';
+ const m=s.metrics;const seatTools='<div class="nx-seat-strip"><div><b>'+esc(String(av.remaining??0))+' unreserved</b><span>'+esc(String(av.capacity??s.rows*s.perRow))+' chairs · '+esc(String(av.graceMinutes??30))+' min grace'+(av.canReassign?' · Exchanges open':'')+'</span></div><div class="nx-seat-tools">'+(showVenuePreview()?'<button type="button" class="btn btn--sm btn--ghost" id="nx-venue-open">3D venue preview</button>':'')+'<button class="btn btn--sm btn--ghost" id="seat-policy-edit">Seat settings</button></div></div>';const pending=unassigned.length?'<section class="nx-card nx-seat-unassigned"><h2 class="nx-h3">Guests without seats</h2><ul class="nx-list">'+unassigned.map(g=>'<li><span>'+esc(g.name)+'</span><button class="btn btn--sm btn--ghost" data-seat-assign="'+esc(g.code)+'">Assign</button></li>').join('')+'</ul></section>':'';
  return head('Before · Seating','Seating.',`<div class="nx-actions" style="margin:0">${s.published?'<span class="ui-tag ui-tag--ink">Published</span>':`<button class="btn" id="s-pub" ${s.dirty||s.waiting?'disabled':''}>Publish seats</button>`}${s.dirty?'<button class="btn btn--ghost" id="s-ref">Refresh draft</button>':''}<button class="btn btn--ghost" id="s-csv">Export for ushers</button></div>`)+
  seatTools+`<p class="nx-seat-progress" role="status" id="seat-progress">${esc(pendingMove?.text||'')}</p>`+pending+(s.published?'<p class="ui-fine">Published: guests can see their assigned seats even before check-in.</p>':'<p class="ui-fine">Draft only: guests cannot see these seats until you publish.</p>')+(s.dirty?'<div class="nx-banner"><p>Bookings or preferences changed since this draft. Refresh it before publishing.</p></div>':'')+(s.waiting?`<div class="nx-banner red"><p>${s.waiting} pass${s.waiting>1?'es have':' has'} no seat. ${s.published?'Assign an open chair, or add rows only if the venue has physical space.':'Add rows or seats, then re-draft.'}</p></div>`:'')+(s.published?(s.waiting?`<form class="nx-controls" id="sg"><label>Rows<input class="nx-search" style="margin:0;width:100px" id="sgr" inputmode="numeric" value="${s.rows+Math.ceil(s.waiting/s.perRow)}"></label><button class="btn">Add rows for walk-ins</button><span class="ui-fine" style="margin:0">Seated guests keep their seats. New rows go at the back, ${s.perRow} seats each.</span></form>`:''):form)+
- `<div class="nx-grid" style="grid-template-columns:minmax(0,1fr) 300px;align-items:start" id="seatgrid"><div class="nx-room-wrap"><div class="nx-room" style="--nx-row-seats:${Number(s.perRow)};overflow-x:auto"><div class="nx-stage">Stage</div>${rows}</div><ul class="nx-seatkey" aria-label="Seat key"><li><i class="k-in"></i>Checked in</li><li><i class="k-res"></i>Reserved</li><li><i class="k-open"></i>Open</li>${st.sel?'<li><i class="k-sug"></i>OAGO suggestion</li><li><i class="k-cau"></i>Review first</li>':'<li><i class="k-sel"></i>Selected</li>'}</ul></div>
+ `<div class="nx-grid" style="grid-template-columns:minmax(0,1fr) 300px;align-items:start" id="seatgrid"><div class="nx-room-wrap">${dragGuide()}<div class="nx-room" style="--nx-row-seats:${Number(s.perRow)};overflow-x:auto"><div class="nx-stage">Stage</div>${rows}</div><ul class="nx-seatkey" aria-label="Seat key"><li><i class="k-in"></i>Checked in</li><li><i class="k-res"></i>Reserved</li><li><i class="k-open"></i>Open</li>${st.sel?'<li><i class="k-sug"></i>OAGO suggestion</li><li><i class="k-cau"></i>Review first</li>':'<li><i class="k-sel"></i>Selected</li>'}</ul></div>
  <div class="nx-grid" style="align-content:start">${st.sel?`<div class="nx-card nx-card--yellow"><p class="nx-label">Moving</p><h2 class="nx-h3" id="seat-moving-name" tabindex="-1" style="margin-top:8px;overflow-wrap:anywhere">${esc([...guests.values()].find(g=>g.code===st.sel)?.name||'')}</h2><p>Choose a blue suggestion. Amber means no shared interests were recorded. Restricted seats cannot be used.</p><div class="nx-actions">${options.slice(0,3).map(o=>`<button class="btn btn--sm btn--ink" data-suggest-seat="${o.row},${o.seat}" title="${esc(o.reason)}">${esc(o.label)}${o.swap?' · exchange':''}</button>`).join('')}<button class="btn btn--sm btn--ghost" id="s-cancel">Cancel</button></div></div>`:'<div class="nx-card"><p class="nx-label">Move someone</p><p id="seat-drag-hint" role="status">Drag a guest, or select them for OAGO suggestions.</p></div>'}
  <div class="nx-card"><h2 class="nx-h3">How it was placed</h2><ul class="nx-todo">${m?`<li class="ok"><i>✓</i><div><b>${m.anchors} of ${m.eligible}</b><small>have a shared interest nearby</small></div><span></span></li>`:''}<li class="${s.waiting?'':'ok'}"><i>${s.waiting?'!':'✓'}</i><div><b>${s.waiting} waiting</b><small>${s.waiting?'need a seat':'every pass has a seat'}</small></div><span></span></li><li class="ok"><i>✓</i><div><b>Blocks respected</b><small>checked on the server before every change</small></div><span></span></li></ul><p class="ui-fine">${s.rows} rows × ${s.perRow} seats. ${s.published?'New passes get a safe open seat when one exists.':'Publish when it looks right.'}</p></div></div></div>
  <style>@media(max-width:900px){#seatgrid{grid-template-columns:1fr!important}}</style>`;
 }
 const focusSeat=code=>[...app.querySelectorAll('[data-seat-guest],[data-seat-assign]')].find(b=>(b.dataset.seatGuest||b.dataset.seatAssign)===code)?.focus({preventScroll:true});
 async function chooseSeatGuest(code){if(st.seatMove)return;st.sel=code;st.seatOptions=null;try{const d=await api('seat-options',{code});if(st.sel!==code)return;st.seatOptions=d;show(true);$('seat-moving-name')?.focus();if(!d.options.length)toast('No safe alternative seats right now.',true)}catch(e){if(st.sel!==code)return;st.sel=null;show(true);focusSeat(code);toast(e.message,true)}}
-function clearDragMarks(){
- document.querySelectorAll('.drop-target,.nx-drag-fit,.nx-drag-top,.nx-drag-caution,.nx-drag-unavailable').forEach(x=>{
-  x.classList.remove('drop-target','nx-drag-fit','nx-drag-top','nx-drag-caution','nx-drag-unavailable');
-  if(x.dataset.dragReason){delete x.dataset.dragReason;x.removeAttribute('title')}
+const dragMarks=['nx-drag-top','nx-drag-fit','nx-drag-open','nx-drag-swap','nx-drag-caution','nx-drag-unavailable','nx-drag-source'];
+const dragLegend=[['top','Top fit'],['fit','Fits'],['open','Open'],['swap','Exchange'],['caution','Review'],['unavailable','Blocked']];
+function dragGuide(){return '<div class="nx-seat-guide" aria-label="Seat move guide"><p id="seat-map-advice" role="status" aria-atomic="true">Drag a guest to see seat guidance.</p><ul aria-label="OAGO seat guidance key">'+dragLegend.map(([kind,label])=>'<li class="nx-drag-'+kind+'">'+label+'</li>').join('')+'</ul></div>'}
+function dragStatus(text,active=true){const p=$('seat-map-advice');if(p){if(p.textContent!==text)p.textContent=text;p.parentElement?.classList.toggle('is-active',active)}}
+function markDragChoices(d,source){
+ const options=new Map(d.options.map(o=>[o.row+','+o.seat,o]));
+ const reasons=new Map((d.unavailable||[]).map(o=>[o.row+','+o.seat,o.reason]));
+ const top=d.options.filter(o=>!o.swap&&o.advice==='match').slice(0,3);
+ document.querySelectorAll('.nx-room [data-seat-position]').forEach(x=>{
+  const o=options.get(x.dataset.seatPosition);
+  const kind=x===source?'source':!o?'unavailable':o.advice==='different'?'caution':o.swap?'swap':o.advice==='match'?top.includes(o)?'top':'fit':'open';
+  const label=kind==='source'?'Moving':(dragLegend.find(([k])=>k===kind)?.[1]||'Review');
+  const reason=x===source?'Current seat':o?.reason||reasons.get(x.dataset.seatPosition)||'This seat is unavailable';
+  x.classList.add('nx-drag-'+kind);x.dataset.dragLabel=label;x.dataset.dragReason=reason;
+  x.dataset.dragBaseLabel=x.getAttribute('aria-label')||'';x.dataset.dragBaseTitle=x.getAttribute('title')||'';
+  x.setAttribute('aria-label',x.dataset.dragBaseLabel+', '+label+': '+reason);x.title=reason;
  });
+ dragStatus(d.options.length?'Seat guidance is ready. Choose a seat.':'No valid destination. Release to cancel.');
+ const hovered=document.querySelector('.nx-room .drop-target');
+ if(hovered)dragStatus(hovered.dataset.dragLabel+': '+hovered.dataset.dragReason);
+}
+function clearDragMarks(){
+ document.querySelectorAll('.nx-room .drop-target,.nx-room [data-drag-label]').forEach(x=>{
+  x.classList.remove('drop-target',...dragMarks);
+  if(x.hasAttribute('data-drag-label')){
+   if(x.dataset.dragBaseLabel)x.setAttribute('aria-label',x.dataset.dragBaseLabel);else x.removeAttribute('aria-label');
+   if(x.dataset.dragBaseTitle)x.title=x.dataset.dragBaseTitle;else x.removeAttribute('title');
+   for(const k of ['dragLabel','dragReason','dragBaseLabel','dragBaseTitle'])delete x.dataset[k];
+  }
+ });
+ dragStatus('Drag a guest to see seat guidance.',false);
 }
 async function performSeatMove(code,row,seat,drag=null){
  if(!code||st.seatMove)return;
@@ -408,7 +434,7 @@ async function performSeatMove(code,row,seat,drag=null){
  const fast=drag&&drag.event===st.event&&drag.epoch===st.loadEpoch&&drag.revision===current.revision;
  const known=fast?drag.value:st.sel===code?st.seatOptions:null;
  const candidate=known?.options?.find(x=>x.row===row&&x.seat===seat);
- const hint=(fast||known?.revision===current.revision&&candidate)&&from>=0&&to>=0&&to<current.slots.length&&!current.slots[to]&&(!known||candidate&&!candidate.swap&&candidate.advice!=='different')?{from,to,id:guest.id}:null;
+ const hint=(fast||known?.revision===current.revision&&candidate)&&(!known||known.revision===current.revision)&&from>=0&&to>=0&&to<current.slots.length&&!current.slots[to]&&(!known||candidate&&!candidate.swap&&candidate.advice!=='different')?{from,to,id:guest.id}:null;
  const op={event:st.event,epoch:++st.loadEpoch,revision:current.revision,preview:known?hint:null,ghost:known?null:hint,text:'Checking the seat…'};
  st.seatMove=op;
  const active=()=>st.seatMove===op&&st.event===op.event&&st.view==='seats'&&st.loadEpoch===op.epoch;
@@ -449,14 +475,44 @@ async function performSeatMove(code,row,seat,drag=null){
   }
  }
 }
+const showVenuePreview=()=>can('host')&&!!st.signed&&['demo-001','demo-002'].includes(st.event);
+function openVenuePreview(){
+ const event=st.event,epoch=st.loadEpoch;if(!showVenuePreview())return;
+ let scene=null;
+ const panel=overlay(`<div class="in nx-venue-dialog">
+ <header class="nx-venue-head"><div><p class="nx-label">Demo only · Mango Road, Kumasi</p><h2 class="nx-h2">Los Barbados in 3D</h2></div><button class="btn btn--ghost btn--sm" type="button" data-close autofocus>Close</button></header>
+ <p class="ui-fine">Photo-inspired preview. Building dimensions, chair spacing and sightlines are approximate. This does not change any seats.</p>
+ <p id="nx-venue-status" class="ui-fine" role="status">Loading the venue…</p>
+ <canvas id="nx-venue-canvas" role="img" aria-label="Illustrative 3D view of the open-air courtyard with timber pergolas, warm string lights, planters and your demo chair layout" hidden></canvas>
+ <div id="nx-venue-tools" class="nx-venue-tools" hidden><div class="nx-seg" role="group" aria-label="Camera view"><button type="button" data-vp-view="overview" aria-pressed="true">Overview</button><button type="button" data-vp-view="eye" aria-pressed="false">Guest view</button></div>
+ <div class="nx-seg" role="group" aria-label="Rotate and zoom"><button type="button" data-vp-turn="-1" aria-label="Rotate left">←</button><button type="button" data-vp-turn="1" aria-label="Rotate right">→</button><button type="button" data-vp-zoom="-1" aria-label="Zoom in">+</button><button type="button" data-vp-zoom="1" aria-label="Zoom out">−</button></div></div></div>`,'seat-pop',()=>scene?.dispose());
+ panel.el.setAttribute('aria-label','Los Barbados in 3D');
+ const gate=()=>panel.el.isConnected&&st.event===event&&st.loadEpoch===epoch&&st.view==='seats';
+ api('seat-preview').then(async d=>{
+  if(!gate())return panel.close();if(d.model!=='los-barbados-v1')throw Error('Venue preview unavailable');
+  const {mountVenuePreview}=await import('/api/pass/'+event+'/seat-model');if(!gate())return panel.close();
+  const canvas=$('nx-venue-canvas');canvas.hidden=false;scene=mountVenuePreview(canvas,d);$('nx-venue-tools').hidden=false;
+  $('nx-venue-status').textContent='Drag to rotate, or use the controls below.';
+  const views=[...panel.el.querySelectorAll('[data-vp-view]')];
+  views.forEach(b=>b.addEventListener('click',()=>{scene.view(b.dataset.vpView);views.forEach(v=>v.setAttribute('aria-pressed',String(v===b)))}));
+  panel.el.querySelectorAll('[data-vp-turn]').forEach(b=>b.addEventListener('click',()=>scene.turn(Number(b.dataset.vpTurn)*.22)));
+  panel.el.querySelectorAll('[data-vp-zoom]').forEach(b=>b.addEventListener('click',()=>scene.zoom(Number(b.dataset.vpZoom)*1.65)));
+ }).catch(()=>{if(gate()){$('nx-venue-canvas').hidden=true;$('nx-venue-status').textContent='The preview could not load. Close this window to return to the seating map.'}});
+}
 function bindSeats(){
+ $('nx-venue-open')?.addEventListener('click',openVenuePreview);
  $('seat-policy-edit')?.addEventListener('click',()=>{const av=st.seat.availability||{},o=overlay('<form class="in" id="seat-policy"><div class="nx-row"><h2 class="nx-h2">Seat settings</h2><button type="button" class="nx-link" data-close>Close ×</button></div><label class="ui-field">Grace period after doors (minutes)<input id="seat-grace" type="number" min="0" max="180" required value="'+Number(av.graceMinutes??30)+'"></label><p>After this time, an absent guest can change seats only if another safe chair remains reserved for them. Their pass stays valid.</p><p class="nx-err" id="policy-err" role="alert"></p><div class="nx-actions"><button type="button" class="btn btn--ghost" data-close>Cancel</button><button class="btn">Save</button></div></form>','guest-pop');o.el.setAttribute('aria-label','Seat settings');$('seat-policy').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{try{const saved=await api('seat-policy',{graceMinutes:Number($('seat-grace').value)});st.seat.availability=saved.availability;st.w.seatAvailability=saved.availability;try{await load()}catch{}o.close();show(true);toast('Seat settings saved.')}catch(x){if($('policy-err'))$('policy-err').textContent=x.message;else toast(x.message,true)}})})});
 
  document.querySelectorAll('[data-suggest-seat]').forEach(b=>b.addEventListener('click',()=>{const [row,seat]=b.dataset.suggestSeat.split(',').map(Number);performSeatMove(st.sel,row,seat)}));
  document.querySelectorAll('[data-seat-assign]').forEach(b=>b.addEventListener('click',()=>chooseSeatGuest(b.dataset.seatAssign)));
  document.querySelectorAll('[data-seat-position]').forEach(b=>{
-  b.addEventListener('dragover',e=>{if(!st.seatDrag||st.seatMove)return;e.preventDefault();b.classList.add('drop-target');const hint=$('seat-drag-hint');if(hint)hint.textContent=b.dataset.dragReason||'Checking this seat…'});
-  b.addEventListener('dragleave',()=>b.classList.remove('drop-target'));
+  b.addEventListener('dragover',e=>{const drag=st.seatDrag;if(!drag||st.seatMove)return;
+   if(drag.stale||drag.error){e.dataTransfer.dropEffect='none';return}
+   e.preventDefault();if(b.classList.contains('drop-target'))return;
+   app.querySelector('.nx-room .drop-target')?.classList.remove('drop-target');b.classList.add('drop-target');
+   dragStatus(b.dataset.dragLabel?b.dataset.dragLabel+': '+b.dataset.dragReason:'Checking seats with OAGO…');
+  });
+  b.addEventListener('dragleave',e=>{if(!e.relatedTarget||!b.contains(e.relatedTarget))b.classList.remove('drop-target')});
   b.addEventListener('drop',e=>{
    const drag=st.seatDrag;if(!drag||st.seatMove||drag.code!==e.dataTransfer.getData('text/plain'))return;
    e.preventDefault();const [row,seat]=b.dataset.seatPosition.split(',').map(Number);
@@ -467,22 +523,20 @@ function bindSeats(){
   b.addEventListener('dragstart',e=>{
    if(st.seatMove||!st.seat?.seating){e.preventDefault();return}
    const code=b.dataset.seatGuest,drag={code,event:st.event,epoch:st.loadEpoch,revision:st.seat.seating.revision};
-   st.seatDrag=drag;st.dragging=true;const hint=$('seat-drag-hint');if(hint)hint.textContent='Checking safe positions…';
+   st.seatDrag=drag;st.dragging=true;dragStatus('Checking seats with OAGO…');
    e.dataTransfer.setData('text/plain',code);e.dataTransfer.effectAllowed='move';
    drag.promise=api('seat-options',{code}).then(d=>{
     drag.value=d;
-    if(st.seatDrag!==drag||st.loadEpoch!==drag.epoch||d.revision!==drag.revision)return d;
-    document.querySelectorAll('[data-seat-position]').forEach(x=>{
-     const [row,seat]=x.dataset.seatPosition.split(',').map(Number),o=d.options.find(a=>a.row===row&&a.seat===seat);
-     x.classList.toggle('nx-drag-fit',!!o&&o.advice!=='different');
-     x.classList.toggle('nx-drag-top',!!o&&o.advice!=='different'&&d.options.indexOf(o)<3);
-     x.classList.toggle('nx-drag-caution',o?.advice==='different');x.classList.toggle('nx-drag-unavailable',!o&&x!==b);
-     x.dataset.dragReason=o?.reason||d.unavailable?.find(v=>v.row===row&&v.seat===seat)?.reason||'Unavailable';
-     x.title=x.dataset.dragReason;
-    });return d;
-   }).catch(e=>{drag.error=e;return null});
+    if(st.seatDrag!==drag||st.loadEpoch!==drag.epoch)return d;
+    if(d.revision!==drag.revision){drag.stale=true;app.querySelector('.nx-room .drop-target')?.classList.remove('drop-target');dragStatus('Seating changed. Release to refresh.');return d}
+    markDragChoices(d,b);return d;
+   }).catch(e=>{drag.error=e;if(st.seatDrag===drag&&st.loadEpoch===drag.epoch){app.querySelector('.nx-room .drop-target')?.classList.remove('drop-target');dragStatus('Could not check seats. Release and try again.')}return null});
   });
-  b.addEventListener('dragend',()=>{if(st.seatDrag?.code!==b.dataset.seatGuest)return;st.seatDrag=null;st.dragging=false;const hint=$('seat-drag-hint');if(hint)hint.textContent='Drag a guest, or select them for OAGO suggestions.';clearDragMarks()});
+  b.addEventListener('dragend',()=>{
+   const drag=st.seatDrag;if(drag?.code!==b.dataset.seatGuest)return;
+   st.seatDrag=null;st.dragging=false;clearDragMarks();
+   if(drag.stale&&drag.event===st.event&&drag.epoch===st.loadEpoch)load().then(()=>{if(st.loadEpoch===drag.epoch&&st.view==='seats'&&!busyUI())show(true)}).catch(()=>{if(st.loadEpoch===drag.epoch&&st.view==='seats')toast('Could not refresh seating. Try again when connected.',true)});
+  });
  });
  $('sg')?.addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{const rows=Number($('sgr').value);await api('seat-plan',{rows,perRow:st.seat.seating.perRow});await load();show();toast('Rows added. Walk-ins have seats now.')})});
  $('sf')?.addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{const rows=Number($('sr').value),perRow=Number($('sp').value);if(!Number.isInteger(rows)||!Number.isInteger(perRow))throw new ApiError('Use whole numbers.',400);await api('seat-plan',{rows,perRow});await load();show();toast('Draft ready. Check it, then publish.')})});
@@ -513,24 +567,28 @@ function bookings(){
  const list=t.filter(x=>(fl==='all'?!x.revoked:fl==='in'?!x.revoked&&x.checkedIn:fl==='wait'?!x.revoked&&!x.checkedIn:x.revoked)&&(!q||x.name.toLowerCase().includes(q)||x.code.toLowerCase().includes(q)||(x.phone||'').includes(q)||(x.reference||'').toLowerCase().includes(q)));
  const amounts=[0,...st.lastAmounts.filter(a=>a>0)].slice(0,4);
  const issued=st.issued?.passes?.length&&Date.now()-st.issued.at<15*60000?`<div class="nx-card nx-card--yellow" id="issued"><p class="nx-label">Pass ready</p>${st.issued.passes.map(p=>`<div class="nx-row" data-issued-id="${esc(p.id)}" style="flex-wrap:wrap;margin-top:10px"><div><h2 class="nx-h3">${esc(p.name)}</h2><p style="margin:4px 0 0">Code ${esc(p.code)}</p></div><div class="nx-actions" style="margin:0"><a class="btn btn--sm btn--ink" target="_blank" rel="noopener" href="${esc(waLink(p.phone,message(p)))}">Send on WhatsApp</a><button class="btn btn--sm btn--ghost" data-copy="${esc(p.id)}">Copy message</button></div></div>`).join('')}<p class="ui-fine" style="color:var(--ink)">Send it only to them. The link opens their pass.</p></div>`:'';
- const pane=st.bookingPane||(t.length?'list':'form');
- return head('Before · Bookings','Bookings.','<button type="button" id="booking-toggle" class="btn btn--sm btn--ghost nx-wide-only">'+icon('i-plus')+'New pass</button><span class="nx-label">'+counts.all+' registered · '+counts.in+' arrived</span>')+`<div class="nx-seg-tabs" role="tablist" aria-label="Bookings">${[['list','Guest list',counts.all],['form','New pass',null]].map(([k,l,n])=>`<button type="button" role="tab" data-bpane="${k}" aria-selected="${pane===k}">${l}${n!=null?`<b>${n}</b>`:''}</button>`).join('')}</div><div class="nx-grid nx-g-2" style="grid-template-columns:minmax(0,560px) minmax(240px,1fr);align-items:start" id="bkgrid" data-pane="${pane}">
- <form class="nx-card nx-form" id="issue" novalidate><h2 class="nx-h3">New pass</h2>
+ const formOpen=st.bookingPane==='form';
+ return head('Before · Bookings','Bookings.',`<button type="button" id="booking-toggle" class="btn btn--sm${formOpen?' btn--ghost':''}" aria-controls="issue" aria-expanded="${formOpen}">${icon('i-plus')}<span>${formOpen?'Hide form':'New pass'}</span></button>`)+`<div id="bkgrid" class="nx-booking-workspace">
+ <form class="nx-card nx-form" id="issue" aria-labelledby="issue-title" ${formOpen?'':'hidden'} novalidate><h2 class="nx-h3" id="issue-title">New pass</h2>
   <div id="gl"><div class="nx-2" data-guest><label class="ui-field">Guest name<input name="n" required autocomplete="off"></label><label class="ui-field">WhatsApp number<input name="p" inputmode="tel" required autocomplete="off" placeholder="024 000 0000"></label></div></div>
   <button type="button" class="nx-link" id="addg" style="justify-self:start">+ Another guest on this payment</button>
   <div><p class="nx-label" style="margin:0 0 8px">Amount (GH₵, total)</p><div class="nx-seg" style="display:inline-flex;flex-wrap:wrap">${amounts.map(a=>`<button type="button" data-amt="${a}" aria-pressed="false">${a?a:'Free'}</button>`).join('')}</div><input id="amt" class="nx-search" style="margin:8px 0 0;max-width:200px" inputmode="decimal" placeholder="e.g. 70.50" aria-label="Amount in cedis"></div>
   <label class="ui-field">MoMo or payment reference<input id="ref" required autocomplete="off" placeholder="e.g. MOMO 0123456789"></label>
   <label class="ui-check"><input type="checkbox" id="ver"> I checked this payment in the MoMo or bank record.</label>
   <p class="nx-err" id="ierr" role="alert"></p><button class="btn">Issue pass</button></form>
- <div class="nx-booking-list">${issued}<div class="nx-filters" role="group" aria-label="Filter guests">${[['all','All'],['in','In'],['wait','Not in'],['off','Revoked']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${fl===k}">${l} · ${counts[k]}</button>`).join('')}</div>
- <input class="nx-search" id="bq" placeholder="Search name, code, phone or reference" aria-label="Search guests" value="${esc(st.q)}">
- <ul class="nx-list" id="blist">${list.length?list.slice().reverse().slice(0,200).map(x=>`<li><span class="nx-av c${x.type==='paid'?1:3}" aria-hidden="true">${esc(x.name[0])}</span><div style="min-width:0"><b>${esc(x.name)}</b><small>${esc(x.code)} · ${esc(x.reference||'')} · ${x.type==='paid'?'Paid':'Free'}</small></div><button class="nx-pill ${x.revoked?'off':x.checkedIn?'in':''}" data-guest-open="${esc(x.code)}" aria-label="Open ${esc(x.name)}">${x.revoked?'Revoked':x.checkedIn?'In':'Not in'}${icon('i-arrow')}</button></li>`).join(''):'<li><span></span><div><b>No guests match.</b></div><span></span></li>'}</ul>
- <p class="ui-fine">Tap a guest to see details, admit by hand, send a new link or cancel their pass.</p></div></div>
- <style>@media(max-width:1180px){#bkgrid{grid-template-columns:1fr!important}}</style>`;
+ <section class="nx-booking-list" aria-labelledby="booking-list-title">${issued}<div class="nx-booking-head"><h2 class="nx-h3" id="booking-list-title">Guest list</h2><p class="nx-label">${counts.all} registered · ${counts.in} arrived</p></div>
+ <div class="nx-booking-tools"><input class="nx-search" id="bq" placeholder="Search name, code, phone or reference" aria-label="Search guests" value="${esc(st.q)}">
+ <div class="nx-filters" role="group" aria-label="Filter guests">${[['all','All'],['in','In'],['wait','Not in'],['off','Revoked']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${fl===k}">${l} · ${counts[k]}</button>`).join('')}</div></div>
+ <ul class="nx-list" id="blist">${list.length?list.slice().reverse().slice(0,200).map(x=>`<li class="nx-booking-row"><button type="button" class="nx-booking-guest" data-guest-open="${esc(x.code)}" aria-label="Open ${esc(x.name)}" aria-describedby="bk-status-${esc(x.code)}"><span class="nx-av c${x.type==='paid'?1:3}" aria-hidden="true">${esc(x.name[0])}</span><span class="nx-booking-person"><b>${esc(x.name)}</b><small>${esc(x.code)}${x.reference?' · '+esc(x.reference):''} · ${x.type==='paid'?'Paid':'Free'}</small></span><span class="nx-pill ${x.revoked?'off':x.checkedIn?'in':''}" id="bk-status-${esc(x.code)}">${x.revoked?'Revoked':x.checkedIn?'In':'Not in'}${icon('i-arrow')}</span></button></li>`).join(''):`<li class="nx-booking-empty">${t.length?'No guests match.':'No guests yet. Use New pass to add your first booking.'}</li>`}</ul></section></div>`;
 }
 function bindBookings(){
- const grid=$('bkgrid'),list=grid.querySelector('.nx-booking-list'),form=$('issue'),toggle=$('booking-toggle');if(st.bookingFirst==='list')grid.prepend(list);if(toggle)toggle.addEventListener('click',()=>{st.bookingFirst='form';st.bookingPane='form';grid.dataset.pane='form';grid.prepend(form);form.scrollIntoView({block:'start'});form.querySelector('[name=n]')?.focus()});
- document.querySelectorAll('[data-bpane]').forEach(b=>b.addEventListener('click',()=>{st.bookingPane=b.dataset.bpane;grid.dataset.pane=b.dataset.bpane;document.querySelectorAll('[data-bpane]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));const top=document.querySelector('.nx-seg-tabs').getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nx-header-h'))||60)-8;window.scrollTo({top,behavior:'smooth'});if(b.dataset.bpane==='form')form.querySelector('[name=n]')?.focus({preventScroll:true})}));
+ const form=$('issue'),toggle=$('booking-toggle');
+ toggle.addEventListener('click',()=>{
+  if(st.issueSubmitting){toast('Finishing this pass…');return}
+  const open=form.hidden;st.bookingPane=open?'form':'list';form.hidden=!open;
+  toggle.setAttribute('aria-expanded',String(open));toggle.querySelector('span').textContent=open?'Hide form':'New pass';toggle.classList.toggle('btn--ghost',open);
+  if(open){form.scrollIntoView({block:'nearest',behavior:'instant'});form.querySelector('[name=n]')?.focus({preventScroll:true})}
+ });
  document.querySelectorAll('[data-f]').forEach(b=>b.addEventListener('click',()=>{st.filter=b.dataset.f;show(true)}));
  $('bq').addEventListener('input',e=>{st.q=e.target.value;const pos=e.target.selectionStart;show(true);$('bq').focus();$('bq').setSelectionRange(pos,pos)});
  $('addg').addEventListener('click',()=>{$('issue').dataset.dirty='true';const n=document.querySelectorAll('[data-guest]').length;if(n>=12)return toast('Up to 12 guests per payment.',true);$('gl').insertAdjacentHTML('beforeend',`<div class="nx-2 nx-extra-guest" data-guest style="margin-top:12px"><label class="ui-field">Guest ${n+1} name<input name="n" autocomplete="off"></label><label class="ui-field">WhatsApp number<input name="p" inputmode="tel" autocomplete="off"></label><button type="button" class="nx-link" data-remove-guest>Remove guest</button></div>`);$('gl').lastElementChild.querySelector('input').focus()});
@@ -544,7 +602,7 @@ function bindBookings(){
   const bad=guests.find(g=>!g.name||!/^\+?[0-9]{9,15}$/.test(g.phone));if(bad)throw new ApiError('Check the name and number for '+(bad.name||'each guest')+'.',400);
   const amount=Number($('amt').value);if($('amt').value===''||!Number.isFinite(amount)||amount<0||Math.abs(Math.round(amount*100)-amount*100)>1e-6)throw new ApiError('Choose the amount paid (Free for a complimentary pass).',400);
   if(!$('ref').value.trim())throw new ApiError('Enter the MoMo or payment reference.',400);if(!$('ver').checked)throw new ApiError('Tick that you checked the payment.',400);
-  const d=await api('issue',{reference:$('ref').value.trim(),amount:Math.round(amount*100),verified:true,guests});if(!valid())return;remember(amount);st.issued={passes:d.passes,at:Date.now()};st.q='';st.bookingFirst='list';st.bookingPane='list';try{await load()}catch{}if(!valid())return;show();$('issued')?.scrollIntoView({block:'center'});toast(d.passes.length>1?d.passes.length+' passes ready.':'Pass ready. Send it on WhatsApp.');
+  const d=await api('issue',{reference:$('ref').value.trim(),amount:Math.round(amount*100),verified:true,guests});if(!valid())return;remember(amount);st.issued={passes:d.passes,at:Date.now()};st.q='';st.bookingPane='list';try{await load()}catch{}if(!valid())return;show();const ready=$('issued');if(ready){ready.tabIndex=-1;ready.scrollIntoView({block:'center',behavior:'instant'});ready.focus({preventScroll:true})}toast(d.passes.length>1?d.passes.length+' passes ready.':'Pass ready. Send it on WhatsApp.');
  }catch(x){if(!valid())return;const msg=!x.status||x.status>=500?'Could not confirm issuance. Search Guest list by payment reference before trying again.':x.message;const err=$('ierr');if(err)err.textContent=msg;else toast(msg,true)}finally{if(valid())st.issueSubmitting=false}})});
 }
 

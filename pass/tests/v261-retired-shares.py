@@ -42,6 +42,7 @@ with tempfile.TemporaryDirectory(prefix='offscript-retired-') as tmp:
   pg=b.new_page(viewport={'width':1280,'height':800})
   pg.route('**/*',route)
   pg.goto('https://qa.offscript.test/pass/team/?event=fictional&view=bookings')
+  pg.locator('#booking-toggle').click()
   form=pg.locator('#issue')
   form.locator('[name=n]').fill('Fictional A');form.locator('[name=p]').fill('0200000001')
   pg.locator('#ref').fill('QA TEST PAYMENT');pg.locator('#amt').fill('20');pg.locator('#ver').check()

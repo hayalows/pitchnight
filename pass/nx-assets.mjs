@@ -29,6 +29,7 @@ export async function addNightAssets(assets){
   '/pass/nx-common.mjs':[read('nx/common.mjs'),'text/javascript; charset=utf-8'],
   '/pass/nx-guest.mjs':[read('nx/guest.mjs'),'text/javascript; charset=utf-8'],
   '/pass/nx-team.mjs':[read('nx/team.mjs'),'text/javascript; charset=utf-8'],
+  'seat-model':[read('nx/venue-preview.mjs'),'text/javascript; charset=utf-8'],
   '/pass/nx-jsqr.mjs':[jsqr,'text/javascript; charset=utf-8']};
  for(const k of ['/pass/','/pass/team/','/pass/nx.css','/pass/nx-common.mjs','/pass/nx-guest.mjs','/pass/nx-team.mjs','/pass/nx-jsqr.mjs'])out[k]=[out[k][0],out[k][1],etag(out[k][0])];
  return mergeGuestAssets(out,guestClassic);
