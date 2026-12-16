@@ -359,19 +359,46 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 .nx-room{scroll-snap-type:x proximity;scrollbar-width:thin}
 .nx-dim-out{position:fixed;inset:0;z-index:79;background:rgba(20,20,20,.5);pointer-events:none;animation:nx-fade-out 200ms var(--ease-in) both}
 
-/* ---------- Rounds: planner tucked away mid-night ---------- */
-.nx-plantools{border:2px solid var(--ink);background:var(--chalk);margin:0 0 20px}
-.nx-plantools>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;min-height:var(--tap);align-items:center}
+/* ---------- Groups: stable controls and separate plan evidence ---------- */
+.nx-plantools{border:var(--line);background:var(--chalk);margin:0 0 14px}
+.nx-plantools>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:10px 14px;min-height:48px;align-items:center}
 .nx-plantools>summary::-webkit-details-marker{display:none}
-.nx-plantools>summary span{font:700 .78rem/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase}
-.nx-plantools>summary small{grid-column:1;color:var(--smoke);font-size:.8rem}
-.nx-plantools>summary::after{content:"";grid-row:1/3;grid-column:2;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform var(--t2) var(--ease)}
-.nx-plantools[open]>summary::after{transform:rotate(-135deg)}
-.nx-plantools[open]>summary{border-bottom:2px solid var(--ink)}
-.nx-plantools>:not(summary){margin:14px}
-.nx-plantools[open]>:not(summary){animation:nx-rise var(--t3) var(--ease) both}
-.nx-round.live{animation:none}
+.nx-plantools>summary span{font:700 .78rem/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase}
+.nx-plantools>summary small{grid-column:1;color:var(--smoke);font-size:.84rem;overflow-wrap:anywhere;line-height:1.35}
+.nx-plantools>summary::after{content:"";grid-row:1/3;grid-column:2;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.nx-plantools[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+.nx-plantools[open]>summary{border-bottom:var(--line)}
+.nx-plan-panel{padding:12px 14px}
+.nx-plan-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:44rem}
+.nx-plan-field{display:grid;align-content:start;gap:6px;min-width:0}
+.nx-plan-fields .nx-stepper,.nx-plan-choices .nx-seg{display:grid;max-width:100%;justify-self:start}
+.nx-plan-fields .nx-stepper{grid-template-columns:44px minmax(32px,1fr) 44px}
+.nx-plan-fields .nx-stepper button{width:auto;min-height:44px;color:var(--ink)}
+.nx-plan-fields .nx-stepper output{min-width:0}
+.nx-plan-choices{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.nx-plan-choices .nx-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nx-plan-choices .nx-seg button{min-width:0;white-space:normal;line-height:1.3;padding:7px 10px;letter-spacing:.04em}
+.nx-plan-changed{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-top:14px;padding:10px 0 0;border-top:var(--line)}
+.nx-plan-changed p{margin:0;color:var(--smoke)}
+.nx-plan-reasons{margin-bottom:20px}
+.nx-plan-reasons .nx-muted{margin:0 0 10px}
+.nx-plan-reasons .nx-why-plan{margin:0;gap:2px;background:var(--rule)}
+.nx-plan-reasons .nx-why-plan>div{display:flex;flex-direction:column;gap:6px;border:0;background:var(--chalk);padding:10px}
+.nx-plan-reasons .nx-why-plan>div.ok b{color:var(--ink)}
+.nx-plan-reasons .nx-why-plan>div.warn{border-top:4px solid var(--red-text)}
+.nx-plan-reasons .nx-why-plan>div.warn b{color:var(--red-text)}
+.nx-plan-reasons .nx-why-plan span{margin:0}
+.nx-plan-reasons .nx-why-plan small{font-size:.95rem;color:var(--smoke)}
+.nx-plan-reasons .nx-why-plan p{margin:0;font-size:.82rem;color:var(--smoke)}
+.nx-round.live{animation:none;box-shadow:4px 4px 0 var(--ink)}
+.nx-round.live header,.nx-round.live header .nx-label{background:var(--ink);color:var(--mint)}
 .nx-round header{transition:background-color var(--t2)}
+@media(max-width:640px){
+ .nx-plan-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+ .nx-plan-fields .nx-stepper{width:100%;grid-template-columns:minmax(44px,1fr) minmax(28px,1fr) minmax(44px,1fr)}
+ .nx-plan-choices{display:grid}
+ .nx-plan-choices .nx-seg{width:100%}
+}
 /* Stepper and segment pressed states */
 .nx-stepper button{transition:background-color var(--t1),transform var(--t1)}
 .nx-stepper button:not(:disabled):active{transform:scale(.9);background:var(--yellow)}
@@ -492,3 +519,22 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 /* Keep the mobile advice panel in place after an unseated guest is assigned. */
 .nx-seat-receipt h2{margin:8px 0 0}
 @media(max-width:900px){.nx-seat-receipt{box-sizing:border-box;min-block-size:var(--seat-action-height,0px)}}
+
+/* Run the night is a brief overview; the full queue belongs in the roster. */
+.nx-arrivals-head,.nx-arrivals-foot{display:flex;align-items:center;justify-content:space-between;gap:12px 18px}
+.nx-arrivals-head>div{min-width:0}
+.nx-arrivals-head p,.nx-arrivals-foot span{color:var(--smoke);font-size:.875rem;margin:6px 0 0}
+.nx-arrivals-count{min-inline-size:56px;padding:7px 10px;border:var(--line);text-align:center;font-size:1.4rem}
+.nx-arrivals-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin:14px 0 0;padding:0;list-style:none}
+.nx-arrivals-preview li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:4px 0;border-top:1px solid var(--rule)}
+.nx-arrivals-preview b{min-width:0;overflow-wrap:anywhere}
+.nx-arrivals-preview .nx-av{width:32px;height:32px;font-size:.9rem}
+.nx-arrivals-preview .nx-icon-btn{min-width:44px;min-height:44px}
+.nx-arrivals-foot{border-top:1px solid var(--rule);margin-top:10px;padding-top:10px;flex-wrap:wrap}
+.nx-arrivals-foot span{margin:0}
+.nx-arrivals-foot .btn{margin-left:auto;min-height:44px;white-space:normal}
+@media(max-width:560px){.nx-arrivals-preview{grid-template-columns:minmax(0,1fr)}}
+
+.nx-tbl li{max-width:100%;min-width:0;line-height:1.2}
+.nx-tbl li i{flex:none}
+.nx-tbl li span{min-width:0;overflow-wrap:anywhere}
