@@ -54,6 +54,10 @@ export function mergeGuestAssets(assets,guest){
  j("if(archived.length)container.append(archive);updatePollTimers()}", "if(archived.length)container.append(archive);updatePollTimers();if(focusPoll){const current=[...container.querySelectorAll('[data-poll-id]')].find(x=>x.dataset.pollId===focusPoll);const option=[...current?.querySelectorAll('[data-vote]')||[]].find(x=>x.dataset.vote===focusOption&&!x.disabled);const next=option||(current?.matches('details')?(archive.open?current.querySelector('summary'):archive.querySelector('summary')):null);next?.focus({preventScroll:true})}}");
  j("const target=$('guest-next-go').dataset.target;if(target)chooseGuestPane(target)", "const b=$('guest-next-go'),target=b.dataset.target,question=target==='live'&&b.textContent==='View question';if(target)chooseGuestPane(target);if(question){const poll=$('guest-poll-card');if(poll&&!poll.hidden){poll.tabIndex=-1;poll.focus({preventScroll:true});poll.scrollIntoView({block:'start',behavior:'instant'})}}");
  j("status('Vote saved.');await refreshGuest().catch(()=>{})", "status('Vote saved.');try{await refreshGuest()}catch{}finally{delete container.dataset.focusPoll;delete container.dataset.focusOption}");
+ j(" const sequence=++dashboardSequence,slug=event,response=await api('dashboard',undefined,false,load?null:dashboardTag);", " const sequence=++dashboardSequence,slug=event;let response;\n try{response=await api('dashboard',undefined,false,load?null:dashboardTag)}catch(e){if(sequence!==dashboardSequence||event!==slug)return;if(e.status===401&&guestState){const message=clearExpiredGuest();throw Object.assign(new Error(message),{status:401})}throw e}");
+ j("function clearGuestValidator(){", "function clearExpiredGuest(){const dashboard=$('guest-dashboard'),entry=$('claim-panel'),dialog=$('door-mode'),focused=!!dialog?.open||dashboard.contains(document.activeElement),message='Your session has ended. Use your private code or ask the team for help.';forgetPass();showSavedPass();guestState=null;clearGuestValidator();profileLoaded=false;document.body.classList.remove('ps-claimed');dashboard.hidden=true;entry.hidden=false;if(dialog?.open)dialog.close();clearKeyResult();status(message,true);if(focused){const heading=$('gate-title')||entry;heading.tabIndex=-1;heading.focus()}return message}\nfunction clearGuestValidator(){");
+ j("document.addEventListener('visibilitychange',()=>{if(!document.hidden&&guestState&&!busy)refreshGuest().catch(()=>{})});window.addEventListener('online',()=>{if(guestState&&!busy)refreshGuest().catch(()=>{})});", "const revalidateGuest=()=>{if(!document.hidden&&guestState&&!busy)void refreshGuest().catch(()=>{})};document.addEventListener('visibilitychange',revalidateGuest);window.addEventListener('online',revalidateGuest);window.addEventListener('pageshow',e=>{if(e.persisted)revalidateGuest()});");
+ j("refreshGuest().catch(e=>{if(e.status===401){forgetPass();showSavedPass();guestState=null;clearGuestValidator();profileLoaded=false;document.body.classList.remove('ps-claimed');$('guest-dashboard').hidden=true;$('claim-panel').hidden=false;clearKeyResult();status('Your session has ended. Use your private code or ask the team for help.',true)}}).finally(()=>{refreshing=false})", "refreshGuest().catch(()=>{}).finally(()=>{refreshing=false})");
  // Classic's rendering is retained, with state-aware additions and no second app.
  client += '\n'+fs.readFileSync(new URL('./guest/merge-state.js',import.meta.url),'utf8');
  h('aria-describedby="key-hint" required','aria-describedby="key-hint private-code-help" required');
@@ -76,11 +80,18 @@ export function mergeGuestAssets(assets,guest){
  x("wakeLock=null;q('[data-door-open]')?.focus()", "wakeLock=null;if(doorInvoker?.isConnected)doorInvoker.focus({preventScroll:true});doorInvoker=null");
  x("const go=n=>{pp.turned=Math.max(0,Math.min(pp.leaves-1,n));sync()};", "const go=n=>{const before=pp.turned,active=document.activeElement,inside=host.contains(active);pp.turned=Math.max(0,Math.min(pp.leaves-1,n));sync();if(inside&&pp.turned!==before&&(pp.turned===0||active.disabled||active.hidden||active.closest('[inert]'))){const next=pp.turned===0?q('[data-leaf=\"0\"] .pp-front',host):q('[data-pp-next]:not(:disabled)',host)||q('[data-pp-prev]:not(:disabled)',host);if(next){next.focus({preventScroll:true});const bounds=next.getBoundingClientRect();if(bounds.bottom>innerHeight-76||bounds.top<70)next.scrollIntoView({block:'center',behavior:'instant'})}}};");
  x("const wideQ=matchMedia('(min-width: 860px)');","const wideQ=matchMedia('(min-width: 980px)');");
+ x("wideQ.addEventListener('change',()=>{if(host.children.length)sync(false)});","const onPassportWidth=()=>{if(host.children.length)sync(false)};if(typeof wideQ.addEventListener==='function')wideQ.addEventListener('change',onPassportWidth);else wideQ.addListener?.(onPassportWidth);");
  const css=fs.readFileSync(new URL('./guest/merge.css',import.meta.url),'utf8');
  assets['/pass/']=asset(html,'text/html; charset=utf-8');
  assets['/pass/guest.mjs']=asset(client,'text/javascript; charset=utf-8');
  assets['/pass/guest-experience.mjs']=asset(experience,'text/javascript; charset=utf-8');
  assets['/pass/guest.css']=asset(css,'text/css; charset=utf-8');
+ const shared=assets['/pass/site.js'];
+ if(shared){
+  const old='window.matchMedia("(min-width: 901px)").addEventListener("change", function (m) { if (m.matches) closeMenu(false); });';
+  const next='var menuWidth = window.matchMedia("(min-width: 901px)"), onMenuWidth = function (m) { if (m.matches) closeMenu(false); }; if (menuWidth.addEventListener) menuWidth.addEventListener("change", onMenuWidth); else if (menuWidth.addListener) menuWidth.addListener(onMenuWidth);';
+  assets['/pass/site.js']=asset(patch(shared[0],old,next),shared[1]);
+ }
  delete assets['/pass/classic/'];
  return assets;
 }

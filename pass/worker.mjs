@@ -44,7 +44,27 @@ const features=s=>{const f=s.features||{};return {...Object.fromEntries(FEATURE_
 function cleanFeatures(x){need(x&&typeof x==='object'&&!Array.isArray(x),400,'Invalid event features');const out={};for(const k of FEATURE_KEYS){need(x[k]===undefined||typeof x[k]==='boolean',400,'Invalid event features');out[k]=x[k]!==false}need(x.label===undefined||LABELS.includes(x.label),400,'Choose a valid name for rounds');out.label=x.label||'Round';const prompts=x.prompts===undefined?[]:x.prompts;need(Array.isArray(prompts)&&prompts.length<=12,400,'Up to 12 conversation prompts');out.prompts=prompts.map(v=>clean(v,140)).filter(Boolean);return out}
 function cleanLineup(x){need(Array.isArray(x)&&x.length<=30,400,'Up to 30 lineup items');return x.map(i=>{need(i&&typeof i==='object',400,'Invalid lineup item');const at=String(i.at||'');need(/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(at),400,'Use 24-hour times like 18:30 in the lineup');const title=clean(i.title,80);need(title,400,'Give every lineup item a title');const kind=LINEUP_KINDS.includes(i.kind)?i.kind:'other';return {at,title,kind,note:clean(i.note,140)}}).sort((a,b)=>a.at.localeCompare(b.at))}
 const lineupText=l=>l.map(i=>i.title+' '+i.at+'.').join(' ').slice(0,1000);
-const publicEvent=s=>({title:s.title,edition:s.edition,venue:s.venue,programme:s.programme,features:features(s),lineup:Array.isArray(s.lineup)?s.lineup:[],nowIndex:Number.isInteger(s.lineupNow)?s.lineupNow:null,announcement:s.announcement&&s.announcement.at>now()-4*3600000?s.announcement:null,eventDate:s.eventDate||null,opensAt:s.opensAt||null,endsAt:s.endsAt||null,completedAt:s.completedAt||null,phase:eventPhase(s),rehearsalEnd:!!s.rehearsalEnd,pilot:!!s.pilotBaseline});
+// Lineup times are Ghana time (UTC). Keep stored indices stable for the manual 'now' API.
+function lineupState(s, timestamp, phase){
+ const line=Array.isArray(s.lineup)?s.lineup:[], day=Date.parse(s.eventDate+'T00:00:00Z'), tomorrow=day+86400000;
+ // For a single overnight night, times inside the after-midnight tail belong to tomorrow.
+ // A same-day pre-doors item stays on the event date; no saved lineup fields are rewritten.
+ const overnight=Number.isFinite(day)&&s.endsAt<tomorrow+86400000&&
+  (s.endsAt>tomorrow||s.endsAt===tomorrow&&s.opensAt>day);
+ const sorted=line.map((x,i)=>{
+  const minute=Number(x.at?.slice(0,2))*60+Number(x.at?.slice(3,5)), first=day+minute*60000, second=first+86400000;
+  const effective=overnight&&second<=s.endsAt&&(!s.opensAt||first<s.opensAt)?second:first;
+  return {i,at:effective};
+ }).sort((a,b)=>a.at-b.at||a.i-b.i);
+ const order=sorted.map(x=>x.i), pinned=Number.isInteger(s.lineupNow)&&s.lineupNow>=0&&s.lineupNow<line.length;
+ let currentIndex=-1,nextIndex=order[0]??-1;
+ if(phase==='completed')nextIndex=-1;
+ else if(pinned)currentIndex=s.lineupNow;
+ else if(!s.pilotBaseline)for(const item of sorted){if(item.at<=timestamp)currentIndex=item.i;else break}
+ if(currentIndex>=0)nextIndex=order[order.indexOf(currentIndex)+1]??-1;
+ return {order,currentIndex,nextIndex};
+}
+const publicEvent=(s,timestamp=now(),phase=eventPhase(s))=>({title:s.title,edition:s.edition,venue:s.venue,programme:s.programme,features:features(s),lineup:Array.isArray(s.lineup)?s.lineup:[],lineupState:lineupState(s,timestamp,phase),nowIndex:Number.isInteger(s.lineupNow)?s.lineupNow:null,announcement:s.announcement&&s.announcement.at>now()-4*3600000?s.announcement:null,eventDate:s.eventDate||null,opensAt:s.opensAt||null,endsAt:s.endsAt||null,completedAt:s.completedAt||null,phase,rehearsalEnd:!!s.rehearsalEnd,pilot:!!s.pilotBaseline});
 function eventSchedule(b){
  const date=b.eventDate??'',end=b.endsAt??'',open=b.opensAt??'';
  const midnight=Date.parse(date+'T00:00:00Z'),deadline=Date.parse(end+'Z');
@@ -114,12 +134,11 @@ function assignedEncounters(s, guest){
 // A private validator skips repeated graph scoring and response transfers. Authenticate
 // before considering it, and include time-driven state changes even without a DB write.
 async function dashboardTag(s,t,slug,version,timestamp=now()){
- const date=new Date(timestamp).toISOString(), phase=eventPhase(s);
- // Advance automatic lineup cards during read-only polling without invalidating the cache every minute.
- const autoIndex=!s.pilotBaseline&&!Number.isInteger(s.lineupNow)&&s.eventDate===date.slice(0,10)
-  ?(s.lineup||[]).reduce((i,item,j)=>item.at<=date.slice(11,16)?j:i,-1):-1;
- const timeState=[phase,autoIndex,!!(s.announcement&&s.announcement.at>now()-4*3600000),!!(s.activity?.endsAt>now()),!!(s.roundEndsAt>now()),allPolls(s).map(p=>Number(pollClosed(p))).join('')].join('|');
- return '"'+await hash('dashboard-v19|'+slug+'|'+t.id+'|'+version+'|'+timeState)+'"'
+ const phase=eventPhase(s);
+ // Clock-driven stage changes invalidate the guest representation, not the event row.
+ const {currentIndex,nextIndex}=lineupState(s,timestamp,phase);
+ const timeState=[phase,currentIndex,nextIndex,!!(s.announcement&&s.announcement.at>now()-4*3600000),!!(s.activity?.endsAt>now()),!!(s.roundEndsAt>now()),allPolls(s).map(p=>Number(pollClosed(p))).join('')].join('|');
+ return '"'+await hash('dashboard-v20|'+slug+'|'+t.id+'|'+version+'|'+timeState)+'"'
 }
 function nextGuestAction(s,t,seat,group,polls,activity){
  const phase=eventPhase(s);
@@ -136,7 +155,7 @@ function nextGuestAction(s,t,seat,group,polls,activity){
  return {title:'You are checked in.',body:'Enjoy the event. Updates will appear here when the host shares them.',pane:null};
 }
 function socialAlias(t,index){return 'Guest '+(index+1)+(t.consent&&t.nickname?' / '+t.nickname:'')}
-async function guestView(s,t,env,slug){
+async function guestView(s,t,env,slug,timestamp=now()){
  const group=roundActive(s)&&s.plan?.mode==='checked-in'?s.plan.schedule[s.round-1]?.find(g=>g.includes(t.id))||[]:[];
  // Admission codes belong to the pass holder. Use a stable event alias for all social surfaces.
  const aliases=new Map(s.tickets.map((guest,i)=>[guest.id,socialAlias(guest,i)]));
@@ -148,7 +167,7 @@ async function guestView(s,t,env,slug){
  const matches=s.tickets.filter(b=>outgoing.has(b.id)&&incoming.has(b.id)&&canConnect(s,t,b)).map(b=>({id:b.id,alias:aliases.get(b.id)}));
  const recommendations=suggestOago9(t,s.tickets,s.blocks,s.signals,assignedEncounters(s,t),suggest).map(entry=>({...entry,alias:aliases.get(entry.id)}));
  const seat=guestSeat(s,t),polls=t.checkedIn?pollsView(s,t):[],activity=t.checkedIn&&!eventEnded(s)&&!s.rehearsalEnd&&s.activity?.endsAt>now()&&(!s.activity.oagoGroups||s.activity.oagoGroups.some(g=>g.includes(t.id)))?s.activity:null;
- return {event:publicEvent(s),ticket:viewTicket(t),privateKeyReady:!!(t.privateKeyHash&&t.privateKeyExpires>now()),seat,profile:profile(t),connectionAlias:aliases.get(t.id),nextAction:nextGuestAction(s,t,seat,group,polls,activity),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:group.length?s.roundEndsAt:null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),waitingForGroup:!!t.checkedIn&&roundActive(s)&&!group.length,roundFinished:!!s.round&&!roundActive(s)&&!s.roundPaused&&!eventEnded(s),group:group.map(id=>({id,alias:id===t.id?'You ('+aliases.get(id)+')':aliases.get(id)||'Guest'})),recommendations,matches,activity:activity?{kind:activity.kind,startedAt:activity.startedAt,endsAt:activity.endsAt,group:(activity.oagoGroups?.find(g=>g.includes(t.id))||[]).map(id=>({id,alias:aliases.get(id)||'Guest'}))}:null,poll:t.checkedIn?pollView(s,t):null,polls,serverTime:now()};
+ return {event:publicEvent(s,timestamp),ticket:viewTicket(t),privateKeyReady:!!(t.privateKeyHash&&t.privateKeyExpires>now()),seat,profile:profile(t),connectionAlias:aliases.get(t.id),nextAction:nextGuestAction(s,t,seat,group,polls,activity),admission:await admission(env,slug,t),round:group.length?s.round:0,roundTotal:s.plan?.schedule.length||s.round,groupNumber:group.length?s.plan.schedule[s.round-1].findIndex(g=>g.includes(t.id))+1:0,roundEndsAt:group.length?s.roundEndsAt:null,paused:!!s.round&&(!s.plan||!!s.roundPaused||s.rehearsalEnd||eventEnded(s)),waitingForGroup:!!t.checkedIn&&roundActive(s)&&!group.length,roundFinished:!!s.round&&!roundActive(s)&&!s.roundPaused&&!eventEnded(s),group:group.map(id=>({id,alias:id===t.id?'You ('+aliases.get(id)+')':aliases.get(id)||'Guest'})),recommendations,matches,activity:activity?{kind:activity.kind,startedAt:activity.startedAt,endsAt:activity.endsAt,group:(activity.oagoGroups?.find(g=>g.includes(t.id))||[]).map(id=>({id,alias:aliases.get(id)||'Guest'}))}:null,poll:t.checkedIn?pollView(s,t):null,polls,serverTime:timestamp};
 }
 
 const seatLabel=(index,perRow)=>'R'+(Math.floor(index/perRow)+1)+'-'+String(index%perRow+1).padStart(2,'0');
@@ -511,7 +530,7 @@ export function createPassWorker(assets={}){
    const row=await q(db,'SELECT version,state FROM pass_events WHERE slug=?',slug).first();need(row,role?404:401,role?'Event not found':'Open your private pass link or ask the team for help');const s=JSON.parse(row.state);applyEnd(s);const seatRevision=s.seating?.revision??0;let out={},status=200,headers={};let changed=true;
   if(request.method==='GET'){
    if(action==='workspace'){authorize(role,'issuer','scanner','host');const list=active(s);return json({event:publicEvent(s),role:staffRole?.role||role,roleName:staffRole?.roleName||null,permissions:staffRole?permissionsFor(staffRole):[role],scheduleHistory:!!(s.tickets.some(t=>t.checkedIn)||s.round||allPolls(s).length||s.activity),seatAvailability:seatAvailability(s),booked:list.length,checkedIn:list.filter(t=>t.checkedIn).length,profiled:list.filter(t=>t.consent).length,round:s.round,director:direct(s,role)})}
-   if(action==='dashboard'){const t=await sessionGuest(s,request,slug),asOf=now(),tag=await dashboardTag(s,t,slug,row.version,asOf);const headers={'ETag':tag};if(request.headers.get('If-None-Match')===tag)return new Response(null,{status:304,headers:{...headers,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});return json({...await guestView(s,t,env,slug),serverTime:asOf},200,headers)}
+   if(action==='dashboard'){const t=await sessionGuest(s,request,slug),asOf=now(),tag=await dashboardTag(s,t,slug,row.version,asOf);const headers={'ETag':tag};if(request.headers.get('If-None-Match')===tag)return new Response(null,{status:304,headers:{...headers,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});return json(await guestView(s,t,env,slug,asOf),200,headers)}
    if(action==='passport'){const t=await sessionGuest(s,request,slug);const followUps=eventEnded(s)&&!s.rehearsalEnd&&!s.pilotBaseline?passportOago9(t,s.tickets,s.blocks,s.signals).map(id=>({alias:socialAlias(s.tickets.find(x=>x.id===id),s.tickets.findIndex(x=>x.id===id))})):[];return json({...await passportRead(db,request,slug),eligible:stampEligible(s,t),eventCompleted:!!s.completedAt,rehearsal:!!s.rehearsalEnd,pilot:!!s.pilotBaseline,followUps})}
    if(action==='adaptive-preview'){authorize(role,'host');return json(adaptivePreview(s,Number(row.version)))}
    if(action==='play-preview'){authorize(role,'host');need(eventPhase(s)==='open'&&!roundActive(s)&&!(s.activity?.endsAt>now()),409,'Finish the current activity or group round first');const r=playOago9(s.tickets,s.blocks,180,s.publishedHistory||[],seatNeighborPairs(s.seating,active(s)));return json({...r,revision:Number(row.version)})}

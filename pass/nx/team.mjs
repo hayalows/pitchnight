@@ -81,7 +81,7 @@ async function pick(){
 }
 async function signOut(){clearWorkspace();try{await auth('logout',{})}catch{}st.signed=null;st.key='';st.event=null;history.replaceState(null,'',location.pathname);signIn()}
 function clearWorkspace(){
- stop();stopCamera();st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.doorQ='';st.filter='all';st.bookingPane='list';st.issueSubmitting=false;st.scan.result=null;st.scan.pending=null;st.scan.busy=false;st.scan.admitting=false;st.walkInOpen=false;st.walkInSubmitting=false;st.scan.last='';st.scan.manualCode='';st.scan.justIn=null;st.walkPass=null;st.lastInvite=null;st.seatOptions=null;st.dragging=false;st.seatDrag=null;st.seatMove=null;st.seatReceipt=null;clearTimeout(st.scan.clear);st.loadEpoch=(st.loadEpoch||0)+1;
+ stop();stopCamera();st.nowSaving=null;st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.doorQ='';st.filter='all';st.bookingPane='list';st.issueSubmitting=false;st.scan.result=null;st.scan.pending=null;st.scan.busy=false;st.scan.admitting=false;st.walkInOpen=false;st.walkInSubmitting=false;st.scan.last='';st.scan.manualCode='';st.scan.justIn=null;st.walkPass=null;st.lastInvite=null;st.seatOptions=null;st.dragging=false;st.seatDrag=null;st.seatMove=null;st.seatReceipt=null;clearTimeout(st.scan.clear);st.loadEpoch=(st.loadEpoch||0)+1;
  st.lineFor=null;st.evDraft=null;st.lineDraft=null;st.sel=null;st.issued=null;st.size=st.rounds=st.minutes=st.mode=st.engine=null;st.groupDirty=false;
 }
 async function open(){
@@ -136,7 +136,7 @@ function canLeaveView(){
  if(draft&&[...app.querySelectorAll(draft[0])].some(f=>f.querySelector('[aria-busy=true]')))return false;
  return !draft||![...app.querySelectorAll(draft[0])].some(f=>f.dataset.dirty==='true')||confirm('Discard your unsaved '+draft[1]+' details?');
 }
-function go(v,force=false){const spec=VIEWS.find(x=>x[0]===v);if(!st.w||!spec||!can(spec[3])||!on(v)||v===st.view&&!force||!canLeaveView())return;st.loadEpoch=(st.loadEpoch||0)+1;if(st.view==='door'&&v!=='door'){stopCamera();st.scan.busy=false;st.scan.pending=null;st.scan.manualCode='';}st.view=v;const section=[['event','team'],['bookings','seats'],['door'],['groups','live'],['report','money','more']].findIndex(a=>a.includes(v));if(section>=0)st.railClosed.delete(section);st.sel=null;st.seatOptions=null;st.seatDrag=null;st.seatMove=null;st.seatReceipt=null;st.dragging=false;history.replaceState(null,'',location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v));show();window.scrollTo(0,0);$('main')?.focus({preventScroll:true});load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true))}
+function go(v,force=false){const spec=VIEWS.find(x=>x[0]===v);if(!st.w||!spec||!can(spec[3])||!on(v)||v===st.view&&!force||!canLeaveView())return;st.loadEpoch=(st.loadEpoch||0)+1;if(st.view==='door'&&v!=='door'){stopCamera();st.scan.busy=false;st.scan.pending=null;st.scan.manualCode='';}if(st.view==='run'&&v!=='run')st.nowSaving=null;st.view=v;const section=[['event','team'],['bookings','seats'],['door'],['groups','live'],['report','money','more']].findIndex(a=>a.includes(v));if(section>=0)st.railClosed.delete(section);st.sel=null;st.seatOptions=null;st.seatDrag=null;st.seatMove=null;st.seatReceipt=null;st.dragging=false;history.replaceState(null,'',location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v));show();window.scrollTo(0,0);$('main')?.focus({preventScroll:true});load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true))}
 const liveNow=()=>{const h=st.h;return !!(h?.round&&h.roundEndsAt>now()&&!h.paused)};
 // Where the night is: 0 set up, 1 before, 2 doors, 3 room, 4 after. Drives the rail markers.
 function phaseOf(){const e=st.w.event,f=F();if(e.phase==='completed')return 4;if(liveNow()||st.h?.activity||(f.round&&f.round>0))return 3;if(e.phase==='open')return 2;return f.total?1:0}
@@ -230,12 +230,30 @@ function rosterOverview(f){
  return '<section class="nx-roster nx-pulse" aria-label="Guest count and arrival status"><div class="nx-pulse-people">'+tile('Arrived',f.checked,'in',pct+'% of passes','<i class="nx-mini-bar" aria-hidden="true"><span style="width:'+pct+'%"></span></i>')+tile('Not arrived',f.waiting,'wait','Still expected')+tile('Registered',f.total,'all','All valid passes')+'</div><div class="nx-pulse-ready">'+(FX().seating?small('Seats',f.total-f.seatPending,f.total,seatSub,'seats'):'')+small('Tuned their night',f.preferencesSaved,f.total,'Shape seats and groups',null)+(FX().questions!==false?small('Live questions',f.openPolls,null,f.openPolls?'Open now':'None open','live'):'')+'</div></section>';
 }
 function nowIdx(e){const l=e.lineup||[];if(!l.length)return -1;if(Number.isInteger(e.nowIndex))return e.nowIndex;const d=new Date(now());if(e.eventDate&&d.toISOString().slice(0,10)!==e.eventDate)return -1;const hm=d.toISOString().slice(11,16);let k=-1;l.forEach((i,j)=>{if(i.at<=hm)k=j});return k}
-function lineupCard(){const e=st.w.event,l=e.lineup||[];if(!l.length)return can('admin')?`<section class="nx-card nx-lineup is-empty"><h2 class="nx-h3">Lineup</h2><p class="nx-muted">Add the lineup so guests know what happens when.</p><button class="btn btn--sm btn--ink" data-view="event">Add lineup</button></section>`:'';const k=nowIdx(e),cur=l[k],nxt=l[k+1];
+function lineupPosition(e){const l=e.lineup||[],k=nowIdx(e);return e.lineupState||{order:l.map((_,i)=>i),currentIndex:k,nextIndex:k+1<l.length?k+1:-1}}
+function lineupCard(){const e=st.w.event,l=e.lineup||[];if(!l.length)return can('admin')?`<section class="nx-card nx-lineup is-empty"><h2 class="nx-h3">Lineup</h2><p class="nx-muted">Add the lineup so guests know what happens when.</p><button class="btn btn--sm btn--ink" data-view="event">Add lineup</button></section>`:'';const {order,currentIndex:k,nextIndex}=lineupPosition(e),cur=l[k],nxt=l[nextIndex],pos=order.indexOf(k);
  return `<section class="nx-card nx-card--blue nx-lineup" aria-label="Lineup"><div class="nx-row"><h2 class="nx-h3">Lineup</h2><span class="ui-fine">${Number.isInteger(e.nowIndex)?'Following the room':'Following the clock'}</span></div>
- <div class="nx-nownext"><div class="is-now"><span class="nx-label">Now</span><b>${cur?esc(cur.title):'Not started'}</b><small class="nx-num">${cur?esc(cur.at):''}</small></div><div class="is-next"><span class="nx-label">Next</span><b>${nxt?esc(nxt.title):'End of lineup'}</b><small class="nx-num">${nxt?esc(nxt.at):''}</small></div></div>
- ${can('host')&&k<l.length-1?`<button class="btn nx-lineup-go" id="lu-next">${icon('i-next')}${k<0?'Start: '+esc(l[0].title):'Move to: '+esc(l[k+1].title)}</button>`:''}
- <details class="nx-lineup-all"><summary>Full lineup <span class="nx-muted">${l.length} items</span></summary><ol class="nx-tl">${l.map((i,j)=>`<li class="${j===k?'on':j<k?'past':''}"><b class="nx-num">${esc(i.at)}</b><span>${j===k?'<em class="nx-now-tag">Now</em>':''}${esc(i.title)}</span>${can('host')&&j!==k?`<button class="nx-link nx-mark" data-now="${j}" aria-label="Mark ${esc(i.title)} as now">Mark now</button>`:''}</li>`).join('')}</ol><p class="ui-fine">Guests see the item marked Now. Marking one follows the room instead of the clock.</p></details></section>`}
-function bindRun(){const set=i=>busy(null,async()=>{await api('now',{index:i});await load();show(true);toast('Guests now see: '+st.w.event.lineup[i].title)});$('lu-next')?.addEventListener('click',()=>set(nowIdx(st.w.event)+1));document.querySelectorAll('[data-now]').forEach(b=>b.addEventListener('click',()=>set(Number(b.dataset.now))))}
+ <div class="nx-nownext"><div class="is-now"><span class="nx-label">Now</span><b>${cur?esc(cur.title):e.phase==='completed'?'Finished':'Not started'}</b><small class="nx-num">${cur?esc(cur.at):''}</small></div><div class="is-next"><span class="nx-label">Next</span><b>${nxt?esc(nxt.title):'End of lineup'}</b><small class="nx-num">${nxt?esc(nxt.at):''}</small></div></div>
+ ${can('host')&&e.phase!=='completed'&&(nxt||Number.isInteger(e.nowIndex))?`<div class="nx-actions">${nxt?`<button class="btn nx-lineup-go" id="lu-next">${icon('i-next')}${k<0?'Start: ':'Move to: '}${esc(nxt.title)}</button>`:''}${Number.isInteger(e.nowIndex)?'<button type="button" class="btn btn--sm btn--ghost" id="lu-auto">Follow the clock</button>':''}</div>`:''}
+ <details class="nx-lineup-all"><summary>Full lineup <span class="nx-muted">${l.length} items</span></summary><ol class="nx-tl">${order.map((j,p)=>{const i=l[j];return `<li class="${j===k?'on':p<pos||e.phase==='completed'?'past':''}"><b class="nx-num">${esc(i.at)}</b><span>${j===k?'<em class="nx-now-tag">Now</em>':''}${esc(i.title)}</span>${can('host')&&e.phase!=='completed'&&j!==k?`<button class="nx-link nx-mark" data-now="${j}" aria-label="Mark ${esc(i.title)} as now">Mark now</button>`:''}</li>`}).join('')}</ol><p class="ui-fine">Guests see the item marked Now. Marking one follows the room instead of the clock.</p></details></section>`}
+function bindRun(){
+ const set=(i,button)=>{
+  if(st.nowSaving)return;
+  const event=st.event,epoch=st.loadEpoch=(st.loadEpoch||0)+1;
+  const request={};st.nowSaving=request;
+  const same=()=>st.event===event&&st.view==='run'&&st.loadEpoch===epoch;
+  busy(button,async()=>{try{
+   const r=await api('now',{index:i});if(!same())return;
+   if(!r?.event)throw new ApiError('Could not confirm the lineup update. Check the current lineup before trying again.',0);
+   st.w={...st.w,event:r.event};show(true);
+   const label=i===null?'The lineup is following the clock.':'Guests now see: '+(r.event.lineup?.[i]?.title||'the selected item.');
+   toast(label);
+  }catch(e){if(same())toast(e.message,true)}finally{if(st.nowSaving===request)st.nowSaving=null}});
+ };
+ $('lu-next')?.addEventListener('click',e=>{const i=lineupPosition(st.w.event).nextIndex;if(i>=0)set(i,e.currentTarget)});
+ $('lu-auto')?.addEventListener('click',e=>set(null,e.currentTarget));
+ document.querySelectorAll('[data-now]').forEach(b=>b.addEventListener('click',()=>set(Number(b.dataset.now),b)));
+}
 
 // ---------- Door ----------
 const counter=()=>{const f=F();return `<b class="nx-num" style="font:400 2.4rem/1 var(--display)">${f.checked}<span class="nx-muted" style="font-size:1.2rem">/${f.total}</span></b>`};

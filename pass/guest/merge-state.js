@@ -11,6 +11,12 @@ function syncCompactDoor(d){
 }
 const syncDoorWidth=()=>syncCompactDoor(guestState);
 if(typeof compactDoor.addEventListener==='function')compactDoor.addEventListener('change',syncDoorWidth);else compactDoor.addListener?.(syncDoorWidth);
+function guestLineup(d){
+ const e=d.event,line=e.lineup||[],ts=new Date(d.serverTime||Date.now()).toISOString();
+ if(e.lineupState)return e.lineupState;
+ const currentIndex=Number.isInteger(e.nowIndex)?e.nowIndex:(e.eventDate===ts.slice(0,10)&&!e.pilot?line.reduce((j,x,i)=>x.at<=ts.slice(11,16)?i:j,-1):-1);
+ return {order:line.map((_,i)=>i),currentIndex,nextIndex:currentIndex+1<line.length?currentIndex+1:-1};
+}
 function mergeGuestState(d){
  const e=d.event,t=d.ticket,f=e.features||{},p=d.profile||{};
  $('guest-pilot').hidden=!e.pilot;$('passport-pilot').hidden=!e.pilot;
@@ -29,8 +35,8 @@ function mergeGuestState(d){
  $('guest-seat-help').textContent=d.seat?'Take this seat when you arrive. Ask staff if you need a different one.':t.checkedIn?'No seat published for you yet. Ask the team where to sit.':p.saved?'Your preferences are saved. Your seat will appear when published.':'Optional preferences help us plan useful neighbours.';
  $('guest-seat-label').textContent=d.seat?d.seat.label:t.checkedIn?'Ask the team':'Not assigned';
  $('seat-preferences').hidden=true;$('guest-pref-edit').textContent=p.saved?'My preferences':'Set preferences';$('guest-door-quick').hidden=!!t.checkedIn||!!t.revoked||e.phase==='completed';syncCompactDoor(d);$('guest-download').hidden=!!t.revoked||e.phase==='completed';$('guest-download-note').hidden=$('guest-download').hidden;
- const prog=$('event-programme-display'),line=e.lineup||[],index=Number.isInteger(e.nowIndex)?e.nowIndex:(e.eventDate===new Date(d.serverTime||Date.now()).toISOString().slice(0,10)&&!e.pilot?line.reduce((j,x,i)=>x.at<=new Date(d.serverTime||Date.now()).toISOString().slice(11,16)?i:j,-1):-1);
- if(line.length){const ol=el('ol',undefined,'pg-lineup');line.forEach((x,i)=>{const li=el('li',undefined,i===index?'current':'');li.append(el('time',x.at),el('span',(i===index?'Now · ':'')+x.title));if(i===index)li.setAttribute('aria-current','step');ol.append(li)});prog.replaceChildren(ol)}
+ const prog=$('event-programme-display'),line=e.lineup||[],{order,currentIndex:index}=guestLineup(d);
+ if(line.length){const ol=el('ol',undefined,'pg-lineup');order.forEach(i=>{const x=line[i],li=el('li',undefined,i===index?'current':'');li.append(el('time',x.at),el('span',(i===index?'Now · ':'')+x.title));if(i===index)li.setAttribute('aria-current','step');ol.append(li)});prog.replaceChildren(ol)}
  const live=$('guest-room-locked'),group=$('guest-group-card'),poll=$('guest-poll-card'),bonus=$('guest-bonus');
  live.hidden=!!t.checkedIn;live.textContent=t.checkedIn?'':'Groups, live questions and bonus chats appear after you check in.';
  group.hidden=!t.checkedIn||f.groups===false;poll.hidden=!t.checkedIn||f.questions===false;
@@ -84,7 +90,7 @@ const pgClock=ms=>{ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(m
 const pgTime=ms=>ms?new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Accra'}):'';
 function renderNow(d){
  const box=$('guest-now');if(!box)return;const e=d.event,t=d.ticket,f=e.features||{},label=f.label||'Round',server=d.serverTime||Date.now();pgOffset=server-Date.now();
- const line=e.lineup||[],hm=new Date(server).toISOString().slice(11,16),k=Number.isInteger(e.nowIndex)?e.nowIndex:(e.eventDate===new Date(server).toISOString().slice(0,10)&&!e.pilot?line.reduce((j,x,i)=>x.at<=hm?i:j,-1):-1),cur=line[k],nxt=line[k+1];
+ const line=e.lineup||[],{currentIndex:k,nextIndex}=guestLineup(d),cur=line[k],nxt=line[nextIndex];
  const seat=d.seat?`<div class="pg-now-seat"><span>Your seat</span><b>${pgEsc(d.seat.label)}</b><small>Row ${pgEsc(d.seat.row)} · Seat ${pgEsc(d.seat.seat)}</small></div>`:'';
  let tone='',html='';
  const restore=()=>{const q=$('guest-quick');if(q?.closest('#guest-now')){box.after(q);q.classList.remove('is-docked')}};
