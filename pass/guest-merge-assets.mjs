@@ -11,6 +11,7 @@ export function mergeGuestAssets(assets,guest){
  h('src="/pass/client.mjs"','src="/pass/guest.mjs"');
  h('src="/pass/experience.mjs"','src="/pass/guest-experience.mjs"');
  h('<button class="ui-plain" type="button" data-guest-pane="history" data-icon="stamps">History</button>','<button class="ui-plain" type="button" data-guest-pane="history" data-icon="stamps">Passport</button>');
+ h('<div class="px-ticket-stub">','<p id="guest-admission-closed" class="pg-admission-closed" hidden>Event ended. Admission is closed.</p><div class="px-ticket-stub" id="guest-admission-stub">');
  h('<section id="guest-next"','<div id="guest-pilot" class="pg-pilot" role="status" hidden>Pilot mode · Test attendance only</div><aside id="guest-announcement" class="pg-announcement" hidden><span class="ui-kicker">From the host</span><p></p></aside><section id="guest-now" class="pg-now" hidden aria-live="polite" aria-label="Right now"></section><div id="guest-quick" class="pg-quick"><button id="guest-door-quick" class="btn btn--primary" type="button">Show QR at the door</button><button id="guest-pref-edit" class="btn btn--ghost" type="button">My preferences</button></div><section id="guest-next"');
  h('<dd id="event-programme-display" class="ps-lines"></dd>','<dd id="event-programme-display" class="ps-lines"></dd>');
  h('<div id="event-open-row">','<div id="event-open-row" hidden>');
@@ -46,7 +47,7 @@ export function mergeGuestAssets(assets,guest){
  j("function phaseLabel(e){return e.phase","function phaseLabel(e){if(!team&&e.pilot)return e.phase==='completed'?'Pilot finished':'Pilot event';return e.phase");
  j("function setProfileSummary(p){","function setProfileSummary(p){renderPreferenceSummary(p);");
  j("$('edit-profile').addEventListener('click',()=>{$('profile-summary').hidden=true;","$('edit-profile').addEventListener('click',()=>{$('profile-cancel').hidden=false;$('profile-summary').hidden=true;");
- j("showSavedPass();$('resume-pass').addEventListener","$('guest-door-quick').addEventListener('click',()=>document.querySelector('[data-door-open]')?.click());$('guest-pref-edit').addEventListener('click',()=>chooseGuestPane('connect'));$('profile-cancel').addEventListener('click',()=>{if(guestState)renderGuest(guestState,true)});$('guest-download').addEventListener('click',task(async()=>{await saveGuestTicket()}));showSavedPass();$('resume-pass').addEventListener");
+ j("showSavedPass();$('resume-pass').addEventListener","$('guest-door-quick').addEventListener('click',()=>{$('guest-door-quick').focus({preventScroll:true});document.querySelector('[data-door-open]')?.click()});$('guest-pref-edit').addEventListener('click',()=>chooseGuestPane('connect'));$('profile-cancel').addEventListener('click',()=>{if(guestState)renderGuest(guestState,true)});$('guest-download').addEventListener('click',task(async()=>{await saveGuestTicket()}));showSavedPass();$('resume-pass').addEventListener");
  j("!['/pass','/pass/'].includes(u.pathname)","!['/pass','/pass/','/pass/classic','/pass/classic/'].includes(u.pathname)");
  // Classic's rendering is retained, with state-aware additions and no second app.
  client += '\n'+fs.readFileSync(new URL('./guest/merge-state.js',import.meta.url),'utf8');
@@ -65,6 +66,9 @@ export function mergeGuestAssets(assets,guest){
  x("const first=!guest;guest=d;lookKey=", "const first=!guest;guest=d;guestClockSkew=d.serverTime?d.serverTime-Date.now():0;lookKey=");
  x("if(e.phase==='completed'||e.completedAt){box.hidden=true;return}","if(e.pilot||e.phase==='completed'||e.completedAt){box.hidden=true;return}");
  x("cal.hidden=!(d.event.opensAt||d.event.eventDate)||d.event.phase==='completed'","cal.hidden=!!d.event.pilot||!(d.event.opensAt||d.event.eventDate)||d.event.phase==='completed'");
+ x("let wakeLock=null;", "let wakeLock=null,doorInvoker=null;");
+ x("dlg.showModal();try{wakeLock=", "doorInvoker=document.activeElement;dlg.showModal();try{wakeLock=");
+ x("wakeLock=null;q('[data-door-open]')?.focus()", "wakeLock=null;if(doorInvoker?.isConnected)doorInvoker.focus({preventScroll:true});doorInvoker=null");
  x("const wideQ=matchMedia('(min-width: 860px)');","const wideQ=matchMedia('(min-width: 980px)');");
  const css=fs.readFileSync(new URL('./guest/merge.css',import.meta.url),'utf8');
  assets['/pass/']=asset(html,'text/html; charset=utf-8');

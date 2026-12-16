@@ -416,3 +416,16 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 .nx-account-tools{max-width:720px;margin-top:16px}
 .nx-account-tools summary{cursor:pointer;min-height:44px;align-content:center}
 @media(max-width:900px){.nx-more-desktop{display:none}.nx-more-phone{display:revert}}
+
+/* Every seating row shares the same geometry, regardless of names or state. */
+.nx-room .nx-srow{
+ min-width:calc(44px + var(--nx-row-seats,5)*74px);
+ grid-template-columns:44px repeat(var(--nx-row-seats,5),minmax(0,1fr));
+}
+.nx-room .nx-seat{
+ box-sizing:border-box;height:72px;min-width:0;padding-inline:4px;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:12px minmax(0,1fr) 14px;overflow:hidden;align-items:center;
+}
+.nx-room .nx-seat b,.nx-room .nx-seat::after{
+ min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}

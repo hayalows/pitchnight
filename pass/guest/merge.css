@@ -125,3 +125,6 @@ body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-now{display:none}
 #private-code{min-width:0}
 #private-code::placeholder{opacity:1}
 @media(min-width:900px) and (max-width:1060px){.px-key-row,.px-other{grid-template-columns:minmax(0,1fr)}}
+
+#guest-admission-stub[hidden],#guest-admission-closed[hidden]{display:none!important}
+.pg-admission-closed{margin:12px 0;font-weight:700}

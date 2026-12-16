@@ -29,7 +29,12 @@ function mergeGuestState(d){
  $('activity-title').textContent=d.activity?.group?.length?'Your bonus conversation.':'Phones down. Talk to someone.';
  $('activity-prompt').textContent=d.activity?.group?.length?'Find the people in your group, then put your phone away.':'Ask: what’s something you’ve been curious about lately? Listen, then share yours.';
  for(const g of d.activity?.group||[])members.append(el('li',g.id===t.id?'You':g.alias,'ui-chip'));
- // Admission stays available for the staff to verify; mark the status accurately.
+ // Keep past attendance visible, but stop presenting an expired pass as a current admission step.
+ const admissionClosed=e.phase==='completed'||!!t.revoked;
+ $('guest-admission-stub').hidden=admissionClosed;
+ const endNotice=$('guest-admission-closed');endNotice.hidden=!admissionClosed;
+ endNotice.textContent=t.revoked?'This pass is cancelled.':'Event ended. Admission is closed.';
+ if(admissionClosed&&$('door-mode')?.open)$('door-mode').close();
  if(e.pilot&&e.phase==='completed'){$('guest-next-title').textContent='Pilot finished.';$('guest-next-body').textContent='Test attendance cannot earn genuine stamps.'}
  const tab=document.querySelector('[data-guest-pane=live]');tab.hidden=f.groups===false&&f.questions===false&&f.bonus===false&&f.phones===false;
  if(tab.hidden&&guestPane==='live')chooseGuestPane('ticket');
