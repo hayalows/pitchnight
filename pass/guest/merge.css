@@ -145,3 +145,26 @@ body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-now{display:none}
 .pg-compact-door{margin:12px clamp(20px,5.4vw,22px) 8px}
 .pg-compact-door .btn{width:100%;min-height:44px}
 .pg-compact-door[hidden],body:not([data-pass-pane="ticket"]) .pg-compact-door{display:none!important}
+
+/* On enlarged text, keep all four taps in the viewport and make room for ticket data. */
+body[data-page=pass] .osf-tag{overflow-wrap:anywhere}
+@media(max-width:899px){
+ .px-tabs{container:guest-tabs / inline-size}
+ @container guest-tabs (max-width:14rem) {
+  .px-tabs button{text-transform:none;letter-spacing:0;padding-inline:3px}
+ }
+ .px-hello{flex-wrap:wrap}
+ .px-hello>div{flex:1 1 10rem}
+}
+.px-ticket,.px-facts{container:guest-card / inline-size}
+@container guest-card (max-width:14rem){
+ .px-ticket-who,.px-facts>div{grid-template-columns:minmax(0,1fr)}
+ .px-seat{text-align:left}
+ .px-ticket-head{flex-wrap:wrap}
+ .pg-lineup li{grid-template-columns:minmax(0,1fr);gap:0}
+}
+@media(max-width:360px){
+ #key-form #guest-status.ps-status-error{padding:10px!important;line-height:1.3}
+}
+
+@media(max-width:360px){#profile-form{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}}
