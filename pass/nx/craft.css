@@ -447,3 +447,6 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
  .nx-lu [data-lu="title"]{grid-column:1/-1}
  .nx-lu [data-lu-del]{grid-column:auto}
 }
+
+.nx-seat-unassigned .nx-list li>span{min-inline-size:0;overflow-wrap:anywhere}
+.nx-seat-unassigned .nx-list li>.btn{flex:none}

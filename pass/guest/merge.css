@@ -137,3 +137,8 @@ body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-now{display:none}
 #guest-poll-card{scroll-margin-top:calc(var(--pass-header-height,60px) + 12px)}
 
 #profile-form:has(#consent:not(:checked)) > fieldset.ui-fields{display:none}
+
+/* Make the door action easy to reach on compact phones, without duplicating it. */
+.pg-compact-door{margin:12px clamp(20px,5.4vw,22px) 8px}
+.pg-compact-door .btn{width:100%;min-height:44px}
+.pg-compact-door[hidden],body:not([data-pass-pane="ticket"]) .pg-compact-door{display:none!important}
