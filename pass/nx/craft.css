@@ -260,6 +260,21 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 @media(min-width:1600px){.nx-shell{grid-template-columns:280px minmax(0,1fr)}}
 .nx-nightprog{margin:0}
 .nx-run-grid>.nx-card{margin:0}
+/* Run: no empty half-grid for restricted roles. Keep arrows and figures clear at 320px. */
+.nx-run-grid>.nx-card:only-child,.nx-pulse-people:only-child{grid-column:1/-1}
+.nx-pulse-ready{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.nx-pulse .nx-pulse-tile{justify-content:flex-start}
+.nx-pulse-tile b{margin-top:4px}
+.nx-pulse-tile>span,.nx-pulse-tile>small,.nx-steps li>div{overflow-wrap:anywhere}
+button.nx-pulse-tile>span{padding-right:12px}
+@media(max-width:560px){
+ .nx-pulse-tile{padding:8px;justify-content:flex-start}
+ button.nx-pulse-tile::after{right:7px;top:11px;width:6px;height:6px}
+ .nx-pulse-tile b{font-size:clamp(1.35rem,6.7vw,2rem)}
+ .nx-pulse-tile b small{font-size:.5em}
+}
+@media(max-width:400px){.nx-lineup .nx-nownext{grid-template-columns:1fr}.nx-steps li{gap:8px}}
+
 
 /* ---------- Door: confirm, welcome, warnings ---------- */
 #door-count{display:inline-block}
@@ -312,8 +327,9 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
  .nx-booking-tools .nx-search{flex-basis:100%}
  .nx-booking-guest{gap:8px;padding-inline:10px}
  .nx-booking-guest .nx-pill{min-height:32px;padding-inline:6px;letter-spacing:.06em}
- .nx-booking-tools .nx-filters{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}
- .nx-booking-tools .nx-filters button{min-width:0;padding:6px 2px;min-height:44px;white-space:normal;letter-spacing:.04em}
+ .nx-booking-tools .nx-filters{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,4.25rem),1fr));gap:2px;background:var(--ink);overflow:visible}
+ .nx-booking-tools .nx-filters button{min-width:0;padding:6px 2px;min-height:44px;white-space:normal;letter-spacing:.04em;overflow-wrap:anywhere}
+ .nx-booking-tools .nx-filters button+button{border-left:0!important}
 }
 .nx-filters{display:flex;gap:0;border:2px solid var(--ink);width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}
 .nx-filters button{border:0!important;box-shadow:none!important;margin:0!important;min-height:42px;padding:0 14px;white-space:nowrap;background:var(--chalk);transition:background-color var(--t2),color var(--t2)}
@@ -541,3 +557,18 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 
 /* Keep the movement form below the sticky event bar when opened from Money. */
 #mx{scroll-margin-top:calc(var(--nx-header-h,72px) + 12px)}
+
+/* The overview stays available while the independent navigation rail scrolls. */
+@media(min-width:901px){
+ .nx-rail{padding-block-start:0;scroll-padding-block-start:76px}
+ .nx-rail-overview{position:sticky;top:0;z-index:3;background:var(--paper);padding:12px 0 10px;border-bottom:1px solid var(--rule)}
+ .nx-rail-overview a.nx-rail-home{margin-bottom:0}
+}
+
+
+/* Money totals reflow to the available card, including long or negative values. */
+.nx-money-kpis .nx-kpi{container-type:inline-size}
+.nx-money-kpis .nx-money-amount{min-inline-size:0;font-size:clamp(1.125rem,5vw,2rem);font-size:clamp(1.125rem,16cqi,2rem);line-height:1.12;overflow-wrap:anywhere}
+@media(max-width:420px){.nx-money-kpis .nx-kpi{padding-inline:12px}}
+.nx-report-arrivals{display:grid;grid-template-columns:repeat(var(--arrival-slots),minmax(0,1fr));align-items:end;height:150px;margin-top:14px;border-bottom:var(--line);min-inline-size:0}
+.nx-report-arrivals>div{min-inline-size:0;height:var(--arrival-height);margin-inline:min(2px,10%);background:var(--yellow);box-shadow:inset 1px 0 var(--ink),inset -1px 0 var(--ink),inset 0 1px var(--ink)}

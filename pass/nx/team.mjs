@@ -96,6 +96,7 @@ async function pick(notice=''){
 }
 async function signOut(){clearWorkspace();try{await auth('logout',{})}catch{}st.signed=null;st.key='';st.event=null;history.replaceState(null,'',location.pathname);signIn()}
 function clearWorkspace(){
+ trail=null;travel++;
  stop();stopCamera();st.nowSaving=null;st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.doorQ='';st.filter='all';st.bookingPane='list';st.issueSubmitting=false;st.scan.result=null;st.scan.pending=null;st.scan.busy=false;st.scan.admitting=false;st.walkInOpen=false;st.walkInSubmitting=false;st.scan.last='';st.scan.manualCode='';st.scan.justIn=null;st.walkPass=null;st.lastInvite=null;st.seatOptions=null;st.dragging=false;st.seatDrag=null;st.seatMove=null;st.seatReceipt=null;clearTimeout(st.scan.clear);st.loadEpoch=(st.loadEpoch||0)+1;
  st.lineFor=null;st.evDraft=null;st.lineDraft=null;st.sel=null;st.issued=null;st.size=st.rounds=st.minutes=st.mode=st.engine=null;st.groupDirty=false;
 }
@@ -107,7 +108,7 @@ async function open(){
   if(st.loadEpoch!==epoch)return;
   st.w=w;syncClock(w.director?.facts?.asOf);
   if(!on(st.view)||!can(VIEWS.find(v=>v[0]===st.view)?.[3]))st.view='run';
-  await load();if(st.loadEpoch===epoch){history.replaceState(null,'',location.pathname+'?event='+st.event+(st.view==='run'?'':'&view='+st.view));start();show()}
+  await load();if(st.loadEpoch===epoch){beginTrail();start();show()}
  }catch(error){
   if(st.loadEpoch!==epoch)return;
   if(st.signed&&[403,404].includes(error.status)&&!st.w){st.event=null;st.view='run';return pick('That event is not available. Choose an event from your list.')}
@@ -166,7 +167,73 @@ function canLeaveView(){
  if(draft&&[...app.querySelectorAll(draft[0])].some(f=>f.querySelector('[aria-busy=true]')))return false;
  return !draft||![...app.querySelectorAll(draft[0])].some(f=>f.dataset.dirty==='true')||confirm('Discard your unsaved '+draft[1]+' details?');
 }
-function go(v,force=false){const spec=VIEWS.find(x=>x[0]===v);if(!st.w||!spec||!can(spec[3])||!on(v)||v===st.view&&!force||!canLeaveView())return;st.loadEpoch=(st.loadEpoch||0)+1;if(st.view==='door'&&v!=='door'){stopCamera();st.scan.busy=false;st.scan.pending=null;st.scan.manualCode='';}if(st.view==='run'&&v!=='run')st.nowSaving=null;st.view=v;const section=[['event','team'],['bookings','seats'],['door'],['groups','live'],['report','money','more']].findIndex(a=>a.includes(v));if(section>=0)st.railClosed.delete(section);st.sel=null;st.seatOptions=null;st.seatDrag=null;st.seatMove=null;st.seatReceipt=null;st.dragging=false;history.replaceState(null,'',location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v));show();window.scrollTo(0,0);$('main')?.focus({preventScroll:true});load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true))}
+// A history entry holds only a view and a position in this open event. Neither
+// account details nor forms are serialized, and switching events ends the trail.
+let trail=null,travel=0;
+const routeURL=v=>location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v);
+function beginTrail(){
+ trail=st.signed?{scope:crypto.getRandomValues(new Uint32Array(4)).join('-'),at:0,view:st.view}:null;
+ if(trail)history.scrollRestoration='manual';
+ history.replaceState(trail,'',routeURL(st.view));
+}
+function recordView(v,traversed){
+ if(!trail||traversed||history.state?.scope!==trail.scope||history.state.at!==trail.at){
+  if(traversed)trail=traversed;
+  else beginTrail();
+  return;
+ }
+ if(trail.view===v)return;
+ trail={scope:trail.scope,at:trail.at+1,view:v};
+ history.pushState(trail,'',routeURL(v));
+}
+document.querySelector('.skip[href="#main"]')?.addEventListener('click',e=>{
+ if($('main')){e.preventDefault();$('main').focus()}
+});
+window.addEventListener('beforeunload',e=>{
+ if(st.w&&(st.issueSubmitting||st.walkInSubmitting||st.scan.admitting||st.seatMove||document.querySelector('form[data-dirty=true]'))){
+  e.preventDefault();e.returnValue=true;
+ }
+});
+window.addEventListener('popstate',async({state:to})=>{
+ const request=++travel,from=trail;
+ if(!from){
+  // Picker, sign-out, or a new sign-in: never replay a former workspace.
+  if(to?.scope)history.replaceState(null,'',location.pathname);
+  return;
+ }
+ if(!to||to.scope!==from.scope||!Number.isSafeInteger(to.at)||to.at<0||!VIEWS.some(x=>x[0]===to.view)||location.pathname+location.search!==routeURL(to.view)){
+  beginTrail();return;
+ }
+ if(to.at===from.at)return; // Returning after a cancelled traversal: preserve the form DOM.
+ const restore=()=>history.go(from.at-to.at);
+ if(document.querySelector('.nx-over')||st.dragging||st.seatMove){restore();return}
+ const current=()=>request===travel&&trail===from&&history.state?.scope===from.scope&&history.state.at===to.at;
+ // Check the cookie's current principal, permissions and event flags before
+ // displaying cached data. A slow response cannot override a newer navigation.
+ const permissions=x=>[...(x.permissions||[])].sort().join(',');
+ try{
+  const [{account},response]=await Promise.all([auth('status'),call('/api/pass/'+st.event+'/workspace',undefined,{headers:{'X-OffScript-Staff':'1'}}).catch(error=>({error}))]);
+  if(!current())return;
+  const w=response.data;
+  if(!account||account.id!==st.signed.id||account.owner!==st.signed.owner||permissions(account)!==permissions(st.signed)||w&&permissions(w)!==permissions(account)){
+   st.event=null;st.view='run';st.signed=account||null;
+   history.replaceState(null,'',location.pathname);
+   return account?pick('Your access changed. Choose an event again.'):signIn('Your session ended. Sign in again.');
+  }
+  if(response.error)throw response.error;
+  st.w=w;
+ }catch(e){
+  if(!current())return;
+  if([401,403,404].includes(e.status)){
+   st.event=null;st.view='run';history.replaceState(null,'',location.pathname);
+   if(e.status===401){st.signed=null;return signIn('Your session ended. Sign in again.')}
+   return pick('That event is not available. Choose an event from your list.');
+  }
+  restore();toast('Couldn’t check access. Try again when connected.',true);return;
+ }
+ if(document.querySelector('.nx-over')||st.dragging||st.seatMove||!go(to.view,false,to))restore();
+});
+function go(v,force=false,traversed=null){const spec=VIEWS.find(x=>x[0]===v);if(!st.w||!spec||!can(spec[3])||!on(v)||v===st.view&&!force||!canLeaveView())return;st.loadEpoch=(st.loadEpoch||0)+1;if(st.view==='door'&&v!=='door'){stopCamera();st.scan.busy=false;st.scan.pending=null;st.scan.manualCode='';}if(st.view==='run'&&v!=='run')st.nowSaving=null;st.view=v;const section=[['event','team'],['bookings','seats'],['door'],['groups','live'],['report','money','more']].findIndex(a=>a.includes(v));if(section>=0)st.railClosed.delete(section);st.sel=null;st.seatOptions=null;st.seatDrag=null;st.seatMove=null;st.seatReceipt=null;st.dragging=false;recordView(v,traversed);show();window.scrollTo(0,0);$('main')?.focus({preventScroll:true});load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true));return true}
 const liveNow=()=>{const h=st.h;return !!(h?.round&&h.roundEndsAt>now()&&!h.paused)};
 // Where the night is: 0 set up, 1 before, 2 doors, 3 room, 4 after. Drives the rail markers.
 function phaseOf(){const e=st.w.event,f=F();if(e.phase==='completed')return 4;if(liveNow()||st.h?.activity||(f.round&&f.round>0))return 3;if(e.phase==='open')return 2;return f.total?1:0}
@@ -183,7 +250,7 @@ function bar(){
 function rail(){
  const f=F(),cur=phaseOf(),badge={bookings:String(f.total),door:f.waiting?f.waiting+' left':'All in',groups:liveNow()?'Live':'',live:f.openPolls?f.openPolls+' open':'',seats:f.seatingStatus==='published'?(f.seatPending?f.seatPending+' unseated':'Done'):f.seatingStatus==='unset'?'':'Draft'};
  const group=[['Set up',['event','team']],['Before',['bookings','seats']],['Doors',['door']],['Room',['groups','live']],['After',['report','money']]];
- return `<nav class="nx-rail" aria-label="Run of show"><a href="#" class="nx-rail-home" data-view="run" ${st.view==='run'?'aria-current="page"':''}><span>${icon('i-home')}Run the night</span></a><ol class="nx-rail-line">${group.map(([h,vs],i)=>{const items=vs.filter(v=>can(VIEWS.find(x=>x[0]===v)[3])&&on(v));if(!items.length)return '';const state=i<cur?'done':i===cur?'now':'later';return `<li class="nx-rail-phase" data-state="${state}"><h4 class="${state}"><button class="nx-rail-toggle" data-rail-group="${i}" aria-expanded="${!st.railClosed.has(i)}"><i aria-hidden="true">${i<cur?'<svg><use href="#i-check"/></svg>':i+1}</i>${h}${i===cur?'<b class="nx-rail-now">Now</b>':''}<span aria-hidden="true"></span></button></h4><div data-rail-items="${i}" ${st.railClosed.has(i)?'hidden':''}>${items.map(v=>{const [k,l,ic]=VIEWS.find(x=>x[0]===v);const b=badge[k];return `<a href="#" data-view="${k}" ${k===st.view?'aria-current="page"':''}><span>${icon(ic)}${l}</span>${b?`<em class="${b==='Live'?'live':b==='Done'||b==='All in'?'ok':''}">${esc(b)}</em>`:''}</a>`}).join('')}</div></li>`}).join('')}</ol><a href="#" class="nx-rail-home nx-account-link" data-view="more" ${st.view==='more'?'aria-current="page"':''}><span>${icon('i-lock')}Staff account</span></a></nav>`;
+ return `<nav class="nx-rail" aria-label="Run of show"><div class="nx-rail-overview"><a href="#" class="nx-rail-home" data-view="run" ${st.view==='run'?'aria-current="page"':''}><span>${icon('i-home')}Run the night</span></a></div><ol class="nx-rail-line">${group.map(([h,vs],i)=>{const items=vs.filter(v=>can(VIEWS.find(x=>x[0]===v)[3])&&on(v));if(!items.length)return '';const state=i<cur?'done':i===cur?'now':'later';return `<li class="nx-rail-phase" data-state="${state}"><h4 class="${state}"><button class="nx-rail-toggle" data-rail-group="${i}" aria-expanded="${!st.railClosed.has(i)}"><i aria-hidden="true">${i<cur?'<svg><use href="#i-check"/></svg>':i+1}</i>${h}${i===cur?'<b class="nx-rail-now">Now</b>':''}<span aria-hidden="true"></span></button></h4><div data-rail-items="${i}" ${st.railClosed.has(i)?'hidden':''}>${items.map(v=>{const [k,l,ic]=VIEWS.find(x=>x[0]===v);const b=badge[k];return `<a href="#" data-view="${k}" ${k===st.view?'aria-current="page"':''}><span>${icon(ic)}${l}</span>${b?`<em class="${b==='Live'?'live':b==='Done'||b==='All in'?'ok':''}">${esc(b)}</em>`:''}</a>`}).join('')}</div></li>`}).join('')}</ol><a href="#" class="nx-rail-home nx-account-link" data-view="more" ${st.view==='more'?'aria-current="page"':''}><span>${icon('i-lock')}Staff account</span></a></nav>`;
 }
 function mtabs(){
  const f=F(),list=[['run','Run','i-home'],['door','Door','i-scan','scanner'],['groups',L()+'s','i-groups','host'],['bookings','Book','i-plus','issuer'],['more','More','i-dots']].filter(x=>can(x[3])&&on(x[0]));
@@ -220,7 +287,7 @@ function show(soft=false){
  measureHeader();mtabs();
  if(st.view==='team')st.teamRendered=JSON.stringify(st.team);
  document.querySelectorAll('[data-rail-group]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.railGroup),closed=!st.railClosed.has(i);if(closed)st.railClosed.add(i);else st.railClosed.delete(i);b.setAttribute('aria-expanded',String(!closed));document.querySelector('[data-rail-items="'+i+'"]').hidden=closed}));
- app.querySelectorAll('[data-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.roster){st.filter=a.dataset.roster;st.q='';st.bookingPane='list'}go(a.dataset.view,!!a.dataset.roster)}));
+ app.querySelectorAll('[data-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(st.view==='run'&&a.hasAttribute('data-new-pass'))st.bookingPane='form';if(a.dataset.roster){st.filter=a.dataset.roster;st.q='';st.bookingPane='list'}go(a.dataset.view,!!a.dataset.roster)}));
  $('switch').addEventListener('click',()=>{if(!canLeaveView())return;st.signed?pick():signIn()});
  ({door:bindDoor,groups:bindGroups,seats:bindSeats,bookings:bindBookings,live:bindLive,run:bindRun,more:bindMore,event:bindEvent,team:bindTeamView,report:bindReport,money:bindMoney}[st.view]||(()=>{}))();
  app.querySelectorAll('form:not(#code-form, #evf)').forEach(form=>{form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true')});
@@ -232,29 +299,59 @@ const head=(k,t,right='')=>`<div class="nx-pagehead"><div><p class="ui-kicker">$
 
 // ---------- Run the night ----------
 const relabel=s=>L()==='Round'?String(s||''):String(s||'').replace(/\b([Rr])ound(s?)\b/g,(m,r,p)=>(r==='R'?L():L().toLowerCase())+p);
+// The Worker names tools from the original console. Several share the same
+// pane there, but have separate destinations in Team. Never suggest a tool
+// when this event has it switched off or this staff member cannot open it.
+const runCan=view=>VIEWS.some(([key,,,permission])=>key===view&&can(permission)&&on(view));
+function runAction(e,f,a){
+ const tool={'tool-groups':'groups','tool-seats':'seats','tool-questions':'live','tool-phones':'live'}[a.tool];
+ const target=tool||({issue:'bookings',records:'bookings',seating:'seats'}[a.pane]||a.pane);
+ const tip=(title,body,view,label)=>({title,body,target:view,label});
+ const doors=e.opensAt?' at '+fmtTime(e.opensAt):' on the event date';
+ if(e.phase==='completed'){
+  const body=f.total?f.checked+' of '+f.total+' guests checked in. Check-in is closed.':'No active passes. Check-in is closed.';
+  return tip('Event finished.',body,can('admin')?'report':can('issuer')?'bookings':null,can('admin')?'View night report':'Review bookings');
+ }
+ if(e.phase==='rehearsal')return tip('End preview is active.',a.body,'event','Event settings');
+ if(a.code==='issue')return {...a,target,body:e.pilot?a.body:'Start a pass only after confirming the booking.',form:true};
+ if(a.code==='activity'&&FX().bonus&&st.h?.activity?.oagoGroups)return tip('Bonus chats are running.','Leave guests time to talk. You can end the activity in Live room.','live','View activity');
+ if(a.code==='wait'&&FX().groups)return tip(a.title,a.body,'groups','View groups');
+ if(a.code!=='prepare-date'&&runCan(target)&&!(a.code==='poll'&&!FX().questions)&&!(a.code==='wrap'&&(!FX().groups||!FX().phones||!FX().questions))&&!(a.code==='activity'&&!FX().phones))return {...a,target};
+ // A feature was switched off, or the team is preparing for doors.
+ if(e.phase==='upcoming'){
+  if(can('issuer'))return tip('Review bookings.','Check your guest list before doors open'+doors+'.','bookings','Review bookings');
+  if(can('scanner'))return tip('Prepare for check-in.','Test the camera now. Check-in opens'+doors+'.','door','Open check-in');
+  if(runCan('seats')&&f.total)return tip('Review seating.','Check the seating plan before doors open'+doors+'.','seats','Review seating');
+  return tip('Before doors.','Live tools open'+doors+'.','live','View live room');
+ }
+ if(can('scanner')&&f.waiting)return tip('Check guests in.',f.waiting+' of '+f.total+' guests still expected.','door','Open check-in');
+ if(runCan('groups')&&f.checked>=2)return tip('Review groups.',f.checked+' guests have checked in.','groups','Review groups');
+ return tip('Live room.',f.checked+' of '+f.total+' guests checked in. You can share an update on every pass.','live','Open live room');
+}
 function run(){
- const f=F(),a=st.w.director.action,h=st.h,e=st.w.event;
- const live=liveNow();
+ const f=F(),h=st.h,e=st.w.event,a=runAction(e,f,st.w.director.action);
+ const ended=e.phase==='completed'||e.phase==='rehearsal';
+ const live=!ended&&liveNow();
  const clock=live?`<div class="nx-clock" role="timer" aria-label="${L()} ${h.round} time left"><span class="nx-label">${L()} ${h.round} ends in</span><b data-until="${h.roundEndsAt}">${mmss(h.roundEndsAt-now())}</b><i class="nx-clock-track"><span style="--p:${Math.max(0,Math.min(1,(h.roundEndsAt-now())/((h.groupDefaults?.minutes||st.minutes||12)*60000)))}"></span></i></div>`:h?.activity?`<div class="nx-clock" role="timer"><span class="nx-label">${h.activity.oagoGroups?'Bonus chats':'Phones down'}</span><b data-until="${h.activity.endsAt}">${mmss(h.activity.endsAt-now())}</b></div>`:'';
- const target={issue:'bookings',live:'groups',door:'door',seating:'seats'}[a.pane]||(a.pane==='overview'?'run':a.pane);
+ const target=a.target;
  const steps=[
-  ['Passes issued',f.total>0,f.total?f.total+' guests':'No passes yet','bookings'],
-  ['Guests tuned their night',f.total>0&&f.preferencesSaved>=Math.ceil(f.total*.5),f.preferencesSaved+' of '+f.total+' saved preferences','bookings'],
-  ['Seats published',f.seatingStatus==='published'&&!f.seatPending,{published:f.seatPending?f.seatPending+' without a seat. Add rows':'Every pass has a seat',draft:'Draft ready to review',refresh:'Draft needs a refresh',unset:'Not started'}[f.seatingStatus]||'','seats'],
-  ['Doors open',e.phase!=='upcoming',e.opensAt?'Doors '+fmtTime(e.opensAt):'Opens on the event date','door'],
+  ['Passes issued',f.total>0,f.total?f.total+' registered':'No passes yet','bookings'],
+  ['Seats published',f.seatingStatus==='published'&&!f.seatPending,{published:f.seatPending?f.seatPending+' without a seat':'Every pass has a seat',draft:'Draft ready to review',refresh:'Draft needs a refresh',unset:'Not started'}[f.seatingStatus]||'','seats'],
+  ['Doors open',e.phase==='open',e.opensAt?'Doors '+fmtTime(e.opensAt):'Opens on the event date','door'],
   ['Guests checked in',f.total>0&&f.checked>=f.total,f.checked+' of '+f.total+' in','door'],
-  ...(FX().groups?[[L()+'s running',!!(f.round&&f.round>=f.rounds&&f.rounds),f.rounds?L()+' '+f.round+' of '+f.rounds:'No plan yet','groups']]:[]),
-  ['Close the night',e.phase==='completed',e.endsAt?'Ends '+fmtTime(e.endsAt):'Set an end time','event']];
- const visibleSteps=steps.filter(x=>x[3]!=='seats'||FX().seating);const done=visibleSteps.filter(s=>s[1]).length,nextStep=visibleSteps.findIndex(s=>!s[1]);
- const status=[e.phase==='upcoming'?(e.opensAt?'Doors '+fmtTime(e.opensAt):'Before doors'):e.phase==='completed'?'Finished':'Doors open',live?L()+' '+h.round+' of '+(h.plan?.schedule?.length||f.rounds||'?')+' live':'',fmtShortDate(e.eventDate)].filter(Boolean).join(' · ');
- const canGo=a.label&&target!=='run'&&VIEWS.some(v=>v[0]===target&&can(v[3])&&on(target));
+  [L()+'s started',!!f.round,f.rounds?(f.round?L()+' '+f.round+' of '+f.rounds:'Plan ready'):'No plan yet','groups'],
+  ['End time set',!!e.endsAt,e.endsAt?'Ends '+fmtTime(e.endsAt):'Choose a closing time','event']];
+ const visibleSteps=ended?[]:steps.filter(x=>runCan(x[3]));
+ const done=visibleSteps.filter(s=>s[1]).length,nextStep=visibleSteps.findIndex(s=>!s[1]&&s[3]===target);
+ const status=[e.phase==='upcoming'?(e.opensAt?'Doors '+fmtTime(e.opensAt):'Before doors'):e.phase==='completed'?'Finished':e.phase==='rehearsal'?'End preview':'Doors open',live?L()+' '+h.round+' of '+(h.plan?.schedule?.length||f.rounds||'?')+' live':'',fmtShortDate(e.eventDate)].filter(Boolean).join(' · ');
+ const canGo=a.label&&runCan(target),kicker=ended?'Night summary':'Do this now';
  return head(esc(status),'Run the night.')+
- `<section class="nx-card nx-card--ink nx-director${live?' is-live':''}" aria-label="Do this now"><div class="nx-director-copy"><p class="nx-label nx-director-kicker">${live?'<i class="nx-pulse-dot" aria-hidden="true"></i>':''}Do this now</p><h2>${esc(relabel(a.title))}</h2><p>${esc(relabel(a.body))}</p>${canGo?`<div class="nx-actions"><button class="btn" data-view="${esc(target)}">${esc(relabel(a.label))}${icon('i-arrow')}</button></div>`:''}</div>${clock}</section>
- ${f.late&&a.code!=='running'&&can('host')?`<div class="nx-banner"><p>${f.late} checked-in guest${f.late>1?'s are':' is'} not in the group plan yet.</p><button class="btn btn--sm btn--ink" data-view="groups">Add them</button></div>`:''}
+ `<section class="nx-card nx-card--ink nx-director${live?' is-live':''}" aria-label="${kicker}"><div class="nx-director-copy"><p class="nx-label nx-director-kicker">${live?'<i class="nx-pulse-dot" aria-hidden="true"></i>':''}${kicker}</p><h2>${esc(relabel(a.title))}</h2><p>${esc(relabel(a.body))}</p>${canGo?`<div class="nx-actions"><button class="btn" data-view="${esc(target)}" ${a.form?'data-new-pass':target==='bookings'?'data-roster="all"':''}>${esc(relabel(a.label))}${icon('i-arrow')}</button></div>`:''}</div>${clock}</section>
+ ${!ended&&f.late&&a.code!=='running'&&runCan('groups')?`<div class="nx-banner"><p>${f.late} checked-in guest${f.late>1?'s are':' is'} not in the group plan yet.</p><button class="btn btn--sm btn--ink" data-view="groups">Add them</button></div>`:''}
  ${f.total?rosterOverview(f):''}
  <div class="nx-run-grid">${lineupCard()}
- <section class="nx-card nx-nightprog" aria-label="Night progress"><div class="nx-row"><h2 class="nx-h3">Night progress</h2><span class="nx-count" aria-label="${done} of ${visibleSteps.length} done"><b>${done}</b>/${visibleSteps.length}</span></div>
- <ol class="nx-steps">${visibleSteps.map(([t,ok,sub,v],i)=>{const go=!ok&&VIEWS.some(x=>x[0]===v&&can(x[3])&&on(v));return `<li class="${ok?'done':i===nextStep?'next':''}"><i aria-hidden="true">${ok?icon('i-check'):i+1}</i><div><b>${esc(t)}</b><small>${esc(sub)}</small></div>${go?`<button class="nx-step-go" data-view="${v}" aria-label="Open ${esc(t)}">${i===nextStep?'Open':''}${icon('i-arrow')}</button>`:''}</li>`}).join('')}</ol></section></div>
+ ${visibleSteps.length?`<section class="nx-card nx-nightprog" aria-label="Night progress"><div class="nx-row"><h2 class="nx-h3">${can('admin')?'Night progress':'Your checklist'}</h2><span class="nx-count" aria-label="${done} of ${visibleSteps.length} done"><b>${done}</b>/${visibleSteps.length}</span></div>
+ <ol class="nx-steps">${visibleSteps.map(([t,ok,sub,v],i)=>{const go=!ok&&runCan(v);return `<li class="${ok?'done':i===nextStep?'next':''}"><i aria-hidden="true">${ok?icon('i-check'):i+1}</i><div><b>${esc(t)}</b><small>${esc(sub)}</small></div>${go?`<button class="nx-step-go" data-view="${v}" aria-label="Open ${esc(t)}">${i===nextStep?'Open':''}${icon('i-arrow')}</button>`:''}</li>`}).join('')}</ol></section>`:''}</div>
  ${f.total?waitingOverview(f,e):''}`;
 }
 function waitingOverview(f,event){
@@ -271,22 +368,29 @@ function waitingOverview(f,event){
 }
 
 function rosterOverview(f){
- const action=can('issuer')?'bookings':null,pct=f.total?Math.round(f.checked/f.total*100):0;
+ const action=can('issuer')?'bookings':null,pct=f.total?Math.round(f.checked/f.total*100):0,finished=st.w.event.phase==='completed';
  const tile=(label,num,filter,sub,extra='')=>{
   const inner='<span>'+esc(label)+'</span><b class="nx-num">'+Number(num||0)+'</b><small>'+esc(sub)+'</small>'+extra;
-  return action?'<button type="button" class="nx-roster-tile nx-pulse-tile" data-view="'+action+'" data-roster="'+filter+'">'+inner+'</button>':'<div class="nx-roster-tile nx-pulse-tile">'+inner+'</div>';
+  if(action)return '<button type="button" class="nx-roster-tile nx-pulse-tile" data-view="'+action+'" data-roster="'+filter+'">'+inner+'</button>';
+  if(filter==='wait'&&num&&can('scanner')&&!finished)return '<button type="button" class="nx-roster-tile nx-pulse-tile" data-view="door">'+inner+'</button>';
+  return '<div class="nx-roster-tile nx-pulse-tile">'+inner+'</div>';
  };
- const small=(label,num,of,sub,view)=>{const inner=`<span>${esc(label)}</span><b class="nx-num">${num}${of!=null?`<small>/${of}</small>`:''}</b><small>${esc(sub)}</small>`;return view&&VIEWS.some(v=>v[0]===view&&can(v[3])&&on(view))?`<button type="button" class="nx-pulse-tile is-quiet" data-view="${view}">${inner}</button>`:`<div class="nx-pulse-tile is-quiet">${inner}</div>`};
- const seatSub=FX().seating?(f.seatingStatus==='published'?(f.seatPending?f.seatPending+' without a seat':'Published'):f.seatingStatus==='unset'?'Not drafted':'Draft, not visible'):'Free seating';
- return '<section class="nx-roster nx-pulse" aria-label="Guest count and arrival status"><div class="nx-pulse-people">'+tile('Arrived',f.checked,'in',pct+'% of passes','<i class="nx-mini-bar" aria-hidden="true"><span style="width:'+pct+'%"></span></i>')+tile('Not arrived',f.waiting,'wait','Still expected')+tile('Registered',f.total,'all','All valid passes')+'</div><div class="nx-pulse-ready">'+(FX().seating?small('Seats',f.total-f.seatPending,f.total,seatSub,'seats'):'')+small('Tuned their night',f.preferencesSaved,f.total,'Shape seats and groups',null)+(FX().questions!==false?small('Live questions',f.openPolls,null,f.openPolls?'Open now':'None open','live'):'')+'</div></section>';
+ const small=(label,num,of,sub,view)=>{const inner=`<span>${esc(label)}</span><b class="nx-num">${num}${of!=null?`<small>/${of}</small>`:''}</b><small>${esc(sub)}</small>`;return view&&runCan(view)?`<button type="button" class="nx-pulse-tile is-quiet" data-view="${view}">${inner}</button>`:`<div class="nx-pulse-tile is-quiet">${inner}</div>`};
+ const seatSub=f.seatingStatus==='published'?(f.seatPending?f.seatPending+' unseated':'Published'):f.seatingStatus==='unset'?'No draft':'Draft only';
+ const ready=!finished&&can('host')?[
+  FX().seating?small('Seats',f.total-f.seatPending,f.total,seatSub,'seats'):'',
+  FX().seating||FX().groups?small('Profiles',f.preferencesSaved,f.total,'Preferences saved',null):'',
+  FX().questions?small('Polls',f.openPolls,null,f.openPolls?'Open now':'None open','live'):''
+ ].join(''):'';
+ return '<section class="nx-roster nx-pulse" aria-label="Guest count and arrival status"><div class="nx-pulse-people">'+tile('Arrived',f.checked,'in',pct+'% in','<i class="nx-mini-bar" aria-hidden="true"><span style="width:'+pct+'%"></span></i>')+tile(finished?'Absent':'Waiting',f.waiting,'wait',finished?'No check-in':f.waiting?'Not here yet':'All in')+tile('Passes',f.total,'all','Registered')+'</div>'+(ready?'<div class="nx-pulse-ready">'+ready+'</div>':'')+'</section>';
 }
 function nowIdx(e){const l=e.lineup||[];if(!l.length)return -1;if(Number.isInteger(e.nowIndex))return e.nowIndex;const d=new Date(now());if(e.eventDate&&d.toISOString().slice(0,10)!==e.eventDate)return -1;const hm=d.toISOString().slice(11,16);let k=-1;l.forEach((i,j)=>{if(i.at<=hm)k=j});return k}
 function lineupPosition(e){const l=e.lineup||[],k=nowIdx(e);return e.lineupState||{order:l.map((_,i)=>i),currentIndex:k,nextIndex:k+1<l.length?k+1:-1}}
-function lineupCard(){const e=st.w.event,l=e.lineup||[];if(!l.length)return can('admin')?`<section class="nx-card nx-lineup is-empty"><h2 class="nx-h3">Lineup</h2><p class="nx-muted">Add the lineup so guests know what happens when.</p><button class="btn btn--sm btn--ink" data-view="event">Add lineup</button></section>`:'';const {order,currentIndex:k,nextIndex}=lineupPosition(e),cur=l[k],nxt=l[nextIndex],pos=order.indexOf(k);
+function lineupCard(){const e=st.w.event,l=e.lineup||[];if(!l.length)return can('admin')&&!['completed','rehearsal'].includes(e.phase)?`<section class="nx-card nx-lineup is-empty"><h2 class="nx-h3">Lineup</h2><p class="nx-muted">Add the lineup so guests know what happens when.</p><button class="btn btn--sm btn--ink" data-view="event">Add lineup</button></section>`:'';const {order,currentIndex:k,nextIndex}=lineupPosition(e),cur=l[k],nxt=l[nextIndex],pos=order.indexOf(k);
  return `<section class="nx-card nx-card--blue nx-lineup" aria-label="Lineup"><div class="nx-row"><h2 class="nx-h3">Lineup</h2><span class="ui-fine">${Number.isInteger(e.nowIndex)?'Following the room':'Following the clock'}</span></div>
  <div class="nx-nownext"><div class="is-now"><span class="nx-label">Now</span><b>${cur?esc(cur.title):e.phase==='completed'?'Finished':'Not started'}</b><small class="nx-num">${cur?esc(cur.at):''}</small></div><div class="is-next"><span class="nx-label">Next</span><b>${nxt?esc(nxt.title):'End of lineup'}</b><small class="nx-num">${nxt?esc(nxt.at):''}</small></div></div>
- ${can('host')&&e.phase!=='completed'&&(nxt||Number.isInteger(e.nowIndex))?`<div class="nx-actions">${nxt?`<button class="btn nx-lineup-go" id="lu-next">${icon('i-next')}${k<0?'Start: ':'Move to: '}${esc(nxt.title)}</button>`:''}${Number.isInteger(e.nowIndex)?'<button type="button" class="btn btn--sm btn--ghost" id="lu-auto">Follow the clock</button>':''}</div>`:''}
- <details class="nx-lineup-all"><summary>Full lineup <span class="nx-muted">${l.length} items</span></summary><ol class="nx-tl">${order.map((j,p)=>{const i=l[j];return `<li class="${j===k?'on':p<pos||e.phase==='completed'?'past':''}"><b class="nx-num">${esc(i.at)}</b><span>${j===k?'<em class="nx-now-tag">Now</em>':''}${esc(i.title)}</span>${can('host')&&e.phase!=='completed'&&j!==k?`<button class="nx-link nx-mark" data-now="${j}" aria-label="Mark ${esc(i.title)} as now">Mark now</button>`:''}</li>`}).join('')}</ol><p class="ui-fine">Guests see the item marked Now. Marking one follows the room instead of the clock.</p></details></section>`}
+ ${can('host')&&!['completed','rehearsal'].includes(e.phase)&&(nxt||Number.isInteger(e.nowIndex))?`<div class="nx-actions">${nxt?`<button class="btn nx-lineup-go" id="lu-next">${icon('i-next')}${k<0?'Start: ':'Move to: '}${esc(nxt.title)}</button>`:''}${Number.isInteger(e.nowIndex)?'<button type="button" class="btn btn--sm btn--ghost" id="lu-auto">Follow the clock</button>':''}</div>`:''}
+ <details class="nx-lineup-all"><summary>Full lineup <span class="nx-muted">${l.length} items</span></summary><ol class="nx-tl">${order.map((j,p)=>{const i=l[j];return `<li class="${j===k?'on':p<pos||e.phase==='completed'?'past':''}"><b class="nx-num">${esc(i.at)}</b><span>${j===k?'<em class="nx-now-tag">Now</em>':''}${esc(i.title)}</span>${can('host')&&!['completed','rehearsal'].includes(e.phase)&&j!==k?`<button class="nx-link nx-mark" data-now="${j}" aria-label="Mark ${esc(i.title)} as now">Mark now</button>`:''}</li>`}).join('')}</ol><p class="ui-fine">Guests see the item marked Now. Marking one follows the room instead of the clock.</p></details></section>`}
 function bindRun(){
  const set=(i,button)=>{
   if(st.nowSaving)return;
@@ -766,25 +870,27 @@ function eventForm(e,create=false){
  <div class="nx-2" style="margin-top:14px"><label class="ui-field">Call the rounds<select id="ef-label">${['Round','Scene','Take','Table','Turn'].map(v=>`<option ${f.label===v?'selected':''}>${v}</option>`).join('')}</select></label><span></span></div>
  <label class="ui-field" style="margin-top:14px">Table talk prompts, up to 12, one per line (shown to each table, one per ${esc((f.label||'Round').toLowerCase())})<textarea id="ef-prompts" rows="4" placeholder="What is something you are building right now?&#10;Best advice you ignored?">${esc(e.promptText??(f.prompts||[]).join('\n'))}</textarea></label></div>
  <p class="nx-err" id="ef-err" role="alert"></p>
- <div class="nx-actions nx-savebar"><button class="btn">${create?'Create event':'Save changes'}</button>${create?'<button type="button" class="btn btn--ghost" id="ef-cancel">Cancel</button>':''}</div></form>`;
+ <div class="nx-actions nx-savebar"><button class="btn">${create?'Create event':'Save changes'}</button>${create?'<button type="button" class="btn btn--ghost" id="ef-cancel">Cancel</button>':'<button type="button" class="btn btn--ghost" id="ef-discard" hidden>Discard changes</button>'}</div></form>`;
 }
 function syncLineup(){document.querySelectorAll('[data-lu]').forEach(x=>{const row=st.lineDraft[Number(x.dataset.k)];if(row)row[x.dataset.lu]=x.value})}
 function bindEventForm(onSubmit,rerender){
  const draft=()=>{syncLineup();st.evDraft=readEvent(true);st.slugDraft=$('ef-slug')?.value||''};
- const renderDraft=()=>{rerender();if($('evf'))$('evf').dataset.dirty='true'};
+ const renderDraft=()=>{rerender();if($('evf'))$('evf').dataset.dirty='true';if($('ef-discard'))$('ef-discard').hidden=false};
  document.querySelectorAll('[data-tpl]').forEach(b=>b.addEventListener('click',()=>{draft();st.tpl=b.dataset.tpl;const tp=TEMPLATES[st.tpl];st.evDraft.features=structuredClone(tp.features);st.lineDraft=tp.lineup.map(([at,title,kind])=>({at,title,kind}));renderDraft()}));
  $('lu-add').addEventListener('click',()=>{draft();if(st.lineDraft.length>=30)return toast('Up to 30 lineup items.',true);const last=st.lineDraft.at(-1)?.at||'18:00';st.lineDraft.push({at:last,title:'',kind:'other'});renderDraft();document.querySelector(`[data-lu="title"][data-k="${st.lineDraft.length-1}"]`)?.focus()});
  document.querySelectorAll('[data-lu-del]').forEach(b=>b.addEventListener('click',()=>{draft();st.lineDraft.splice(Number(b.dataset.luDel),1);renderDraft();$('lu-add')?.focus({preventScroll:true})}));
  const note=$('ef-lineup-note');
  const compareDoors=()=>{
-  const open=$('ef-open').value, mismatches=st.lineDraft.map((_,i)=>({kind:document.querySelector(`[data-lu="kind"][data-k="${i}"]`)?.value,at:document.querySelector(`[data-lu="at"][data-k="${i}"]`)?.value})).filter(x=>x.kind==='doors'&&x.at&&x.at!==open);
+  const open=$('ef-open').value, mismatches=(st.lineDraft||[]).map((_,i)=>({kind:document.querySelector(`[data-lu="kind"][data-k="${i}"]`)?.value,at:document.querySelector(`[data-lu="at"][data-k="${i}"]`)?.value})).filter(x=>x.kind==='doors'&&x.at&&x.at!==open);
   const message=open&&mismatches.length?`Check-in opens at ${open}, but a Doors item in the guest lineup says ${mismatches[0].at}. Change the lineup or the check-in time if they should match.`:'';
   if(note.textContent!==message)note.textContent=message;note.hidden=!message;
  };
- const form=$('evf'),markDirty=()=>{form.dataset.dirty='true';compareDoors()};
+ const form=$('evf'),markDirty=()=>{form.dataset.dirty='true';if($('ef-discard'))$('ef-discard').hidden=false;compareDoors()};
+ if(st.evDraft&&!$('ef-cancel'))markDirty();
  compareDoors();
  form.addEventListener('input',markDirty);form.addEventListener('change',markDirty);
  $('ef-cancel')?.addEventListener('click',()=>{if(discardEventEdits())pick()});
+ $('ef-discard')?.addEventListener('click',()=>{if(discardEventEdits()){show(true);toast('Unsaved changes discarded.');}});
  $('evf').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{try{syncLineup();await onSubmit(readEvent())}catch(x){const err=$('ef-err');if(err){err.textContent=x.message;err.scrollIntoView({block:'center'})}else toast(x.message,true)}})});
 }
 function readEvent(loose=false){
@@ -802,10 +908,17 @@ function eventView(){
  <div class="nx-card nx-card--red"><h2 class="nx-h3">Close the night</h2><p>${e.pilot?(e.phase==='completed'?'Pilot finished. No genuine stamps will be issued.':'Finish this test when ready. Your actual event remains protected.'):(e.phase==='completed'?'This event is closed. Guests can collect their Passport stamp.':'Closes by itself at the end time. Close it by hand after the end time if needed.')}</p>${e.phase==='completed'?'':`<div class="nx-actions"><button class="btn btn--ink" id="ev-close" ${e.pilot||e.endsAt&&now()>=e.endsAt?'':'disabled'}>Close event now</button></div>`}</div></div></div><style>@media(max-width:1180px){#evgrid{grid-template-columns:1fr!important}}</style>`;
 }
 function bindEvent(){
+ const readyForModeChange=()=>{
+  const form=$('evf');
+  if(form?.dataset.dirty==='true'||form?.querySelector('[aria-busy=true]')){
+   toast('Save or discard your event changes before switching modes.',true);return false;
+  }
+  return true;
+ };
  bindEventForm(async b=>{const {slug,...body}=b;try{await api('edit-event',body)}catch(x){if(x.status===409&&/Confirm the schedule/.test(x.message)&&confirm(x.message+'. Continue?')){await api('edit-event',{...body,confirmSchedule:true})}else throw x}st.lineFor=null;st.evDraft=null;await load();show();toast('Saved. Guests see the changes on their pass.')},()=>show(true));
- $('ev-pilot')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{const on=!st.w.event.pilot;if(!confirm(on?'Start pilot mode? Use fictional guest and payment data. The current event is saved for restoration.':'Exit pilot? All changes made during this pilot will be discarded and the pre-pilot event restored.'))return;await api('pilot-mode',{on,confirmed:true});st.lineFor=null;st.evDraft=null;st.sel=null;st.issued=null;st.groupDirty=false;await load();show();toast(on?'Pilot mode is on. Check-in and live tools are available now.':'Pilot ended. Original event restored.')}));
- $('ev-rehearse')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{await api('rehearse-end',{on:!st.w.event.rehearsalEnd});await load();show();toast(st.w.event.rehearsalEnd?'Practice mode on. Live tools are paused.':'Practice mode off.')}));
- $('ev-close')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(!confirm('Close the event now? Questions close and stamps unlock.'))return;await api('complete-event',{});await load();show();toast('Event closed.')}));
+ $('ev-pilot')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(!readyForModeChange())return;const on=!st.w.event.pilot;if(!confirm(on?'Start pilot mode? Use fictional guest and payment data. The current event is saved for restoration.':'Exit pilot? All changes made during this pilot will be discarded and the pre-pilot event restored.'))return;await api('pilot-mode',{on,confirmed:true});st.lineFor=null;st.evDraft=null;st.sel=null;st.issued=null;st.groupDirty=false;await load();show();toast(on?'Pilot mode is on. Check-in and live tools are available now.':'Pilot ended. Original event restored.')}));
+ $('ev-rehearse')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(!readyForModeChange())return;await api('rehearse-end',{on:!st.w.event.rehearsalEnd});await load();show();toast(st.w.event.rehearsalEnd?'Practice mode on. Live tools are paused.':'Practice mode off.')}));
+ $('ev-close')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(!readyForModeChange())return;if(!confirm('Close the event now? Questions close and stamps unlock.'))return;await api('complete-event',{});await load();show();toast('Event closed.')}));
 }
 function createEvent(){
  stop();tabs.innerHTML='';st.tpl='pitch';st.lineDraft=TEMPLATES.pitch.lineup.map(([at,title,kind])=>({at,title,kind}));st.evDraft={features:TEMPLATES.pitch.features};
@@ -843,8 +956,44 @@ function clearLastInvite(){
  st.lastInvite=null;
  const ready=$('inv-ready');if(ready)ready.hidden=true;
 }
+function changeTeamRole(select){
+ const id=select.dataset.roleFor,member=st.team?.accounts.find(a=>a.id===id),role=select.value;
+ if(!member||role===member.role)return;
+ // Keep confirmed access on screen while a global permission change is being authorized.
+ select.value=member.role;
+ const label=ROLES.find(r=>r[0]===role)?.[1];
+ if(!label||!confirm('Change '+member.name+' to '+label+' for every event? They will be signed out.'))return;
+ const epoch=st.loadEpoch,here=()=>st.view==='team'&&st.loadEpoch===epoch&&$('team-roster');
+ select.disabled=true;select.setAttribute('aria-busy','true');
+ void busy(null,async()=>{
+  try{
+   const {account}=await auth('update-role',{id,role});
+   if(!here())return;
+   if(account?.id!==id)throw new ApiError('The role response was incomplete.',0);
+   st.team.accounts=st.team.accounts.map(a=>a.id===id?account:a);
+   refreshTeamList();toast('Role changed. They sign in again.');
+  }catch(e){
+   if(!here())return;
+   if(e.status&&e.status<500)throw e;
+   // A lost response can follow a successful write, so verify instead of assuming failure.
+   const latest=await auth('team').catch(()=>null);
+   if(!here())return;
+   if(latest){
+    st.team=latest;refreshTeamList();
+    if(latest.accounts.find(a=>a.id===id)?.role===role){toast('The team list confirms their new role.');return}
+   }
+   throw new ApiError('Could not confirm the role change. Check the team list before trying again.',e.status);
+  }finally{
+   select.disabled=false;select.removeAttribute('aria-busy');
+   if(here()&&(document.activeElement===document.body||document.activeElement===select)){
+    const control=[...$('team-roster').querySelectorAll('[data-role-for]')].find(el=>el.dataset.roleFor===id);
+    control?.focus({preventScroll:true});
+   }
+  }
+ });
+}
 function bindTeamRoster(){
- document.querySelectorAll('[data-role-for]').forEach(s=>s.addEventListener('change',()=>busy(null,async()=>{await auth('update-role',{id:s.dataset.roleFor,role:s.value});await load();refreshTeamList();toast('Role changed. They sign in again.')})));
+ document.querySelectorAll('[data-role-for]').forEach(s=>s.addEventListener('change',()=>changeTeamRole(s)));
  document.querySelectorAll('[data-toggle]').forEach(b=>b.addEventListener('click',()=>busy(b,async()=>{if(b.dataset.off!=='1'&&!confirm('Switch off this account? They are signed out everywhere.'))return;await auth(b.dataset.off==='1'?'enable':'disable',{id:b.dataset.toggle});await load();refreshTeamList();toast('Done.')})));
  document.querySelectorAll('[data-cancel-invite]').forEach(b=>b.addEventListener('click',()=>busy(b,async()=>{const pending=st.team?.invites?.find(i=>i.id===b.dataset.cancelInvite);await auth('cancel-invite',{id:b.dataset.cancelInvite});if(pending&&st.lastInvite?.email===pending.email)clearLastInvite();try{await load();refreshTeamList()}catch{}toast('Invite cancelled.')})));
 }
@@ -903,7 +1052,7 @@ async function guestSheet(code){
 // ---------- Money ----------
 function moneyView(){
  const m=st.money;if(!m)return head('After · Money','Money.')+'<div class="nx-wait"><div class="nx-spin"></div></div>';const f=m.finance;
- return head('After · Money','Money.',`<div class="nx-actions" style="margin:0"><button type="button" class="btn btn--ghost" id="mx-csv">Export CSV</button><button type="button" class="btn" id="mx-record" aria-controls="mx">Record movement</button></div>`)+`<div class="nx-kpis" style="margin-bottom:24px"><div class="nx-kpi hot"><span>Received</span><b class="nx-num" style="font-size:2rem">${cedi(f.receipts)}</b><p>${m.paid} paid · ${m.complimentary} free passes</p></div><div class="nx-kpi"><span>Refunds</span><b class="nx-num" style="font-size:2rem">${cedi(f.refunds)}</b><p>Recorded by the team</p></div><div class="nx-kpi"><span>Expenses</span><b class="nx-num" style="font-size:2rem">${cedi(f.expenses)}</b><p>Venue, food, prints</p></div><div class="nx-kpi"><span>Balance</span><b class="nx-num" style="font-size:2rem">${cedi(f.recordedBalance)}</b><p>Recorded only. Check against MoMo.</p></div></div>
+ return head('After · Money','Money.',`<div class="nx-actions" style="margin:0"><button type="button" class="btn btn--ghost" id="mx-csv">Export CSV</button><button type="button" class="btn" id="mx-record" aria-controls="mx">Record movement</button></div>`)+`<div class="nx-kpis nx-money-kpis" style="margin-bottom:24px"><div class="nx-kpi hot"><span>Received</span><b class="nx-num nx-money-amount">${cedi(f.receipts)}</b><p>${m.paid} paid · ${m.complimentary} free passes</p></div><div class="nx-kpi"><span>Refunds</span><b class="nx-num nx-money-amount">${cedi(f.refunds)}</b><p>Recorded by the team</p></div><div class="nx-kpi"><span>Expenses</span><b class="nx-num nx-money-amount">${cedi(f.expenses)}</b><p>Venue, food, prints</p></div><div class="nx-kpi"><span>Balance</span><b class="nx-num nx-money-amount">${cedi(f.recordedBalance)}</b><p>Recorded only. Check against MoMo.</p></div></div>
  <div class="nx-grid nx-g-2" style="align-items:start"><div><h2 class="nx-h3" style="margin-bottom:10px">Movements</h2><ul class="nx-list nx-ledger">${[...f.payments.map(p=>({at:p.verifiedAt,kind:'receipt',reference:p.reference,amount:p.amount,note:p.quantity+' pass'+(p.quantity>1?'es':'')})),...f.entries].sort((a,b)=>b.at-a.at).slice(0,300).map(x=>`<li><span class="nx-av c${x.kind==='receipt'?3:x.kind==='expense'?2:1}" aria-hidden="true">${x.kind==='receipt'?'+':x.kind==='reverse'?'↺':'−'}</span><div style="min-width:0"><b>${esc(x.note||x.reference)}</b><small>${esc(x.reference)} · ${esc({receipt:'Payment',expense:'Expense',refund:'Refund',reverse:'Correction'}[x.kind])}${x.target?' of '+esc(x.target):''}${x.reversed?' · corrected':''} · ${esc(new Date(x.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></div><b class="nx-num" style="${x.reversed?'text-decoration:line-through':''}">${x.kind==='receipt'?'':'−'}${cedi(x.amount)}</b></li>`).join('')||'<li><span></span><div><b>No money recorded yet.</b></div><span></span></li>'}</ul></div>
  <form class="nx-card nx-form" id="mx" aria-labelledby="mx-title"><h2 class="nx-h3" id="mx-title" tabindex="-1">Record a movement</h2><div class="nx-seg" style="display:inline-flex;flex-wrap:wrap">${[['expense','Expense'],['refund','Refund'],['reverse','Fix a mistake']].map(([k,l],i)=>`<button type="button" data-mk="${k}" aria-pressed="${(st.mk||'expense')===k}">${l}</button>`).join('')}</div>
  <label class="ui-field">${(st.mk||'expense')==='expense'?'What was it for':'Why'}<input id="mx-note" maxlength="160" required placeholder="${(st.mk||'expense')==='expense'?'Venue deposit':'Guest could not attend'}"></label>
@@ -933,7 +1082,7 @@ function reportView(){
  const goal=Object.fromEntries([['meet','Meet new people'],['professional','Grow my network'],['fun','Have fun'],['try','Try something new'],['present','Share my idea']]),part=Object.fromEntries([['conversation','Small-group chats'],['games','Games'],['observe','Watching first'],['present','Speaking up']]);
  return head('After · Report','Night report.','<div class="nx-actions" style="margin:0"><button class="btn btn--ghost" id="rp-csv">Export CSV</button><button class="btn btn--ghost" id="rp-print">Print or save PDF</button></div>')+
  `<div class="nx-kpis" style="margin-bottom:24px"><div class="nx-kpi hot"><span>Came</span><b class="nx-num">${r.checkedIn}<small>/${r.booked}</small></b><p>${pct}% of passes. ${r.noShows} ${r.event.phase==='completed'?'no-show'+(r.noShows===1?'':'s'):'not checked in yet'}.</p></div><div class="nx-kpi"><span>Walk-ins</span><b class="nx-num">${r.walkIns}</b><p>Passes sold after doors opened.</p></div><div class="nx-kpi"><span>New meetings</span><b class="nx-num">${rd.uniqueMeetings}</b><p>${rd.played} ${esc(lbl.toLowerCase())}${rd.played===1?'':'s'} played.</p></div><div class="nx-kpi"><span>Mutual hellos</span><b class="nx-num">${r.connections.mutual}</b><p>${r.connections.hellos} hellos sent.</p></div></div>
- <div class="nx-grid nx-g-2" style="align-items:start"><div class="nx-card"><h2 class="nx-h3">Arrivals</h2>${r.arrivals.length?`<div style="display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:14px;border-bottom:var(--line)">${r.arrivals.map(a=>`<div title="${esc(fmtTime(a.at))}: ${a.count}" style="flex:1;min-width:6px;height:${Math.max(2,Math.round(a.count/amax*100))}%;background:var(--yellow);border:2px solid var(--ink);border-bottom:0"></div>`).join('')}</div><div class="nx-row" style="margin-top:6px"><span class="nx-label nx-muted">${esc(fmtTime(r.arrivals[0].at))}</span><span class="nx-label nx-muted">${esc(fmtTime(r.arrivals.at(-1).at))}</span></div><p class="ui-fine">Each bar is 15 minutes. First guest in at ${esc(fmtTime(r.firstArrival))}, last at ${esc(fmtTime(r.lastArrival))}.</p>`:'<p class="nx-muted">Nobody checked in yet.</p>'}</div>
+ <div class="nx-grid nx-g-2" style="align-items:start"><div class="nx-card"><h2 class="nx-h3">Arrivals</h2>${r.arrivals.length?`<div class="nx-report-arrivals" style="--arrival-slots:${r.arrivals.length}">${r.arrivals.map(a=>`<div title="${esc(fmtTime(a.at))}: ${a.count}" style="--arrival-height:${Math.max(2,Math.round(a.count/amax*100))}%"></div>`).join('')}</div><div class="nx-row" style="margin-top:6px"><span class="nx-label nx-muted">${esc(fmtTime(r.arrivals[0].at))}</span><span class="nx-label nx-muted">${esc(fmtTime(r.arrivals.at(-1).at))}</span></div><p class="ui-fine">Each bar is 15 minutes. First guest in at ${esc(fmtTime(r.firstArrival))}, last at ${esc(fmtTime(r.lastArrival))}.</p>`:'<p class="nx-muted">Nobody checked in yet.</p>'}</div>
  <div class="nx-card"><h2 class="nx-h3">${esc(lbl)}s and people</h2><ul class="nx-todo"><li class="ok"><i>✓</i><div><b>${rd.guestsInRounds} guests took part</b><small>Each met ${rd.minNewPeople===rd.maxNewPeople?rd.minNewPeople:rd.minNewPeople+' to '+rd.maxNewPeople} new people, ${rd.avgNewPeople} on average</small></div><span></span></li><li class="ok"><i>✓</i><div><b>${r.activities} phones-down or bonus moment${r.activities===1?'':'s'}</b><small>In-person time with no screens</small></div><span></span></li><li class="ok"><i>✓</i><div><b>${r.preferences.shared} of ${r.preferences.total} tuned their night</b><small>Shared interests to help the planner</small></div><span></span></li>${r.seating?`<li class="ok"><i>✓</i><div><b>${r.seating.assigned} of ${r.seating.capacity} seats used</b><small>${r.seating.waiting?r.seating.waiting+' without a seat':'Everyone had a seat'}</small></div><span></span></li>`:''}</ul></div>
  <div class="nx-card"><h2 class="nx-h3">Why people came</h2>${r.preferences.goals.length?bars(r.preferences.goals.map(g=>({...g,name:goal[g.name]||g.name})),Math.max(...r.preferences.goals.map(g=>g.count))):'<p class="nx-muted">Not enough answers.</p>'}<h2 class="nx-h3" style="margin-top:18px">How they like to take part</h2>${r.preferences.participation.length?bars(r.preferences.participation.map(g=>({...g,name:part[g.name]||g.name})),Math.max(...r.preferences.participation.map(g=>g.count))):'<p class="nx-muted">Not enough answers.</p>'}${(r.preferences.interests||[]).length?`<h2 class="nx-h3" style="margin-top:18px">Top interests</h2>${bars(r.preferences.interests.slice(0,8).map(i=>({name:i.name||i.topic,count:i.count})),Math.max(...r.preferences.interests.map(i=>i.count)))}`:''}<p class="ui-fine">Totals only. Groups under five are hidden to protect privacy.</p></div>
  <div class="nx-card"><h2 class="nx-h3">Questions</h2>${r.polls.length?r.polls.map(p=>{const tot=p.counts.reduce((a,b)=>a+b,0);return `<p style="margin:14px 0 0;font-weight:700">${esc(p.question)}</p>${bars(p.options.map((o,i)=>({name:o,count:p.counts[i]})),Math.max(1,...p.counts))}<p class="ui-fine">${tot} votes</p>`}).join(''):'<p class="nx-muted">No questions asked.</p>'}${can('admin')?`<h2 class="nx-h3" style="margin-top:18px">Money</h2><ul class="nx-feed"><li><span>Received</span><b>${cedi(r.money.receipts)}</b></li><li><span>Refunds</span><b>−${cedi(r.money.refunds)}</b></li><li><span>Expenses</span><b>−${cedi(r.money.expenses)}</b></li><li><span>Recorded balance</span><b>${cedi(r.money.balance)}</b></li></ul>`:''}</div></div>`;
