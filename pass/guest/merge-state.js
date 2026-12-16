@@ -9,7 +9,8 @@ function syncCompactDoor(d){
  if(slot)slot.hidden=!early;
  if(relocating&&active&&!q.hidden)q.focus({preventScroll:true});
 }
-compactDoor.addEventListener('change',()=>syncCompactDoor(guestState));
+const syncDoorWidth=()=>syncCompactDoor(guestState);
+if(typeof compactDoor.addEventListener==='function')compactDoor.addEventListener('change',syncDoorWidth);else compactDoor.addListener?.(syncDoorWidth);
 function mergeGuestState(d){
  const e=d.event,t=d.ticket,f=e.features||{},p=d.profile||{};
  $('guest-pilot').hidden=!e.pilot;$('passport-pilot').hidden=!e.pilot;

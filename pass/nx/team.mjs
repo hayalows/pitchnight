@@ -3,7 +3,7 @@ import {$,esc,cleanSlug,local,first,syncClock,now,mmss,fmtShortDate,fmtTime,call
 
 const app=$('app'),tabs=$('tabs');
 tabs.addEventListener('click',e=>{const a=e.target.closest('[data-view]');if(a){e.preventDefault();go(a.dataset.view)}});
-const st={railClosed:new Set(),seatOptions:null,dragging:false,walkPass:null,signed:null,key:'',event:null,view:'run',w:null,h:null,rec:null,seat:null,timer:null,poller:null,issued:null,scan:{stream:null,loop:null,busy:false,pending:null,last:''},sel:null,filter:'all',q:'',lastAmounts:[]};
+const st={railClosed:new Set(),seatOptions:null,dragging:false,walkPass:null,signed:null,key:'',event:null,view:'run',w:null,h:null,rec:null,seat:null,timer:null,poller:null,issued:null,scan:{stream:null,loop:null,busy:false,pending:null,last:'',manualCode:''},sel:null,filter:'all',q:'',lastAmounts:[]};
 try{st.lastAmounts=JSON.parse(localStorage.getItem('offscript-amounts')||'[]').filter(Number.isFinite).slice(0,3)}catch{}
 const VIEWS=[['event','Event settings','i-cal','admin'],['team','Team access','i-people','owner'],['report','Night report','i-chart','admin'],['money','Money','i-cedi','admin'],['run','Run the night','i-home',null],['bookings','Bookings','i-plus','issuer'],['seats','Seating','i-seat','host'],['door','Check-in','i-scan','scanner'],['groups','Groups','i-groups','host'],['live','Live room','i-q','host'],['more','More tools','i-dots',null]];
 const can=x=>{if(x==='owner')return !!st.signed?.owner;const p=st.w?.permissions||[];return !x||p.includes('admin')||p.includes(x)};
@@ -81,7 +81,7 @@ async function pick(){
 }
 async function signOut(){clearWorkspace();try{await auth('logout',{})}catch{}st.signed=null;st.key='';st.event=null;history.replaceState(null,'',location.pathname);signIn()}
 function clearWorkspace(){
- stop();stopCamera();st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.doorQ='';st.filter='all';st.bookingPane='list';st.issueSubmitting=false;st.scan.result=null;st.scan.pending=null;st.scan.busy=false;st.scan.admitting=false;st.walkInOpen=false;st.walkInSubmitting=false;st.scan.last='';st.scan.justIn=null;st.walkPass=null;st.lastInvite=null;st.seatOptions=null;st.dragging=false;st.seatDrag=null;st.seatMove=null;clearTimeout(st.scan.clear);st.loadEpoch=(st.loadEpoch||0)+1;
+ stop();stopCamera();st.w=st.h=st.rec=st.seat=st.money=st.report=st.team=null;st.q='';st.doorQ='';st.filter='all';st.bookingPane='list';st.issueSubmitting=false;st.scan.result=null;st.scan.pending=null;st.scan.busy=false;st.scan.admitting=false;st.walkInOpen=false;st.walkInSubmitting=false;st.scan.last='';st.scan.manualCode='';st.scan.justIn=null;st.walkPass=null;st.lastInvite=null;st.seatOptions=null;st.dragging=false;st.seatDrag=null;st.seatMove=null;st.seatReceipt=null;clearTimeout(st.scan.clear);st.loadEpoch=(st.loadEpoch||0)+1;
  st.lineFor=null;st.evDraft=null;st.lineDraft=null;st.sel=null;st.issued=null;st.size=st.rounds=st.minutes=st.mode=st.engine=null;st.groupDirty=false;
 }
 async function open(){
@@ -136,7 +136,7 @@ function canLeaveView(){
  if(draft&&[...app.querySelectorAll(draft[0])].some(f=>f.querySelector('[aria-busy=true]')))return false;
  return !draft||![...app.querySelectorAll(draft[0])].some(f=>f.dataset.dirty==='true')||confirm('Discard your unsaved '+draft[1]+' details?');
 }
-function go(v,force=false){const spec=VIEWS.find(x=>x[0]===v);if(!st.w||!spec||!can(spec[3])||!on(v)||v===st.view&&!force||!canLeaveView())return;st.loadEpoch=(st.loadEpoch||0)+1;if(st.view==='door'&&v!=='door'){stopCamera();st.scan.busy=false;st.scan.pending=null;}st.view=v;const section=[['event','team'],['bookings','seats'],['door'],['groups','live'],['report','money','more']].findIndex(a=>a.includes(v));if(section>=0)st.railClosed.delete(section);st.sel=null;st.seatOptions=null;st.seatDrag=null;st.seatMove=null;st.dragging=false;history.replaceState(null,'',location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v));show();window.scrollTo(0,0);$('main')?.focus({preventScroll:true});load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true))}
+function go(v,force=false){const spec=VIEWS.find(x=>x[0]===v);if(!st.w||!spec||!can(spec[3])||!on(v)||v===st.view&&!force||!canLeaveView())return;st.loadEpoch=(st.loadEpoch||0)+1;if(st.view==='door'&&v!=='door'){stopCamera();st.scan.busy=false;st.scan.pending=null;st.scan.manualCode='';}st.view=v;const section=[['event','team'],['bookings','seats'],['door'],['groups','live'],['report','money','more']].findIndex(a=>a.includes(v));if(section>=0)st.railClosed.delete(section);st.sel=null;st.seatOptions=null;st.seatDrag=null;st.seatMove=null;st.seatReceipt=null;st.dragging=false;history.replaceState(null,'',location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v));show();window.scrollTo(0,0);$('main')?.focus({preventScroll:true});load().then(()=>{if(!busyUI())show(true)}).catch(e=>toast(e.message,true))}
 const liveNow=()=>{const h=st.h;return !!(h?.round&&h.roundEndsAt>now()&&!h.paused)};
 // Where the night is: 0 set up, 1 before, 2 doors, 3 room, 4 after. Drives the rail markers.
 function phaseOf(){const e=st.w.event,f=F();if(e.phase==='completed')return 4;if(liveNow()||st.h?.activity||(f.round&&f.round>0))return 3;if(e.phase==='open')return 2;return f.total?1:0}
@@ -187,7 +187,7 @@ function show(soft=false){
  app.querySelectorAll('form:not(#code-form, #evf)').forEach(form=>{form.addEventListener('input',()=>form.dataset.dirty='true');form.addEventListener('change',()=>form.dataset.dirty='true')});
  for(const [id,values] of liveDraft){const form=$(id);if(!form)continue;form.dataset.dirty='true';for(const [key,value] of values){const field=$(key);if(field)field.value=value}}
  if(draft){for(let i=1;i<draft.rows.length;i++)$('addg').click();[...document.querySelectorAll('[data-guest]')].forEach((r,i)=>{r.querySelector('[name=n]').value=draft.rows[i][0];r.querySelector('[name=p]').value=draft.rows[i][1]});$('amt').value=draft.amt;$('ref').value=draft.ref;$('ver').checked=draft.ver;if(draft.dirty)$('issue').dataset.dirty='true'}
- if(soft){for(const cls of expanded){const d=app.querySelector('.'+cls);if(d)d.open=true}const room=document.querySelector('.nx-room');if(room)room.scrollLeft=roomX;const anchor=seatAnchorIndex<0?null:room?.querySelectorAll('.nx-srow')[seatAnchorIndex];window.scrollTo({left:x,top:anchor?y+anchor.getBoundingClientRect().top-seatAnchorTop:y,behavior:'instant'})}const railEl=document.querySelector('.nx-rail');if(railEl)railEl.scrollTop=railY;if(focusView)[...(focusRail?railEl:tabs)?.querySelectorAll('[data-view]')||[]].find(el=>el.dataset.view===focusView)?.focus({preventScroll:true});else if(innerFocus){const next=$('main')?.querySelector(innerFocus);if(next&&!next.disabled&&next.getClientRects().length)next.focus({preventScroll:true})}
+ if(soft){for(const cls of expanded){const d=app.querySelector('.'+cls);if(d)d.open=true}const room=document.querySelector('.nx-room');if(room)room.scrollLeft=roomX;const anchor=seatAnchorIndex<0?null:room?.querySelectorAll('.nx-srow')[seatAnchorIndex];window.scrollTo({left:x,top:anchor?window.scrollY+anchor.getBoundingClientRect().top-seatAnchorTop:y,behavior:'instant'})}const railEl=document.querySelector('.nx-rail');if(railEl)railEl.scrollTop=railY;if(focusView)[...(focusRail?railEl:tabs)?.querySelectorAll('[data-view]')||[]].find(el=>el.dataset.view===focusView)?.focus({preventScroll:true});else if(innerFocus){const next=$('main')?.querySelector(innerFocus);if(next&&!next.disabled&&next.getClientRects().length)next.focus({preventScroll:true})}
 }
 const head=(k,t,right='')=>`<div class="nx-pagehead"><div><p class="ui-kicker">${k}</p><h1>${t}</h1></div>${right}</div>`;
 
@@ -248,7 +248,7 @@ function door(){
  ${st.scan.stream?'<div class="nx-actions" style="margin:0 0 16px"><button class="btn btn--ghost btn--sm" id="cam-stop">Stop camera</button></div>':''}
  <div id="door-result" aria-live="polite"></div>
  <form id="code-form" novalidate><label class="nx-label" for="code">Or type the code on their pass</label>
- <div class="nx-codefield" style="margin-top:8px"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="120"><button>Find</button></div></form>
+ <div class="nx-codefield" style="margin-top:8px"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" maxlength="120" value="${esc(st.scan.manualCode)}"><button>Find</button></div></form>
  </section>${can('scanner')?`<section class="nx-door-roster" aria-label="Guests not arrived"><div class="nx-row nx-door-roster-head"><h2 class="nx-h3">Not arrived <span id="door-wait-count">${recent.length}</span></h2>${can('issuer')?'<button class="btn btn--sm btn--ghost" id="walkin">Walk-in pass</button>':''}</div>
  <input class="nx-search" id="door-q" placeholder="Find by name or code" aria-label="Find a guest by name or code" value="${esc(st.doorQ)}"><ul class="nx-list" id="door-list">${doorList(recent)}</ul></section>`:''}</div></div>`;
 }
@@ -257,6 +257,7 @@ function updateDoorRoster(){const list=$('door-list');if(!list)return;const rece
 function bindDoor(){
  $('cam-start')?.addEventListener('click',startCamera);$('cam-stop')?.addEventListener('click',()=>{stopCamera();show()});
  if(st.scan.stream){const v=$('cam');v.srcObject=st.scan.stream;v.play().catch(()=>{})}
+ $('code').addEventListener('input',e=>{st.scan.manualCode=e.target.value});
  $('code-form').addEventListener('submit',e=>{e.preventDefault();const v=$('code').value.trim();if(v)preview(v)});
  $('door-q')?.addEventListener('input',e=>{st.doorQ=e.target.value;$('door-list').innerHTML=doorList((st.rec?.tickets||[]).filter(t=>!t.revoked&&!t.checkedIn));bindFind()});bindFind();
  $('walkin')?.addEventListener('click',walkIn);
@@ -288,7 +289,7 @@ async function admit(){
  try{const d=await api('scan',{admission:p.admission,confirmed:true});st.scan.pending=null;st.w.director.facts.checked++;st.w.director.facts.waiting=Math.max(0,st.w.director.facts.waiting-1);
   const t=(st.rec?.tickets||[]).find(x=>x.id===d.ticket.id);if(t)t.checkedIn=true;
   result(`<div class="nx-result ok nx-welcome" role="status"><i class="nx-stamp-ok" aria-hidden="true">${icon('i-check')}</i><div><p class="nx-label">Welcome in</p><h2 class="nx-h2" style="margin-top:6px;overflow-wrap:anywhere">${esc(d.ticket.name)}</h2><p class="nx-welcome-seat">${d.seat?'Seat <b>'+esc(d.seat.label)+'</b>':FX().seating?'Seat pending. Ask the host.':'Free seating.'}</p></div><button class="nx-result-x" data-dismiss-result aria-label="Next guest">Next${icon('i-arrow')}</button></div>`);
-  bump();st.scan.justIn={raw:p.admission,until:Date.now()+8000};if($('code'))$('code').value='';if(st.doorQ&&$('door-list')){st.doorQ='';$('door-q').value=''}updateDoorRoster();
+  bump();st.scan.justIn={raw:p.admission,until:Date.now()+8000};st.scan.manualCode='';if($('code'))$('code').value='';if(st.doorQ&&$('door-list')){st.doorQ='';$('door-q').value=''}updateDoorRoster();
   if(navigator.vibrate)navigator.vibrate([30,40,30]);resume();
  }catch(e){st.scan.pending=null;result(`<div class="nx-result bad" role="alert"><p class="nx-label">Check admission in the roster before trying again</p><h2 class="nx-h3" style="margin-top:6px">${esc(e.message)}</h2></div>`);resume()}finally{st.scan.admitting=false;if(cancel)cancel.disabled=false}
 }
@@ -387,12 +388,17 @@ function seats(){
  return head('Before · Seating','Seating.',`<div class="nx-actions" style="margin:0">${s.published?'<span class="ui-tag ui-tag--ink">Published</span>':`<button class="btn" id="s-pub" ${s.dirty||s.waiting?'disabled':''}>Publish seats</button>`}${s.dirty?'<button class="btn btn--ghost" id="s-ref">Refresh draft</button>':''}<button class="btn btn--ghost" id="s-csv">Export for ushers</button></div>`)+
  seatTools+`<p class="nx-seat-progress" role="status" id="seat-progress">${esc(pendingMove?.text||'')}</p>`+pending+(s.published?'<p class="ui-fine">Published: guests can see their assigned seats even before check-in.</p>':'<p class="ui-fine">Draft only: guests cannot see these seats until you publish.</p>')+(s.dirty?'<div class="nx-banner"><p>Bookings or preferences changed since this draft. Refresh it before publishing.</p></div>':'')+(s.waiting?`<div class="nx-banner red"><p>${s.waiting} pass${s.waiting>1?'es have':' has'} no seat. ${s.published?'Assign an open chair, or add rows only if the venue has physical space.':'Add rows or seats, then re-draft.'}</p></div>`:'')+(s.published?(s.waiting?`<form class="nx-controls" id="sg"><label>Rows<input class="nx-search" style="margin:0;width:100px" id="sgr" inputmode="numeric" value="${s.rows+Math.ceil(s.waiting/s.perRow)}"></label><button class="btn">Add rows for walk-ins</button><span class="ui-fine" style="margin:0">Seated guests keep their seats. New rows go at the back, ${s.perRow} seats each.</span></form>`:''):form)+
  `<div class="nx-grid" style="grid-template-columns:minmax(0,1fr) 300px;align-items:start" id="seatgrid"><div class="nx-room-wrap">${dragGuide()}<div class="nx-room" style="--nx-row-seats:${Number(s.perRow)};overflow-x:auto"><div class="nx-stage">Stage</div>${rows}</div><ul class="nx-seatkey" aria-label="Seat key"><li><i class="k-in"></i>Checked in</li><li><i class="k-res"></i>Reserved</li><li><i class="k-open"></i>Open</li>${st.sel?'<li><i class="k-sug"></i>OAGO suggestion</li><li><i class="k-cau"></i>Review first</li>':'<li><i class="k-sel"></i>Selected</li>'}</ul></div>
- <div class="nx-grid" style="align-content:start">${st.sel?`<div class="nx-card nx-card--yellow"><p class="nx-label">Moving</p><h2 class="nx-h3" id="seat-moving-name" tabindex="-1" style="margin-top:8px;overflow-wrap:anywhere">${esc([...guests.values()].find(g=>g.code===st.sel)?.name||'')}</h2><p>Choose a blue suggestion. Amber means no shared interests were recorded. Restricted seats cannot be used.</p><div class="nx-actions">${options.slice(0,3).map(o=>`<button class="btn btn--sm btn--ink" data-suggest-seat="${o.row},${o.seat}" title="${esc(o.reason)}">${esc(o.label)}${o.swap?' · exchange':''}</button>`).join('')}<button class="btn btn--sm btn--ghost" id="s-cancel">Cancel</button></div></div>`:'<div class="nx-card"><p class="nx-label">Move someone</p><p id="seat-drag-hint" role="status">Drag a guest, or select them for OAGO suggestions.</p></div>'}
+ <div class="nx-grid" style="align-content:start">${st.sel?`<div class="nx-card nx-card--yellow" id="seat-action-panel"><p class="nx-label">Moving</p><h2 class="nx-h3" id="seat-moving-name" tabindex="-1" style="margin-top:8px;overflow-wrap:anywhere">${esc([...guests.values()].find(g=>g.code===st.sel)?.name||'')}</h2><p>Choose a blue suggestion. Amber means no shared interests were recorded. Restricted seats cannot be used.</p><div class="nx-actions">${options.slice(0,3).map(o=>`<button class="btn btn--sm btn--ink" data-suggest-seat="${o.row},${o.seat}" title="${esc(o.reason)}">${esc(o.label)}${o.swap?' · exchange':''}</button>`).join('')}<button class="btn btn--sm btn--ghost" id="s-cancel">Cancel</button></div></div>`:st.seatReceipt?seatReceiptCard(st.seatReceipt):'<div class="nx-card"><p class="nx-label">Move someone</p><p id="seat-drag-hint" role="status">Drag a guest, or select them for OAGO suggestions.</p></div>'}
  <div class="nx-card"><h2 class="nx-h3">How it was placed</h2><ul class="nx-todo">${m?`<li class="ok"><i>✓</i><div><b>${m.anchors} of ${m.eligible}</b><small>have a shared interest nearby</small></div><span></span></li>`:''}<li class="${s.waiting?'':'ok'}"><i>${s.waiting?'!':'✓'}</i><div><b>${s.waiting} waiting</b><small>${s.waiting?'need a seat':'every pass has a seat'}</small></div><span></span></li><li class="ok"><i>✓</i><div><b>Blocks respected</b><small>checked on the server before every change</small></div><span></span></li></ul><p class="ui-fine">${s.rows} rows × ${s.perRow} seats. ${s.published?'New passes get a safe open seat when one exists.':'Publish when it looks right.'}</p></div></div></div>
  <style>@media(max-width:900px){#seatgrid{grid-template-columns:1fr!important}}</style>`;
 }
-const focusSeat=code=>[...app.querySelectorAll('[data-seat-guest],[data-seat-assign]')].find(b=>(b.dataset.seatGuest||b.dataset.seatAssign)===code)?.focus({preventScroll:true});
-async function chooseSeatGuest(code){if(st.seatMove)return;st.sel=code;st.seatOptions=null;try{const d=await api('seat-options',{code});if(st.sel!==code)return;st.seatOptions=d;show(true);$('seat-moving-name')?.focus();if(!d.options.length)toast('No safe alternative seats right now.',true)}catch(e){if(st.sel!==code)return;st.sel=null;show(true);focusSeat(code);toast(e.message,true)}}
+function seatReceiptCard(r){
+ const title=r.status==='assigned'?'Seat assigned':r.status==='unknown'?'Not confirmed':'Seat not changed';
+ return `<div class="nx-card nx-seat-receipt" id="seat-action-panel" style="--seat-action-height:${r.height}px"><p class="nx-label">${title}</p><h2 class="nx-h3">${esc(r.name)}</h2><p>${r.status==='assigned'?'Assigned to '+esc(r.label)+'.':'Check the current map before trying again.'}</p><div class="nx-actions"><button class="btn btn--sm btn--ghost" id="seat-receipt-view">Show guest</button></div></div>`
+}
+const guestSeatControl=code=>[...app.querySelectorAll('[data-seat-guest],[data-seat-assign]')].find(b=>(b.dataset.seatGuest||b.dataset.seatAssign)===code);
+const focusSeat=code=>guestSeatControl(code)?.focus({preventScroll:true});
+async function chooseSeatGuest(code){if(st.seatMove)return;st.seatReceipt=null;st.sel=code;st.seatOptions=null;try{const d=await api('seat-options',{code});if(st.sel!==code)return;st.seatOptions=d;show(true);$('seat-moving-name')?.focus();if(!d.options.length)toast('No safe alternative seats right now.',true)}catch(e){if(st.sel!==code)return;st.sel=null;show(true);focusSeat(code);toast(e.message,true)}}
 const dragMarks=['nx-drag-top','nx-drag-fit','nx-drag-open','nx-drag-swap','nx-drag-caution','nx-drag-unavailable','nx-drag-source'];
 const dragLegend=[['top','Top fit'],['fit','Fits'],['open','Open'],['swap','Exchange'],['caution','Review'],['unavailable','Blocked']];
 function dragGuide(){return '<div class="nx-seat-guide" aria-label="Seat move guide"><p id="seat-map-advice" role="status" aria-atomic="true">Drag a guest to see seat guidance.</p><ul aria-label="OAGO seat guidance key">'+dragLegend.map(([kind,label])=>'<li class="nx-drag-'+kind+'">'+label+'</li>').join('')+'</ul></div>'}
@@ -436,6 +442,8 @@ async function performSeatMove(code,row,seat,drag=null){
  const candidate=known?.options?.find(x=>x.row===row&&x.seat===seat);
  const hint=(fast||known?.revision===current.revision&&candidate)&&(!known||known.revision===current.revision)&&from>=0&&to>=0&&to<current.slots.length&&!current.slots[to]&&(!known||candidate&&!candidate.swap&&candidate.advice!=='different')?{from,to,id:guest.id}:null;
  const op={event:st.event,epoch:++st.loadEpoch,revision:current.revision,preview:known?hint:null,ghost:known?null:hint,text:'Checking the seat…'};
+ const receiptHeight=from<0?Math.ceil($('seat-action-panel')?.getBoundingClientRect().height||0):0;
+ const receipt=receiptHeight?{code,name:guest.name,label:'R'+row+'-'+String(seat).padStart(2,'0'),height:receiptHeight,status:'unknown'}:null;
  st.seatMove=op;
  const active=()=>st.seatMove===op&&st.event===op.event&&st.view==='seats'&&st.loadEpoch===op.epoch;
  const message=txt=>{op.text=txt;if($('seat-progress'))$('seat-progress').textContent=txt};
@@ -459,6 +467,7 @@ async function performSeatMove(code,row,seat,drag=null){
   if(!active())return;
   if(!result?.seating)throw new ApiError('Could not confirm the move.',0);
   st.seat={...st.seat,seating:result.seating};op.preview=null;st.sel=null;st.seatOptions=null;saved=true;
+  if(receipt&&result.seating.slots[to]===guest.id)st.seatReceipt={...receipt,status:'assigned'};
   toast('Seat moved.');
  }catch(e){
   if(!active())return;
@@ -467,8 +476,9 @@ async function performSeatMove(code,row,seat,drag=null){
   message(uncertain?'Checking whether the move saved…':'Refreshing the seating map…');
   try{await load();if(active()){
    const seated=st.seat?.seating?.slots[to]===guest.id;
+   if(receipt)st.seatReceipt={...receipt,status:seated?'assigned':'retry'};
    toast(uncertain?(seated?'Seat moved; confirmed on the refreshed map.':'The move was not saved. Review the refreshed seating map.'):e.message,!uncertain||!seated);
-  }}catch{if(active())toast(uncertain?'Could not confirm the move. Refresh the map before trying again.':e.message,true)}
+  }}catch{if(active()){if(receipt)st.seatReceipt={...receipt,status:uncertain?'unknown':'retry'};toast(uncertain?'Could not confirm the move. Refresh the map before trying again.':e.message,true)}}
  }finally{
   if(active()){st.seatMove=null;show(true);if(restoreFocus)focusSeat(code);
    if(saved)load().then(()=>{if(!busyUI()&&st.view==='seats'&&st.event===op.event&&st.loadEpoch===op.epoch){const restore=document.activeElement?.dataset.seatGuest===code;show(true);if(restore)focusSeat(code)}}).catch(()=>{});
@@ -500,6 +510,11 @@ function openVenuePreview(){
  }).catch(()=>{if(gate()){$('nx-venue-canvas').hidden=true;$('nx-venue-status').textContent='The preview could not load. Close this window to return to the seating map.'}});
 }
 function bindSeats(){
+ $('seat-receipt-view')?.addEventListener('click',()=>{
+  const code=st.seatReceipt?.code,target=code&&guestSeatControl(code);
+  if(!target){toast('This guest is no longer on the current seating list.',true);return}
+  target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});target.focus({preventScroll:true});
+ });
  $('nx-venue-open')?.addEventListener('click',openVenuePreview);
  $('seat-policy-edit')?.addEventListener('click',()=>{const av=st.seat.availability||{},o=overlay('<form class="in" id="seat-policy"><div class="nx-row"><h2 class="nx-h2">Seat settings</h2><button type="button" class="nx-link" data-close>Close ×</button></div><label class="ui-field">Grace period after doors (minutes)<input id="seat-grace" type="number" min="0" max="180" required value="'+Number(av.graceMinutes??30)+'"></label><p>After this time, an absent guest can change seats only if another safe chair remains reserved for them. Their pass stays valid.</p><p class="nx-err" id="policy-err" role="alert"></p><div class="nx-actions"><button type="button" class="btn btn--ghost" data-close>Cancel</button><button class="btn">Save</button></div></form>','guest-pop');o.el.setAttribute('aria-label','Seat settings');$('seat-policy').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{try{const saved=await api('seat-policy',{graceMinutes:Number($('seat-grace').value)});st.seat.availability=saved.availability;st.w.seatAvailability=saved.availability;try{await load()}catch{}o.close();show(true);toast('Seat settings saved.')}catch(x){if($('policy-err'))$('policy-err').textContent=x.message;else toast(x.message,true)}})})});
 
@@ -818,8 +833,14 @@ function moneyView(){
 }
 function bindMoney(){
  document.querySelectorAll('[data-mk]').forEach(b=>b.addEventListener('click',()=>{if((st.mk||'expense')===b.dataset.mk)return;if($('mx')?.dataset.dirty==='true'&&!confirm('Discard these unsaved money details?'))return;st.mk=b.dataset.mk;show(true)}));
- $('mx')?.addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{try{const kind=st.mk||'expense';if(!$('mx-ok').checked)throw new ApiError('Tick that you checked the record.',400);
-  await api('finance-entry',{kind,reference:$('mx-ref').value.trim(),target:$('mx-target')?.value.trim()||'',amount:kind==='reverse'?0:toPesewas($('mx-amt').value),note:$('mx-note').value.trim(),verified:true});await load();show();toast('Recorded.')}catch(x){$('mx-err').textContent=x.message}})});
+ $('mx')?.addEventListener('submit',e=>{e.preventDefault();const form=e.currentTarget,event=st.event,epoch=st.loadEpoch=(st.loadEpoch||0)+1;
+ const same=()=>st.event===event&&st.loadEpoch===epoch&&st.view==='money'&&form.isConnected;
+ busy(e.submitter,async()=>{let sent=false;try{const kind=st.mk||'expense';if(!form.querySelector('#mx-ok').checked)throw new ApiError('Tick that you checked the record.',400);
+  const body={kind,reference:form.querySelector('#mx-ref').value.trim(),target:form.querySelector('#mx-target')?.value.trim()||'',amount:kind==='reverse'?0:toPesewas(form.querySelector('#mx-amt').value),note:form.querySelector('#mx-note').value.trim(),verified:true};
+  sent=true;const saved=await api('finance-entry',body);if(!same())return;
+  if(!saved?.finance)throw new ApiError('No confirmation returned.',0);
+  st.money={...st.money,finance:saved.finance};show(true);toast('Recorded in the ledger.');
+ }catch(x){if(!same())return;form.querySelector('#mx-err').textContent=sent&&(!x.status||x.status>=500)?'Could not confirm this entry. Check its reference in Movements before trying again.':x.message}})});
  $('mx-csv')?.addEventListener('click',()=>{const f=st.money.finance,rows=[['kind','reference','original_reference','amount_ghs','note','recorded_at_utc','actor','corrected'],...f.payments.map(p=>['receipt',p.reference,'',(p.amount/100).toFixed(2),p.quantity+' passes',new Date(p.verifiedAt).toISOString(),'','']),...f.entries.map(x=>[x.kind,x.reference,x.target||'',(x.amount/100).toFixed(2),x.note,new Date(x.at).toISOString(),x.actor,x.reversed?'yes':'no'])];download('offscript-'+st.event+'-money.csv',rows.map(r=>r.map(csvCell).join(',')).join('\r\n'))});
 }
 

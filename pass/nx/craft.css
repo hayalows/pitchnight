@@ -488,3 +488,7 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 @media(max-width:480px){.nx-seat-strip:has(#nx-venue-open){flex-wrap:wrap}.nx-seat-tools{justify-content:flex-start}}
 
 .nx-booking-guest .nx-pill.in{color:var(--ink)}
+
+/* Keep the mobile advice panel in place after an unseated guest is assigned. */
+.nx-seat-receipt h2{margin:8px 0 0}
+@media(max-width:900px){.nx-seat-receipt{box-sizing:border-box;min-block-size:var(--seat-action-height,0px)}}

@@ -22,7 +22,12 @@ function bindCodeField(){
     const raw=v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16),out=raw.replace(/(.{4})(?=.)/g,'$1-');
     if(out!==v)input.value=out;
   });
-  const openLink=url=>{const field=$('claim-link'),fallback=$('claim-form');if(!field||!fallback)return;field.value=url;fallback.requestSubmit()};
+  const openLink=url=>{
+    const field=$('claim-link'),fallback=$('claim-form');if(!field||!fallback)return;
+    field.value=url;
+    if(typeof fallback.requestSubmit==='function')fallback.requestSubmit();
+    else fallback.querySelector('[type=submit]')?.click(); // Keep native validation and the submit handler on older browsers.
+  };
   form.addEventListener('submit',e=>{
     const v=input.value.trim(),key=canonical(v);
     const suppress=()=>{e.preventDefault();e.stopImmediatePropagation()};
