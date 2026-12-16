@@ -28,7 +28,7 @@ function stepUp(){return new Promise(res=>{const o=overlay(`<form class="in" id=
 // ---------- Boot and sign-in ----------
 async function boot(){
  const u=new URL(location.href);st.event=cleanSlug(u.searchParams.get('event')||'');const v=u.searchParams.get('view');if(VIEWS.some(x=>x[0]===v))st.view=v;
- app.innerHTML=`<div class="nx-wait" role="status"><div class="nx-spin"></div><span class="nx-label">Opening the team console</span></div>`;
+ app.innerHTML=`<main id="main" tabindex="-1"><div class="nx-wait" role="status"><div class="nx-spin" aria-hidden="true"></div><span class="nx-label">Opening the team console</span></div></main>`;
  const s=await auth('status').catch(()=>({}));
  if(s.account){
   st.signed=s.account;
@@ -40,12 +40,12 @@ async function boot(){
 const inviteToken=()=>{const token=new URLSearchParams(location.hash.slice(1)).get('invite');return token&&/^[a-f0-9]{64}$/.test(token)?token:null};
 function signedInInvitation(){
  clearWorkspace();tabs.innerHTML='';
- app.innerHTML=`<main class="nx-signin"><h1 class="nx-h1">You’re already signed in.</h1><div class="nx-card nx-form"><p>You’re signed in as <b>${esc(st.signed.name)}</b>. If this invite is for a different account, open the invitation in a private browser window.</p><button class="btn" id="invite-back">Back to your events</button></div></main>`;
+ app.innerHTML=`<main id="main" tabindex="-1" class="nx-signin"><h1 class="nx-h1">You’re already signed in.</h1><div class="nx-card nx-form"><p>You’re signed in as <b>${esc(st.signed.name)}</b>. If this invite is for a different account, open the invitation in a private browser window.</p><button class="btn" id="invite-back">Back to your events</button></div></main>`;
  $('invite-back').addEventListener('click',()=>pick());$('invite-back').focus();
 }
 function signIn(msg='',setup=false){
  clearWorkspace();tabs.innerHTML='';
- app.innerHTML=`<main class="nx-signin"><div style="display:flex;justify-content:center;margin-bottom:18px">${logo.replace('nx-logo','nx-logo" style="width:92px;height:84px')}</div>
+ app.innerHTML=`<main id="main" tabindex="-1" class="nx-signin"><div style="display:flex;justify-content:center;margin-bottom:18px">${logo.replace('nx-logo','nx-logo" style="width:92px;height:84px')}</div>
  <p class="ui-kicker">OffScript team</p><h1 class="nx-h1" style="margin:12px 0 18px">Run the <span class="blue">night.</span></h1>
  ${setup?`<div class="nx-banner"><p>No team account exists yet.</p><a class="btn btn--sm btn--ink" href="/pass/team/classic/">Set up the owner</a></div>`:''}
  <form class="nx-card nx-card--blue nx-form" id="login" novalidate>
@@ -62,19 +62,34 @@ function signIn(msg='',setup=false){
  $('keyform')?.addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{st.key=$('lk').value.trim();st.event=cleanSlug($('le').value.trim());if(!st.event)throw new ApiError('Enter the event code.',400);await open()})});
  $('lu')?.focus();
 }
-async function pick(){
+async function pick(notice=''){
  clearWorkspace();tabs.innerHTML='';
  const epoch=st.loadEpoch;
- app.innerHTML='<main class="nx-signin"><p role="status">Opening the event list…</p></main>';
+ app.innerHTML='<main id="main" tabindex="-1" class="nx-signin"><p role="status">Opening the event list…</p></main>';
  history.replaceState(null,'',location.pathname);
  const d=await auth('events').catch(e=>({events:[],error:e.message}));
  if(st.loadEpoch!==epoch)return;
+ if(Number.isFinite(d.serverTime))syncClock(d.serverTime);
  const today=new Date(now()).toISOString().slice(0,10),days=x=>x?Math.round((Date.parse(x+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/864e5):null;
- const status=e=>{const n=days(e.eventDate);if(e.completedAt&&e.completedAt!=='null')return ['done','Finished'];if(e.pilot===true||e.pilot==='true'||e.pilot===1)return ['pilot','Pilot'];if(n===null)return ['soon','Date not set'];if(n===0)return ['live','Tonight'];if(n<0)return ['done',-n+' day'+(n===-1?'':'s')+' ago'];return ['soon',n===1?'Tomorrow':'In '+n+' days']};
- const list=[...d.events].sort((a,b)=>{const A=days(a.eventDate),B=days(b.eventDate),rank=x=>x===null?2:x>=0?0:1;return rank(A)-rank(B)||(rank(A)===1?A-B:0)||(A??0)-(B??0)});
- app.innerHTML=`<main class="nx-signin nx-picker"><p class="ui-kicker">Signed in as ${esc(st.signed?.name||'')}</p><h1 class="nx-h1" style="margin:12px 0 18px">Pick the <span class="blue">night.</span></h1>
- ${list.length?`<ul class="nx-evlist">${list.map(e=>{const [tone,label]=status(e);return `<li><button class="nx-evcard${e.slug===st.event?' is-current':''}" data-ev="${esc(e.slug)}"><span class="nx-evnum" aria-hidden="true">${esc(String(e.edition||'?').slice(-3))}</span><span class="nx-evbody"><b>${esc(e.title)}</b><small>${esc(e.eventDate?fmtShortDate(e.eventDate):'No date')}${e.venue?' · '+esc(e.venue):''}</small></span><span class="nx-phase" data-tone="${tone}">${esc(label)}</span>${icon('i-arrow')}</button></li>`}).join('')}</ul>`:`<div class="nx-empty">${esc(d.error||'No events yet.')}</div>`}
+ const status=e=>{
+  const n=days(e.eventDate);
+  if(e.phase==='completed'||e.completedAt&&e.completedAt!=='null')return ['done','Finished',3];
+  if(e.pilotMode||e.pilot===true||e.pilot==='true'||e.pilot===1)return ['pilot','Pilot',2];
+  if(e.phase==='rehearsal')return ['pilot','Rehearsal',2];
+  if(n===null||!Number.isFinite(n))return ['soon','Date not set',4];
+  if(e.phase==='open')return ['open','Doors open',0];
+  if(n===0)return ['soon',e.phase==='upcoming'?'Before doors':'Tonight',1];
+  if(n<0)return ['done',-n+' day'+(n===-1?'':'s')+' ago',3];
+  return ['soon',n===1?'Tomorrow':'In '+n+' days',1];
+ };
+ const list=d.events.map(e=>({e,badge:status(e),when:e.opensAt??(Date.parse(e.eventDate+'T00:00:00Z')||e.endsAt||0)}))
+  .sort((a,b)=>a.badge[2]-b.badge[2]||([0,3].includes(a.badge[2])?b.when-a.when:a.when-b.when)||a.e.slug.localeCompare(b.e.slug));
+ app.innerHTML=`<main id="main" tabindex="-1" class="nx-signin nx-picker"><p class="ui-kicker">Signed in as ${esc(st.signed?.name||'')}</p><h1 class="nx-h1" style="margin:12px 0 18px">Pick the <span class="blue">night.</span></h1>
+ ${notice?`<p id="picker-notice" class="nx-banner" role="status" tabindex="-1">${esc(notice)}</p>`:''}
+ ${list.length?`<ul class="nx-evlist">${list.map(({e,badge:[tone,label]})=>{return `<li><button class="nx-evcard${e.slug===st.event?' is-current':''}" data-ev="${esc(e.slug)}"><span class="nx-evnum" aria-hidden="true">${esc(String(e.edition||'?').slice(-3))}</span><span class="nx-evbody"><b>${esc(e.title)}</b><small>${esc(e.eventDate?fmtShortDate(e.eventDate):'No date')}${e.venue?' · '+esc(e.venue):''}</small></span><span class="nx-phase" data-tone="${tone}">${esc(label)}</span>${icon('i-arrow')}</button></li>`}).join('')}</ul>`:`<div class="nx-empty">${d.error?`<p role="alert">${esc(d.error)}</p><button type="button" class="btn btn--sm btn--ghost" id="retry-events">Try again</button>`:'No events yet.'}</div>`}
  <div class="nx-actions">${st.signed?.owner||st.signed?.permissions?.includes('admin')?'<button class="btn" id="new-ev">'+icon('i-plus')+'Create an event</button>':''}<button class="btn btn--ghost" id="out">Sign out</button></div></main>`;
+ $('picker-notice')?.focus({preventScroll:true});
+ $('retry-events')?.addEventListener('click',()=>pick(notice));
  $('new-ev')?.addEventListener('click',createEvent);
  app.querySelectorAll('[data-ev]').forEach(b=>b.addEventListener('click',()=>busy(b,async()=>{st.event=b.dataset.ev;await open()})));
  $('out').addEventListener('click',signOut);
@@ -87,11 +102,26 @@ function clearWorkspace(){
 async function open(){
  clearWorkspace();
  const epoch=st.loadEpoch;
- const w=await api('workspace');
- if(st.loadEpoch!==epoch)return;
- st.w=w;syncClock(w.director?.facts?.asOf);
- if(!on(st.view)||!can(VIEWS.find(v=>v[0]===st.view)?.[3]))st.view='run';
- await load();if(st.loadEpoch===epoch){history.replaceState(null,'',location.pathname+'?event='+st.event+(st.view==='run'?'':'&view='+st.view));start();show()}
+ try{
+  const w=await api('workspace');
+  if(st.loadEpoch!==epoch)return;
+  st.w=w;syncClock(w.director?.facts?.asOf);
+  if(!on(st.view)||!can(VIEWS.find(v=>v[0]===st.view)?.[3]))st.view='run';
+  await load();if(st.loadEpoch===epoch){history.replaceState(null,'',location.pathname+'?event='+st.event+(st.view==='run'?'':'&view='+st.view));start();show()}
+ }catch(error){
+  if(st.loadEpoch!==epoch)return;
+  if(st.signed&&[403,404].includes(error.status)&&!st.w){st.event=null;st.view='run';return pick('That event is not available. Choose an event from your list.')}
+  if(st.signed&&(error.status===0||!error.status||error.status>=500)){workspaceRetry();return}
+  throw error;
+ }
+}
+function workspaceRetry(){
+ const label=VIEWS.find(v=>v[0]===st.view)?.[1]||'Team console';
+ tabs.innerHTML='';
+ app.innerHTML=`<main id="main" tabindex="-1" class="nx-signin"><p class="ui-kicker">Still signed in</p><h1 class="nx-h1">Couldn’t load ${esc(label)}.</h1><div class="nx-card nx-form"><p role="alert">Check your connection and try again. Nothing was changed.</p><div class="nx-actions"><button type="button" class="btn" id="retry-workspace">Try again</button><button type="button" class="btn btn--ghost" id="retry-picker">Back to your events</button></div></div></main>`;
+ $('retry-workspace').addEventListener('click',e=>busy(e.currentTarget,open));
+ $('retry-picker').addEventListener('click',()=>pick());
+ $('main').focus({preventScroll:true});
 }
 
 // ---------- Data loops ----------
@@ -779,7 +809,7 @@ function bindEvent(){
 }
 function createEvent(){
  stop();tabs.innerHTML='';st.tpl='pitch';st.lineDraft=TEMPLATES.pitch.lineup.map(([at,title,kind])=>({at,title,kind}));st.evDraft={features:TEMPLATES.pitch.features};
- const render=()=>{const d=st.evDraft||{};app.innerHTML=`<main class="nx-signin" style="max-width:820px"><p class="ui-kicker">New event</p><h1 class="nx-h1" style="margin:12px 0 18px">Plan the <span class="blue">night.</span></h1>${eventForm(d,true)}</main>`;
+ const render=()=>{const d=st.evDraft||{};app.innerHTML=`<main id="main" tabindex="-1" class="nx-signin" style="max-width:820px"><p class="ui-kicker">New event</p><h1 class="nx-h1" style="margin:12px 0 18px">Plan the <span class="blue">night.</span></h1>${eventForm(d,true)}</main>`;
   bindEventForm(async b=>{const slug=b.slug||(b.title+'-'+b.edition).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40);if(!cleanSlug(slug))throw new ApiError('Use lowercase letters, numbers and dashes for the event code.',400);const {slug:_,...body}=b;st.event=slug;try{await api('create',body)}catch(x){st.event=null;throw x}history.replaceState(null,'',location.pathname+'?event='+slug+'&view=event');st.view='event';st.lineFor=null;st.evDraft=null;await open();toast('Event created. Share passes from Bookings.')},()=>render())};
  render();
 }
@@ -819,7 +849,7 @@ function bindTeamRoster(){
  document.querySelectorAll('[data-cancel-invite]').forEach(b=>b.addEventListener('click',()=>busy(b,async()=>{const pending=st.team?.invites?.find(i=>i.id===b.dataset.cancelInvite);await auth('cancel-invite',{id:b.dataset.cancelInvite});if(pending&&st.lastInvite?.email===pending.email)clearLastInvite();try{await load();refreshTeamList()}catch{}toast('Invite cancelled.')})));
 }
 function acceptInvite(token){
- app.innerHTML=`<main class="nx-signin"><div style="display:flex;justify-content:center;margin-bottom:18px">${logo.replace('nx-logo','nx-logo" style="width:92px;height:84px')}</div><p class="ui-kicker">You are invited</p><h1 class="nx-h1" style="margin:12px 0 18px">Join the <span class="blue">team.</span></h1>
+ app.innerHTML=`<main id="main" tabindex="-1" class="nx-signin"><div style="display:flex;justify-content:center;margin-bottom:18px">${logo.replace('nx-logo','nx-logo" style="width:92px;height:84px')}</div><p class="ui-kicker">You are invited</p><h1 class="nx-h1" style="margin:12px 0 18px">Join the <span class="blue">team.</span></h1>
  <form class="nx-card nx-card--blue nx-form" id="acc"><label class="ui-field">Your name<input id="ac-name" required autocomplete="name"></label><label class="ui-field">Pick a username<input id="ac-user" required autocomplete="username" placeholder="ama.o"></label><label class="ui-field">Password (12 or more characters)<input id="ac-pw" type="password" minlength="12" required autocomplete="new-password"></label><p class="nx-err" id="ac-err" role="alert"></p><button class="btn">Join</button></form></main>`;
  $('acc').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{try{const d=await auth('accept',{token,name:$('ac-name').value.trim(),username:$('ac-user').value.trim().toLowerCase(),password:$('ac-pw').value});history.replaceState(null,'',location.pathname);st.signed=d.account;await pick();toast('Welcome to the team.')}catch(x){$('ac-err').textContent=x.message}})});
 }
@@ -873,15 +903,16 @@ async function guestSheet(code){
 // ---------- Money ----------
 function moneyView(){
  const m=st.money;if(!m)return head('After · Money','Money.')+'<div class="nx-wait"><div class="nx-spin"></div></div>';const f=m.finance;
- return head('After · Money','Money.',`<button class="btn btn--ghost" id="mx-csv">Export CSV</button>`)+`<div class="nx-kpis" style="margin-bottom:24px"><div class="nx-kpi hot"><span>Received</span><b class="nx-num" style="font-size:2rem">${cedi(f.receipts)}</b><p>${m.paid} paid · ${m.complimentary} free passes</p></div><div class="nx-kpi"><span>Refunds</span><b class="nx-num" style="font-size:2rem">${cedi(f.refunds)}</b><p>Recorded by the team</p></div><div class="nx-kpi"><span>Expenses</span><b class="nx-num" style="font-size:2rem">${cedi(f.expenses)}</b><p>Venue, food, prints</p></div><div class="nx-kpi"><span>Balance</span><b class="nx-num" style="font-size:2rem">${cedi(f.recordedBalance)}</b><p>Recorded only. Check against MoMo.</p></div></div>
+ return head('After · Money','Money.',`<div class="nx-actions" style="margin:0"><button type="button" class="btn btn--ghost" id="mx-csv">Export CSV</button><button type="button" class="btn" id="mx-record" aria-controls="mx">Record movement</button></div>`)+`<div class="nx-kpis" style="margin-bottom:24px"><div class="nx-kpi hot"><span>Received</span><b class="nx-num" style="font-size:2rem">${cedi(f.receipts)}</b><p>${m.paid} paid · ${m.complimentary} free passes</p></div><div class="nx-kpi"><span>Refunds</span><b class="nx-num" style="font-size:2rem">${cedi(f.refunds)}</b><p>Recorded by the team</p></div><div class="nx-kpi"><span>Expenses</span><b class="nx-num" style="font-size:2rem">${cedi(f.expenses)}</b><p>Venue, food, prints</p></div><div class="nx-kpi"><span>Balance</span><b class="nx-num" style="font-size:2rem">${cedi(f.recordedBalance)}</b><p>Recorded only. Check against MoMo.</p></div></div>
  <div class="nx-grid nx-g-2" style="align-items:start"><div><h2 class="nx-h3" style="margin-bottom:10px">Movements</h2><ul class="nx-list nx-ledger">${[...f.payments.map(p=>({at:p.verifiedAt,kind:'receipt',reference:p.reference,amount:p.amount,note:p.quantity+' pass'+(p.quantity>1?'es':'')})),...f.entries].sort((a,b)=>b.at-a.at).slice(0,300).map(x=>`<li><span class="nx-av c${x.kind==='receipt'?3:x.kind==='expense'?2:1}" aria-hidden="true">${x.kind==='receipt'?'+':x.kind==='reverse'?'↺':'−'}</span><div style="min-width:0"><b>${esc(x.note||x.reference)}</b><small>${esc(x.reference)} · ${esc({receipt:'Payment',expense:'Expense',refund:'Refund',reverse:'Correction'}[x.kind])}${x.target?' of '+esc(x.target):''}${x.reversed?' · corrected':''} · ${esc(new Date(x.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></div><b class="nx-num" style="${x.reversed?'text-decoration:line-through':''}">${x.kind==='receipt'?'':'−'}${cedi(x.amount)}</b></li>`).join('')||'<li><span></span><div><b>No money recorded yet.</b></div><span></span></li>'}</ul></div>
- <form class="nx-card nx-form" id="mx"><h2 class="nx-h3">Record a movement</h2><div class="nx-seg" style="display:inline-flex;flex-wrap:wrap">${[['expense','Expense'],['refund','Refund'],['reverse','Fix a mistake']].map(([k,l],i)=>`<button type="button" data-mk="${k}" aria-pressed="${(st.mk||'expense')===k}">${l}</button>`).join('')}</div>
+ <form class="nx-card nx-form" id="mx" aria-labelledby="mx-title"><h2 class="nx-h3" id="mx-title" tabindex="-1">Record a movement</h2><div class="nx-seg" style="display:inline-flex;flex-wrap:wrap">${[['expense','Expense'],['refund','Refund'],['reverse','Fix a mistake']].map(([k,l],i)=>`<button type="button" data-mk="${k}" aria-pressed="${(st.mk||'expense')===k}">${l}</button>`).join('')}</div>
  <label class="ui-field">${(st.mk||'expense')==='expense'?'What was it for':'Why'}<input id="mx-note" maxlength="160" required placeholder="${(st.mk||'expense')==='expense'?'Venue deposit':'Guest could not attend'}"></label>
  ${(st.mk||'expense')!=='expense'?`<label class="ui-field">${st.mk==='refund'?'Original payment reference':'Reference of the entry to fix'}<input id="mx-target" required list="mx-refs" autocomplete="off"><datalist id="mx-refs">${(st.mk==='refund'?f.payments:f.entries.filter(e=>e.kind!=='reverse'&&!e.reversed)).map(p=>`<option value="${esc(p.reference)}">`).join('')}</datalist></label>`:''}
  <div class="nx-2 ${st.mk==='reverse'?'nx-single':''}">${(st.mk||'expense')!=='reverse'?'<label class="ui-field">Amount (GH₵)<input id="mx-amt" inputmode="decimal" required></label>':''}<label class="ui-field">Its own reference<input id="mx-ref" required autocomplete="off" placeholder="MOMO 0123456789"></label></div>
  <label class="ui-check"><input type="checkbox" id="mx-ok"> I checked this in the MoMo or bank record.</label><p class="nx-err" id="mx-err" role="alert"></p><button class="btn">Record</button><p class="ui-fine">Entries are never deleted. Fix a mistake records a correction instead.</p></form></div>`;
 }
 function bindMoney(){
+ $('mx-record')?.addEventListener('click',()=>{const form=$('mx'),title=$('mx-title');if(!form||!title)return;form.scrollIntoView({block:'start',behavior:'instant'});title.focus({preventScroll:true})});
  document.querySelectorAll('[data-mk]').forEach(b=>b.addEventListener('click',()=>{if((st.mk||'expense')===b.dataset.mk)return;if($('mx')?.dataset.dirty==='true'&&!confirm('Discard these unsaved money details?'))return;st.mk=b.dataset.mk;show(true)}));
  $('mx')?.addEventListener('submit',e=>{e.preventDefault();const form=e.currentTarget,event=st.event,epoch=st.loadEpoch=(st.loadEpoch||0)+1;
  const same=()=>st.event===event&&st.loadEpoch===epoch&&st.view==='money'&&form.isConnected;

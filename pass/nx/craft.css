@@ -538,3 +538,6 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 .nx-tbl li{max-width:100%;min-width:0;line-height:1.2}
 .nx-tbl li i{flex:none}
 .nx-tbl li span{min-width:0;overflow-wrap:anywhere}
+
+/* Keep the movement form below the sticky event bar when opened from Money. */
+#mx{scroll-margin-top:calc(var(--nx-header-h,72px) + 12px)}
