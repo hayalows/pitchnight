@@ -429,3 +429,21 @@ button.nx-pulse-tile::after{content:"";position:absolute;right:12px;top:14px;wid
 .nx-room .nx-seat b,.nx-room .nx-seat::after{
  min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+
+/* Provisional seat moves are visible immediately, but never shown as saved. */
+.nx-seat-progress{margin:0 0 12px;font-weight:700;color:var(--ink)}
+.nx-seat.nx-seat-pending{border-style:dashed;background:#fff3ba;cursor:progress}
+.nx-seat.nx-seat-pending::after{content:"Pending";color:var(--ink);background:none;padding:0}
+.nx-seat.nx-drag-fit{outline:1px dashed var(--blue);outline-offset:-3px}
+.nx-seat.nx-drag-top{outline:2px solid var(--blue);outline-offset:-3px}
+.nx-seat.nx-drag-caution{outline:2px dashed #926200;outline-offset:-3px}
+.nx-seat.nx-drag-unavailable{opacity:.6}
+
+.nx-seat.nx-seat-checking{border-style:dashed;outline:2px solid var(--blue);outline-offset:-3px;cursor:progress}
+.nx-seat.nx-seat-checking b{color:var(--ink)}
+
+@media(max-width:480px){
+ .nx-lu [data-lu="at"]{grid-column:1/-1}
+ .nx-lu [data-lu="title"]{grid-column:1/-1}
+ .nx-lu [data-lu-del]{grid-column:auto}
+}

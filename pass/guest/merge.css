@@ -128,3 +128,12 @@ body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-now{display:none}
 
 #guest-admission-stub[hidden],#guest-admission-closed[hidden]{display:none!important}
 .pg-admission-closed{margin:12px 0;font-weight:700}
+
+.pg-progress .is-skipped .pg-step-dot{border-style:dashed;color:var(--smoke)}
+@media(max-width:480px){
+ body[data-pass-pane=live] #guest-next{display:none}
+}
+
+#guest-poll-card{scroll-margin-top:calc(var(--pass-header-height,60px) + 12px)}
+
+#profile-form:has(#consent:not(:checked)) > fieldset.ui-fields{display:none}

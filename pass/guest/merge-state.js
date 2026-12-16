@@ -6,12 +6,12 @@ function mergeGuestState(d){
  const announce=$('guest-announcement'),a=e.announcement;
  announce.hidden=!a?.text||!(a.at>(d.serverTime||Date.now())-4*3600000)||e.phase==='completed';
  announce.querySelector('p').textContent=announce.hidden?'':a.text;
- const list=$('guest-progress'),steps=[['Pass',true],['Prefs',!!p.saved],['Check-in',!!t.checkedIn]];
+ const list=$('guest-progress'),finished=e.phase==='completed',steps=[['Pass',true],['Prefs',!!p.saved,!!t.checkedIn||finished],['Check-in',!!t.checkedIn]];
  if(f.seating!==false)steps.push(['Seat',!!d.seat]);
  if(f.groups!==false)steps.push([f.label||'Round',!!d.round||!!d.roundFinished]);
- steps.push(['Finish',e.phase==='completed']);
- const key=JSON.stringify(steps);
- if(list.dataset.key!==key){list.dataset.key=key;list.replaceChildren();const next=steps.findIndex(s=>!s[1]);steps.forEach(([name,done],i)=>{const li=el('li',undefined,done?'done':i===next?'next':'');li.append(el('span',done?'✓':String(i+1),'pg-step-dot'),el('span',name));if(i===next)li.setAttribute('aria-current','step');if(done)li.setAttribute('aria-label',name+' completed');list.append(li)})}
+ steps.push(['Finish',finished]);
+ const key=JSON.stringify([finished,steps]);
+ if(list.dataset.key!==key){list.dataset.key=key;list.replaceChildren();const next=finished?-1:steps.findIndex(([name,done,skip])=>!done&&!skip);steps.forEach(([name,done,skip],i)=>{const li=el('li',undefined,done?'done':skip?'is-skipped':i===next?'next':'');li.append(el('span',done?'✓':skip?'–':String(i+1),'pg-step-dot'),el('span',name));if(i===next)li.setAttribute('aria-current','step');if(done||skip)li.setAttribute('aria-label',name+(done?' completed':' optional, skipped'));list.append(li)})}
  $('guest-seat').hidden=f.seating===false;$('guest-seat-help').hidden=f.seating===false;
  $('guest-seat-location').textContent=d.seat?'Row '+d.seat.row+' · Seat '+d.seat.seat:'Seat pending';
  $('guest-seat-help').textContent=d.seat?'Take this seat when you arrive. Ask staff if you need a different one.':t.checkedIn?'No seat published for you yet. Ask the team where to sit.':p.saved?'Your preferences are saved. Your seat will appear when published.':'Optional preferences help us plan useful neighbours.';
