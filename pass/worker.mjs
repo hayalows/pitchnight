@@ -113,9 +113,13 @@ function assignedEncounters(s, guest){
 }
 // A private validator skips repeated graph scoring and response transfers. Authenticate
 // before considering it, and include time-driven state changes even without a DB write.
-async function dashboardTag(s,t,slug,version){
- const timeState=[eventPhase(s),!!(s.announcement&&s.announcement.at>now()-4*3600000),!!(s.activity?.endsAt>now()),!!(s.roundEndsAt>now()),allPolls(s).map(p=>Number(pollClosed(p))).join('')].join('|');
- return '"'+await hash('dashboard-v18|'+slug+'|'+t.id+'|'+version+'|'+timeState)+'"'
+async function dashboardTag(s,t,slug,version,timestamp=now()){
+ const date=new Date(timestamp).toISOString(), phase=eventPhase(s);
+ // Advance automatic lineup cards during read-only polling without invalidating the cache every minute.
+ const autoIndex=!s.pilotBaseline&&!Number.isInteger(s.lineupNow)&&s.eventDate===date.slice(0,10)
+  ?(s.lineup||[]).reduce((i,item,j)=>item.at<=date.slice(11,16)?j:i,-1):-1;
+ const timeState=[phase,autoIndex,!!(s.announcement&&s.announcement.at>now()-4*3600000),!!(s.activity?.endsAt>now()),!!(s.roundEndsAt>now()),allPolls(s).map(p=>Number(pollClosed(p))).join('')].join('|');
+ return '"'+await hash('dashboard-v19|'+slug+'|'+t.id+'|'+version+'|'+timeState)+'"'
 }
 function nextGuestAction(s,t,seat,group,polls,activity){
  const phase=eventPhase(s);
@@ -410,7 +414,7 @@ async function keyHandle(db,env,request,b){
  const reply={opened:true,event:row.slug,assisted:assist};
  // The committed row is the source of truth; never return raw event state or credential hashes.
  // A snapshot failure must not strand a successfully authenticated guest.
- if(includeDashboard){try{const state=JSON.parse(updated.state),guest=state.tickets.find(x=>x.id===t.id&&!x.revoked&&same(x.sessionHash,sessionHash));if(guest){const view=await guestView(state,guest,env,row.slug);const tag=await dashboardTag(state,guest,row.slug,updated.version);reply.dashboard=view;reply.dashboardTag=tag}}catch{}}
+ if(includeDashboard){try{const state=JSON.parse(updated.state),guest=state.tickets.find(x=>x.id===t.id&&!x.revoked&&same(x.sessionHash,sessionHash));if(guest){const view=await guestView(state,guest,env,row.slug);const tag=await dashboardTag(state,guest,row.slug,updated.version,view.serverTime);reply.dashboard=view;reply.dashboardTag=tag}}catch{}}
  return json(reply,200,{'Set-Cookie':sessionCookie(row.slug,session,env.PASS_LOCAL==='1')})
 }
 const passportToken=request=>request.headers.get('Cookie')?.split(/;\s*/).find(x=>x.startsWith('os_passport='))?.split('=')[1];
@@ -507,7 +511,7 @@ export function createPassWorker(assets={}){
    const row=await q(db,'SELECT version,state FROM pass_events WHERE slug=?',slug).first();need(row,role?404:401,role?'Event not found':'Open your private pass link or ask the team for help');const s=JSON.parse(row.state);applyEnd(s);const seatRevision=s.seating?.revision??0;let out={},status=200,headers={};let changed=true;
   if(request.method==='GET'){
    if(action==='workspace'){authorize(role,'issuer','scanner','host');const list=active(s);return json({event:publicEvent(s),role:staffRole?.role||role,roleName:staffRole?.roleName||null,permissions:staffRole?permissionsFor(staffRole):[role],scheduleHistory:!!(s.tickets.some(t=>t.checkedIn)||s.round||allPolls(s).length||s.activity),seatAvailability:seatAvailability(s),booked:list.length,checkedIn:list.filter(t=>t.checkedIn).length,profiled:list.filter(t=>t.consent).length,round:s.round,director:direct(s,role)})}
-   if(action==='dashboard'){const t=await sessionGuest(s,request,slug),tag=await dashboardTag(s,t,slug,row.version);const headers={'ETag':tag};if(request.headers.get('If-None-Match')===tag)return new Response(null,{status:304,headers:{...headers,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});return json(await guestView(s,t,env,slug),200,headers)}
+   if(action==='dashboard'){const t=await sessionGuest(s,request,slug),asOf=now(),tag=await dashboardTag(s,t,slug,row.version,asOf);const headers={'ETag':tag};if(request.headers.get('If-None-Match')===tag)return new Response(null,{status:304,headers:{...headers,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});return json({...await guestView(s,t,env,slug),serverTime:asOf},200,headers)}
    if(action==='passport'){const t=await sessionGuest(s,request,slug);const followUps=eventEnded(s)&&!s.rehearsalEnd&&!s.pilotBaseline?passportOago9(t,s.tickets,s.blocks,s.signals).map(id=>({alias:socialAlias(s.tickets.find(x=>x.id===id),s.tickets.findIndex(x=>x.id===id))})):[];return json({...await passportRead(db,request,slug),eligible:stampEligible(s,t),eventCompleted:!!s.completedAt,rehearsal:!!s.rehearsalEnd,pilot:!!s.pilotBaseline,followUps})}
    if(action==='adaptive-preview'){authorize(role,'host');return json(adaptivePreview(s,Number(row.version)))}
    if(action==='play-preview'){authorize(role,'host');need(eventPhase(s)==='open'&&!roundActive(s)&&!(s.activity?.endsAt>now()),409,'Finish the current activity or group round first');const r=playOago9(s.tickets,s.blocks,180,s.publishedHistory||[],seatNeighborPairs(s.seating,active(s)));return json({...r,revision:Number(row.version)})}

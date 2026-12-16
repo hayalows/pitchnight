@@ -90,7 +90,7 @@ async function load(){
  const valid=()=>st.event===event&&st.view===v&&(st.loadEpoch||0)===epoch;
  const jobs=[api('workspace').then(w=>{if(valid())st.w=w})];
  if(can('host'))jobs.push(api('host').then(h=>{if(valid()){st.h=h;syncClock(h.serverTime)}}));
- if(can('issuer')&&['run','bookings','door','groups','seats'].includes(v))jobs.push(api('records').then(r=>{if(valid())st.rec=r}));
+ if(can('issuer')&&['run','bookings','door','groups','seats'].includes(v))jobs.push(api('records').then(r=>{if(valid()){st.rec=r;discardRetiredShares(r.tickets)}}));
  else if(can('scanner')&&['run','door'].includes(v))jobs.push(api('door-roster').then(r=>{if(valid())st.rec=r}));
  else if(can('host')&&['door','seats','groups'].includes(v))jobs.push(api('seating').then(s=>{if(valid()){st.seat=s;st.rec={tickets:s.guests.map(g=>({...g,revoked:false}))}}}));
  if(can('host')&&v==='seats')jobs.push(api('seating').then(s=>{if(valid())st.seat=s}));
@@ -394,7 +394,7 @@ function bookings(){
  const counts={all:t.filter(x=>!x.revoked).length,in:t.filter(x=>!x.revoked&&x.checkedIn).length,wait:t.filter(x=>!x.revoked&&!x.checkedIn).length,off:t.filter(x=>x.revoked).length};
  const list=t.filter(x=>(fl==='all'?!x.revoked:fl==='in'?!x.revoked&&x.checkedIn:fl==='wait'?!x.revoked&&!x.checkedIn:x.revoked)&&(!q||x.name.toLowerCase().includes(q)||x.code.toLowerCase().includes(q)||(x.phone||'').includes(q)||(x.reference||'').toLowerCase().includes(q)));
  const amounts=[0,...st.lastAmounts.filter(a=>a>0)].slice(0,4);
- const issued=st.issued&&Date.now()-st.issued.at<15*60000?`<div class="nx-card nx-card--yellow" id="issued"><p class="nx-label">Pass ready</p>${st.issued.passes.map(p=>`<div class="nx-row" style="flex-wrap:wrap;margin-top:10px"><div><h2 class="nx-h3">${esc(p.name)}</h2><p style="margin:4px 0 0">Code ${esc(p.code)}</p></div><div class="nx-actions" style="margin:0"><a class="btn btn--sm btn--ink" target="_blank" rel="noopener" href="${esc(waLink(p.phone,message(p)))}">Send on WhatsApp</a><button class="btn btn--sm btn--ghost" data-copy="${esc(p.id)}">Copy message</button></div></div>`).join('')}<p class="ui-fine" style="color:var(--ink)">Send it only to them. The link opens their pass.</p></div>`:'';
+ const issued=st.issued?.passes?.length&&Date.now()-st.issued.at<15*60000?`<div class="nx-card nx-card--yellow" id="issued"><p class="nx-label">Pass ready</p>${st.issued.passes.map(p=>`<div class="nx-row" data-issued-id="${esc(p.id)}" style="flex-wrap:wrap;margin-top:10px"><div><h2 class="nx-h3">${esc(p.name)}</h2><p style="margin:4px 0 0">Code ${esc(p.code)}</p></div><div class="nx-actions" style="margin:0"><a class="btn btn--sm btn--ink" target="_blank" rel="noopener" href="${esc(waLink(p.phone,message(p)))}">Send on WhatsApp</a><button class="btn btn--sm btn--ghost" data-copy="${esc(p.id)}">Copy message</button></div></div>`).join('')}<p class="ui-fine" style="color:var(--ink)">Send it only to them. The link opens their pass.</p></div>`:'';
  const pane=st.bookingPane||(t.length?'list':'form');
  return head('Before · Bookings','Bookings.','<button type="button" id="booking-toggle" class="btn btn--sm btn--ghost nx-wide-only">'+icon('i-plus')+'New pass</button><span class="nx-label">'+counts.all+' registered · '+counts.in+' arrived</span>')+`<div class="nx-seg-tabs" role="tablist" aria-label="Bookings">${[['list','Guest list',counts.all],['form','New pass',null]].map(([k,l,n])=>`<button type="button" role="tab" data-bpane="${k}" aria-selected="${pane===k}">${l}${n!=null?`<b>${n}</b>`:''}</button>`).join('')}</div><div class="nx-grid nx-g-2" style="grid-template-columns:minmax(0,560px) minmax(240px,1fr);align-items:start" id="bkgrid" data-pane="${pane}">
  <form class="nx-card nx-form" id="issue" novalidate><h2 class="nx-h3">New pass</h2>
@@ -419,7 +419,7 @@ function bindBookings(){
  $('gl').addEventListener('click',e=>{const b=e.target.closest('[data-remove-guest]');if(!b)return;b.closest('[data-guest]').remove();[...$('gl').querySelectorAll('[data-guest]')].forEach((row,i)=>{if(i)row.querySelector('label').firstChild.textContent='Guest '+(i+1)+' name'});$('issue').dataset.dirty='true'});
  document.querySelectorAll('[data-amt]').forEach(b=>b.addEventListener('click',()=>{$('issue').dataset.dirty='true';document.querySelectorAll('[data-amt]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('amt').value=b.dataset.amt}));
  document.querySelectorAll('[data-guest-open]').forEach(b=>b.addEventListener('click',()=>guestSheet(b.dataset.guestOpen)));
- document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const p=st.issued.passes.find(x=>x.id===b.dataset.copy);try{await navigator.clipboard.writeText(message(p));toast('Copied. Paste it in a private chat with them.')}catch{toast('Copy failed. Use Send on WhatsApp.',true)}}));
+ document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',async()=>{const p=st.issued?.passes.find(x=>x.id===b.dataset.copy);if(!p)return toast('This sharing link is no longer available.',true);try{await navigator.clipboard.writeText(message(p));toast('Copied. Paste it in a private chat with them.')}catch{toast('Copy failed. Use Send on WhatsApp.',true)}}));
  $('issue').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{try{
   const guests=[...document.querySelectorAll('[data-guest]')].map(r=>({name:r.querySelector('[name=n]').value.trim(),phone:normalizePhone(r.querySelector('[name=p]').value)})).filter(g=>g.name||g.phone);
   if(!guests.length)throw new ApiError('Add the guest name and WhatsApp number.',400);
@@ -572,7 +572,38 @@ function acceptInvite(token){
  $('acc').addEventListener('submit',e=>{e.preventDefault();busy(e.submitter,async()=>{try{const d=await auth('accept',{token,name:$('ac-name').value.trim(),username:$('ac-user').value.trim().toLowerCase(),password:$('ac-pw').value});history.replaceState(null,'',location.pathname);st.signed=d.account;await pick();toast('Welcome to the team.')}catch(x){$('ac-err').textContent=x.message}})});
 }
 
+// The previous claim link is invalid as soon as recovery or cancellation succeeds.
+function discardRetiredShares(tickets=[]){
+ const byId=new Map(tickets.map(t=>[t.id,t]));
+ const retired=p=>{const t=byId.get(p.id);return t&&(t.revoked||t.code!==p.code)};
+ if(st.issued){
+  const passes=st.issued.passes.filter(p=>!retired(p));
+  if(passes.length!==st.issued.passes.length){
+   st.issued=passes.length?{...st.issued,passes}:null;
+   const visible=$('issued');
+   visible?.querySelectorAll('[data-issued-id]').forEach(n=>{if(!passes.some(p=>p.id===n.dataset.issuedId))n.remove()});
+   if(!passes.length)visible?.remove();
+  }
+ }
+ if(st.walkPass?.passes?.some(retired)){
+  st.walkPass=null;
+  if(st.view==='door')$('door-result')?.replaceChildren();
+ }
+}
+
 // ---------- Guest details ----------
+async function changeGuestPass(action,ticket,code){
+ try{return await api(action,{code})}
+ catch(e){
+  if(!e.status||e.status>=500){
+   discardRetiredShares([{id:ticket.id,revoked:true}]);
+   for(const id of ['gs-admit','gs-new','gs-revoke'])$(id)?.remove();
+   try{await load()}catch{}
+   throw new ApiError('Could not confirm the change. Reopen guest details before sharing again.',e.status||0);
+  }
+  throw e;
+ }
+}
 async function guestSheet(code){
  const t=(st.rec?.tickets||[]).find(x=>x.code===code);if(!t)return;
  let d=null;if(can('admin'))d=await api('guest-detail',{code}).catch(()=>null);
@@ -583,8 +614,8 @@ async function guestSheet(code){
  ${d?`<div style="border-top:var(--line)"><span class="nx-label nx-muted">Opened pass</span><strong>${d.ticket.claimed?'Yes':'Not yet'}</strong></div><div style="border-top:var(--line)"><span class="nx-label nx-muted">Tuned night</span><strong>${d.profile.consent?'Yes':d.profile.saved?'Kept private':'Not yet'}</strong></div>`:''}</div>
  ${tk.revoked?'':`<div class="nx-actions">${!tk.checkedIn&&open&&can('scanner')?'<button class="btn" id="gs-admit">Admit now</button>':''}${can('issuer')?'<button class="btn btn--ghost" id="gs-new">Send a new link</button>':''}${can('admin')?'<button class="btn btn--ghost" id="gs-revoke">Cancel pass</button>':''}</div><p class="ui-fine">A new link stops the old link, code and QR. Use it for lost phones.</p>`}<div id="gs-out"></div></div>`,'guest-pop');o.el.setAttribute('aria-label','Guest details');
  $('gs-admit')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(!confirm('Admit '+tk.name+'? Check their name first.'))return;await api('scan',{admission:code,confirmed:true});o.close();await load();show();toast(tk.name+' is in.')}));
- $('gs-new')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(!confirm('Send '+tk.name+' a new link? Their old link and QR stop working.'))return;const r=await api('recover',{code});const p={...r.pass,phone:r.pass.phone||t.phone};$('gs-out').innerHTML=`<div class="nx-card nx-card--yellow" style="margin-top:12px"><p class="nx-label">New pass code ${esc(p.code)}</p><div class="nx-actions"><a class="btn btn--sm btn--ink" target="_blank" rel="noopener" href="${esc(waLink(p.phone,message(p)))}">Send on WhatsApp</a></div></div>`;await load()}));
- $('gs-revoke')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(prompt('Type CANCEL to cancel '+tk.name+'\u2019s pass. Refunds are recorded separately in Money.')!=='CANCEL')return;await api('revoke',{code});o.close();await load();show();toast('Pass cancelled.')}));
+ $('gs-new')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(!confirm('Send '+tk.name+' a new link? Their old link and QR stop working.'))return;const r=await changeGuestPass('recover',t,code);const p={...r.pass,phone:r.pass.phone||t.phone};discardRetiredShares([p]);t.code=p.code;$('gs-new')?.remove();$('gs-admit')?.remove();$('gs-revoke')?.remove();$('gs-out').innerHTML=`<div class="nx-card nx-card--yellow" style="margin-top:12px"><p class="nx-label">New pass code ${esc(p.code)}</p><div class="nx-actions"><a class="btn btn--sm btn--ink" target="_blank" rel="noopener" href="${esc(waLink(p.phone,message(p)))}">Send on WhatsApp</a></div></div>`;try{await load()}catch{}}));
+ $('gs-revoke')?.addEventListener('click',e=>busy(e.currentTarget,async()=>{if(prompt('Type CANCEL to cancel '+tk.name+'\u2019s pass. Refunds are recorded separately in Money.')!=='CANCEL')return;await changeGuestPass('revoke',t,code);t.revoked=true;discardRetiredShares([t]);o.close();try{await load()}catch{}show();toast('Pass cancelled.')}));
 }
 
 // ---------- Money ----------
