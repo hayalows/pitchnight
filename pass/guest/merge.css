@@ -123,6 +123,9 @@ body[data-pass-pane]:not([data-pass-pane=ticket]) #guest-now{display:none}
 
 /* Keep the example and action legible on narrow and split layouts. */
 #private-code{min-width:0}
+#private-code[aria-invalid=true]{border-color:var(--red-text)}
+#key-form #guest-status.ps-status-error{position:static;transform:none;animation:none;width:100%;max-width:100%;margin-top:14px!important;text-align:left;pointer-events:auto;scroll-margin-bottom:14px}
+@media(max-width:360px){#private-code:not([data-kind=link]){font-size:1rem;letter-spacing:.02em;padding-inline:10px}}
 #private-code::placeholder{opacity:1}
 @media(min-width:900px) and (max-width:1060px){.px-key-row,.px-other{grid-template-columns:minmax(0,1fr)}}
 

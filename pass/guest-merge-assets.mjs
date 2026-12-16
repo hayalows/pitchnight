@@ -60,6 +60,11 @@ export function mergeGuestAssets(assets,guest){
  j("refreshGuest().catch(e=>{if(e.status===401){forgetPass();showSavedPass();guestState=null;clearGuestValidator();profileLoaded=false;document.body.classList.remove('ps-claimed');$('guest-dashboard').hidden=true;$('claim-panel').hidden=false;clearKeyResult();status('Your session has ended. Use your private code or ask the team for help.',true)}}).finally(()=>{refreshing=false})", "refreshGuest().catch(()=>{}).finally(()=>{refreshing=false})");
  // Classic's rendering is retained, with state-aware additions and no second app.
  client += '\n'+fs.readFileSync(new URL('./guest/merge-state.js',import.meta.url),'utf8');
+ // Keep global notices outside both the hidden sign-in gate and any hidden dashboard.
+ j("const anchor=$('guest-dashboard').hidden?$('claim-panel'):document.querySelector('#guest-dashboard>.ui-head');", "const anchor=$('claim-panel').closest('.px-gate');");
+ // Keep private-code errors beside the field, not in a toast over the next attempt.
+ j("const r=await fetch('/api/pass/access/open',", "const field=$('private-code'),submitted=field.value;let r,d;try{r=await fetch('/api/pass/access/open',");
+ j("const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to open your pass.');", "d=await r.json()}catch{showCodeProblem(field,submitted,'Connection interrupted. Check your connection and try again.');return}if(!r.ok){showCodeProblem(field,submitted,d?.error||'Unable to open your pass.',r.status===400||r.status===401);return}");
  h('aria-describedby="key-hint" required','aria-describedby="key-hint private-code-help" required');
  h('placeholder="XXXX-XXXX-XXXX-XXXX" aria-describedby="key-hint private-code-help"', 'placeholder="Code or link" aria-describedby="key-hint private-code-help"');
  h("It's in your booking message. Paste the whole link if that's what you have.", "Use the 16-character private code or the full link from your booking message.");

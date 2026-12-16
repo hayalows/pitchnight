@@ -1,4 +1,25 @@
 // Presentation only. Authorization and privacy stay on the existing Pass API.
+function showCodeProblem(field,submitted,message,invalid=false){
+ // A delayed failure belongs to the submitted value, never a replacement.
+ if(field.value!==submitted||$('claim-panel').hidden)return;
+ const note=$('guest-status'),hint=$('private-code-help'),description=field.getAttribute('aria-describedby');
+ clearTimeout(statusTimer);
+ hint.before(note);
+ note.hidden=false;note.classList.add('ps-status-error');note.textContent=message;
+ if(invalid)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');
+ if(!description.split(' ').includes(note.id)){
+  field.setAttribute('aria-describedby',note.id+' '+description);
+  field.addEventListener('input',()=>{
+   if(note.closest('#key-form')){note.textContent='';note.hidden=true}
+   field.setAttribute('aria-describedby',description);
+   field.removeAttribute('aria-invalid');
+  },{once:true});
+ }
+ if(document.activeElement===document.body||document.activeElement===field){
+  field.focus({preventScroll:true});
+  if(note.getBoundingClientRect().bottom>innerHeight)note.scrollIntoView({block:'nearest',behavior:'instant'});
+ }
+}
 const compactDoor=matchMedia('(max-width:480px)');
 function syncCompactDoor(d){
  const dashboard=$('guest-dashboard'),q=$('guest-door-quick'),quick=$('guest-quick');if(!d||!dashboard||!q||!quick)return;
