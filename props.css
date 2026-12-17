@@ -127,6 +127,11 @@ a,button{-webkit-tap-highlight-color:transparent}
 .prop-details details[open] summary span{transform:rotate(45deg)}
 .details-inner{display:grid;grid-template-columns:1fr 1fr;gap:var(--s6);max-width:980px;padding-bottom:var(--s5);font-size:.9rem;line-height:1.7;color:var(--ink-2)}
 .details-inner p{margin:0}
+#download-editable{margin-top:var(--s3);min-height:44px;padding:8px 12px;border:2px solid var(--ink);color:var(--ink);background:var(--paper);font-size:.75rem;font-weight:700;letter-spacing:.05em}
+#download-editable:hover{background:var(--yellow)}
+body.print-mode > :not(#print-root):not(script){display:none!important}
+body.print-mode .print-sheet svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.print-mode .print-sheet>div{max-width:100%}
 .prop-footer{display:flex;justify-content:space-between;gap:var(--s4);align-items:center;max-width:calc(var(--max) + 2*var(--gx));margin:0 auto;padding:var(--s5) var(--gx);font-size:.75rem;font-weight:700;letter-spacing:.06em}
 .prop-footer b{color:var(--red);margin:0 6px}
 .prop-footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px}
