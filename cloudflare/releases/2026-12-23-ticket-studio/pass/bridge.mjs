@@ -1,4 +1,4 @@
-import {studioAssets,studioTeam,client} from './studio.mjs';
+import {studioAssets,studioTeam,client,draw} from './studio.mjs';
 import {syncReservations} from './native.mjs';
 import {patchFinalTeam} from './final-team.mjs';
 import {isUnifiedDoor,unifiedDoor} from './bridge-unified.mjs';
@@ -490,5 +490,5 @@ if(path==='/pass/guest.mjs'){
  .replace("if(location.hash){if(event&&code&&token)","if(osPage)history.replaceState(null,'',osPage+location.search.replace(/([?&])event=[^&]*&?/,'$1').replace(/[?&]$/,'')+location.hash);if(location.hash){if(event&&code&&token)")
  .replace("const link=parsePrivateLink($('claim-link').value);setGuestEvent",`const pasted=new URL($('claim-link').value.trim(),location.origin);if(pasted.origin===location.origin&&!pasted.username&&!pasted.password&&/^\\/pass\\/e\\/[a-z0-9-]{1,40}\\/(guest\\/)?$/.test(pasted.pathname)&&pasted.pathname!==osPage&&pasted.hash){location.assign(pasted.pathname+pasted.hash);return}const link=parsePrivateLink($('claim-link').value);setGuestEvent`);
 }else js=pre+js.replace("new URL(location.href).searchParams.get('event')","osEvent||new URL(location.href).searchParams.get('event')").replace("location.origin+'/pass/'","location.origin+(osPage||'/pass/')").replace("if(u.origin===location.origin&&!u.username","if(/^\\/pass\\/e\\/[a-z0-9-]{1,40}\\/(guest\\/)?$/.test(u.pathname)&&u.origin===location.origin&&!u.username&&!u.password&&codePattern.test(h.get('code')||'')&&/^[a-f0-9]{48}$/.test(h.get('claim')||''))return u.href;if(u.origin===location.origin&&!u.username");
-if(path==='/pass/guest-experience.mjs')js+=client;else js=js.replace("'Ask the team where to sit.'","d.choicePending?'Choose how to get your seat.':'Ask the team where to sit.'");return new Response(req.method==='HEAD'?null:js,{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
+if(path==='/pass/guest-experience.mjs')js+=client;else {const start=js.indexOf('const tone=document.querySelector',js.indexOf('async function saveGuestTicket()')),end=js.indexOf('const blob=await new Promise',start);if(start>0&&end>start)js=js.slice(0,start)+'canvas.height=1250;('+draw+')(c,d,q);'+js.slice(end);js=js.replace("status('Pass opened.')","void 0").replace("'Ask the team where to sit.'","d.choicePending?'Choose how to get your seat.':'Ask the team where to sit.'");}return new Response(req.method==='HEAD'?null:js,{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
 }

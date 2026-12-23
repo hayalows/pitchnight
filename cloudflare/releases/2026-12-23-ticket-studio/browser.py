@@ -71,6 +71,24 @@ with sync_playwright() as pw:
  p.locator('[data-style-toggle]').click()
  p.evaluate('window.scrollTo(0,0)')
  show('tone')
+ from PIL import Image
+ import io,zxingcpp
+ def decode(image):
+  read=zxingcpp.read_barcodes(image)
+  assert len(read)==1, "QR could not be read"
+  return read[0].text
+ live=decode(Image.open(io.BytesIO(p.locator('#admission-qr').screenshot())))
+ with p.expect_download() as down:
+  p.locator('#guest-download').click()
+ card=Image.open(down.value.path())
+ assert decode(card)==live
+ print("QR AND PNG MATCH",sys.argv[1],flush=True)
+ for width in [320,375,414,768,1024,1440]:
+  p.set_viewport_size({"width":width,"height":812})
+  assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+  assert decode(Image.open(io.BytesIO(p.locator('#admission-qr').screenshot())))==live
+ p.set_viewport_size({"width":int(sys.argv[1]),"height":812})
+ print("QR WIDTHS PASSED",flush=True)
  assert p.url==base+'/pass/e/demo-003/',p.url.split('#')[0]
  p.reload()
  p.locator('#admission-qr svg').wait_for()

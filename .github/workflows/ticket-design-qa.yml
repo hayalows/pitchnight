@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: pip install playwright pillow
+      - run: pip install playwright pillow zxing-cpp
       - run: |
           node test-mail.mjs
           node test-ops.mjs
