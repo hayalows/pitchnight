@@ -87,6 +87,6 @@ with sync_playwright() as pw:
  assert not p.locator("#ef-slug").input_value()
  assert not p.locator("#ef-ed").input_value()
  assert not p.locator("#ef-date").input_value()
- assert p.locator("#os-pilot-start").is_checked()
+ assert not p.locator("#os-pilot-start").is_checked()
  print("DRAFT TEMPLATE PASSED")
  b.close()

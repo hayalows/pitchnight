@@ -20,7 +20,10 @@ jobs:
       - run: |
           node test-mail.mjs
           node test-ops.mjs
-          node test.mjs serve &
-          sleep 2
-          python browser.py 390
-          python browser.py 1366
+          for width in 390 1366; do
+            node test.mjs serve &
+            pid=$!
+            sleep 2
+            python browser.py "$width"
+            kill "$pid"
+          done

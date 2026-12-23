@@ -407,6 +407,29 @@ export function createProductionBridge({native,ui}) {
 export const bridgeContract=Object.freeze({API,TEAM_PAGE,TEAM_PRIVATE,GUEST_PAGE,TEAM_SCRIPT,INTERNAL_ORIGIN});
 
 function patchTeam(s){
+function enhance(s){
+return s.replace(`(udPilot()?'<a class="btn btn--sm" href="/events/e/'+encodeURIComponent(st.event)+'/">View tickets</a>':'')`,`(uOwner()?'<button type="button" class="btn btn--sm btn--ghost" data-view="event">Event settings</button>':'')`)
+.replace('id="os-pilot-start" checked>Start rehearsal for a new hidden event with test tickets. No real sales.','id="os-pilot-start">Make this a rehearsal. Leave unchecked for a real event. Paystack payments are simulated in either case.')
+.replace('Ready to rehearse?','Your event is live in Team.')
+.replace('Start a pilot on a demo event to test check-in, seating, rounds','Use Bookings → New pass for free guests or payments you have verified separately. Paystack is in test mode. Use a separate demo event to practise check-in, seating, rounds')
+.replace('urEligible()&&customerList().length','uOwner()&&customerList().length')
+.replace("for(const g of urData()?.guests||[]){\n  if(!g.buyerEmail",`if(!uOwner())return [];
+ const people=urEligible()?urData()?.guests||[]:(st.rec?.tickets||[]).filter(t=>!t.revoked).map(t=>({...t,buyerEmail:t.email||'',buyerWhatsApp:String(t.phone||'').replace(/[ ().-]/g,'').replace(/^0(\\d{9})$/,'+233$1').replace(/^233(\\d{9})$/,'+233$1')}));
+ for(const g of people){
+  if(!g.buyerEmail`)
+.replace("function showCustomers(){\n if(!urEligible())","function showCustomers(){\n if(!uOwner())")
+.replace("if(!urEligible()||account!==st.signed||event!==st.event){results","if(!uOwner()||account!==st.signed||event!==st.event){results")
+.replace('View current listing ↗</a>',`View current listing ↗</a> <button type="button" class="btn btn--sm btn--ghost" id="os-share-page">Copy '+(mode==='unlisted'?'unlisted':'event')+' link</button>`)
+.replace(' const change=e=>{uCatalogRead(entry);',` const share=panel.querySelector('#os-share-page');
+ if(share&&href)share.onclick=async()=>{
+ if(!share.isConnected||!uOwner()||entry.publication!==p)return;
+ const url=location.origin+href;
+ try{await navigator.clipboard.writeText(url);toast(mode==='unlisted'?'Unlisted link copied. Share only with invitees.':'Saved event link copied.')}
+ catch{const field=document.createElement('input');field.readOnly=true;field.value=url;field.setAttribute('aria-label','Saved event link');share.replaceWith(field);field.focus();field.select()}
+ };
+ const change=e=>{uCatalogRead(entry);`)
+}
+s=enhance(s);
 return s.replace("const u=new URL(location.href);st.event=",`const u=new URL(location.href),route=u.pathname.match(/^\\/pass\\/team\\/e\\/([a-z0-9-]+)(?:\\/([a-z0-9-]+))?\\/?$/);if(route){u.searchParams.set('event',route[1]);u.searchParams.set('view',route[2]||'run')}st.event=`)
 .replace("location.pathname+'?event='+st.event+(v==='run'?'':'&view='+v)","'/pass/team/e/'+st.event+'/'+(v==='run'?'':v+'/')")
 .replace("location.pathname+'?event='+slug+'&view=event'","'/pass/team/e/'+slug+'/event/'")
@@ -438,7 +461,7 @@ if(page||old){
   try{
    const r=await env.PILOT_SERVICE.fetch(new Request(INTERNAL_ORIGIN+'/operations',{method:'POST',body:JSON.stringify({route:id})}));
    const x=await r.json();
-   if(!r.ok||!NATIVE_EVENT.test(x.name||'')||!internal.test(x.id)||x.name===x.id||(page?x.name:x.id)!==id)throw Error();
+   if(!r.ok||typeof x.name!=='string'||!NATIVE_EVENT.test(x.name)||internal.test(x.name)||!internal.test(x.id)||x.name===x.id||(page?x.name:x.id)!==id)throw Error();
    name=x.name;id=x.id;
   }catch{if(!page)return;return new Response('This pass page is unavailable. Open your original ticket link.',{status:404,headers:{'Cache-Control':'no-store'}})}
  }
