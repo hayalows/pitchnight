@@ -1,0 +1,1 @@
+import original from './original-marketing.js'; import {attachCatalogToMarketing} from './marketing-worker.mjs'; export default attachCatalogToMarketing(original);
