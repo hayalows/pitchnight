@@ -1,0 +1,29 @@
+name: Pass and Team visual QA
+on:
+  push:
+    branches: [qa/ticket-studio-23]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: cloudflare/releases/2026-12-23-ticket-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pip install playwright pillow
+      - run: |
+          node test-mail.mjs
+          node test-ops.mjs
+          for width in 390 1366; do
+            node test.mjs serve &
+            pid=$!
+            sleep 2
+            python browser.py "$width"
+            kill "$pid"
+          done
