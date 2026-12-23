@@ -20,6 +20,8 @@ with sync_playwright() as pw:
  def show(label):
   p.wait_for_timeout(450)
   print(label,p.url.split('?')[0],p.evaluate('document.documentElement.scrollWidth-innerWidth'),p.locator('body').inner_text().replace('\n',' ')[330:555],flush=True)
+  for node in p.locator(".px-ticket:visible,.px-door:visible,.nx-card:visible,.ur-metrics span:visible,.nx-pulse-tile:visible,.os-tools button:visible,.nx-main .btn:visible,.px-key button:visible").all():
+   assert node.evaluate("el=>getComputedStyle(el).borderTopLeftRadius==='0px'"),(label,node.get_attribute('class'))
   if label in ['pass','run','bookings','gate','tone']:
    from PIL import Image
    import io,base64
