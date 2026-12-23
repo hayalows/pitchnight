@@ -1,0 +1,7 @@
+# Offscript Paystack rehearsal
+Public event checkout captures one full name per ticket plus one buyer email or WhatsApp number or both. Contacts remain in isolated order details, visible through authenticated owner/admin rehearsal bookings. The payment provider receives a sandbox address. No outbound messages or WhatsApp verification. No marketing opt-in.
+For linked demo-001 and demo-002 the shared roster holds new personalized guests out of automatic and manual seating until they save preferences or choose privacy. Existing reservations stay locked. OAGO 10 seats eligible guests and updates upcoming group drafts. Virtual rows may expand in rehearsal. Host publication is still required to start rounds. Other events require explicit room linkage before extending this policy.
+Chrome fixtures passed at 390 and 1366 pixels with an email-only or WhatsApp-only simulated checkout, named QR pass, private choice and persistent seat moves. Node tests cover delayed seating, staff contact projection, both choices and late arrivals. Real payments were not tested or enabled.
+Verify with node cloudflare/tools/verify-release.mjs cloudflare/releases/2026-12-23-pass70-test17-site41/manifest.json from the repository root.
+Run node test.mjs in this directory with Node 24. For a simulated checkout run node test.mjs serve and python browser.py 390 or 1366 with Playwright and Chrome. Restart the fixture between tests.
+The fixture uses fictional contacts and simulated provider responses. No live payment credentials or customer records are included.
