@@ -1,5 +1,7 @@
 # Pitch Night — Make Your Case
 
+> **Current production source and versions:** [Offscript live deployment record](cloudflare/DEPLOYED.md). The sections below describe the earlier static-site architecture; the deployment record identifies the exact live Workers.
+
 A playful, mobile-first event website for **Off Script's Pitch Night: Make Your Case**. The visual design is intentionally based on the official Pitch Night flyer rather than a generic event template: warm paper background, large blue/black display typography, red hand-drawn marks, and yellow/mint/blue poster blocks.
 
 ## Event details (from the flyer)
