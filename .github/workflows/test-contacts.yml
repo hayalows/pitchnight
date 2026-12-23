@@ -1,0 +1,29 @@
+name: Rehearse customer checkout
+on:
+  push:
+    branches: [qa/contact-confirmations-2312]
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pip install playwright
+      - working-directory: cloudflare/releases/2026-12-23-pass70-test17-site41/
+        run: |
+          node apply.mjs
+          node test.mjs
+          for width in 390 1366; do
+            node test.mjs serve &
+            pid=$!
+            sleep 2
+            python browser-contacts.py $width
+            kill $pid
+          done
