@@ -1,3 +1,4 @@
+import {studioAssets,studioTeam,client} from './studio.mjs';
 import {syncReservations} from './native.mjs';
 import {patchFinalTeam} from './final-team.mjs';
 import {isUnifiedDoor,unifiedDoor} from './bridge-unified.mjs';
@@ -241,7 +242,7 @@ async function serveTeamScript(native,req,env,ctx){
   headers.delete('ETag');headers.delete('Content-Length');headers.delete('Last-Modified');
   headers.delete('Content-Encoding');
   headers.set('Cache-Control','no-store, private');
-  return new Response(req.method==='HEAD'?null:altered?patchTeam(altered):original,{status:r.status,headers});
+  return new Response(req.method==='HEAD'?null:altered?studioTeam(patchTeam(altered)):original,{status:r.status,headers});
 }
 
 // ui must have static named exports teamHtml, guestHtml, pilotCss, pilotJs.
@@ -256,7 +257,7 @@ export function createProductionBridge({native,ui}) {
     // Guest and workspace reads synchronize linked rooms on demand.
   }, async fetch(req,env,ctx){
     const url=new URL(req.url), path=url.pathname;if(req.headers.has('X-OffScript-Rehearsal-Door')||req.headers.has('X-OffScript-Rehearsal-Guest'))return deny();
-    const clean=await cleanRoutes(req,env,ctx,native);if(clean)return clean;
+    const design=await studioAssets(path,req,native,env,ctx);if(design)return design;const clean=await cleanRoutes(req,env,ctx,native);if(clean)return clean;
     // Authenticated native catalog API. Public projection belongs to the
     // actual marketing Worker (offscriptgh-site), never native Pass routes.
     if(/^\/api\/pass\/pilot-[a-f0-9]{24}(?:\/|$)/.test(path)){const scoped=await routeGuestOnOriginalHost(req,env,native,ctx);if(scoped)return scoped;}
@@ -489,5 +490,5 @@ if(path==='/pass/guest.mjs'){
  .replace("if(location.hash){if(event&&code&&token)","if(osPage)history.replaceState(null,'',osPage+location.search.replace(/([?&])event=[^&]*&?/,'$1').replace(/[?&]$/,'')+location.hash);if(location.hash){if(event&&code&&token)")
  .replace("const link=parsePrivateLink($('claim-link').value);setGuestEvent",`const pasted=new URL($('claim-link').value.trim(),location.origin);if(pasted.origin===location.origin&&!pasted.username&&!pasted.password&&/^\\/pass\\/e\\/[a-z0-9-]{1,40}\\/(guest\\/)?$/.test(pasted.pathname)&&pasted.pathname!==osPage&&pasted.hash){location.assign(pasted.pathname+pasted.hash);return}const link=parsePrivateLink($('claim-link').value);setGuestEvent`);
 }else js=pre+js.replace("new URL(location.href).searchParams.get('event')","osEvent||new URL(location.href).searchParams.get('event')").replace("location.origin+'/pass/'","location.origin+(osPage||'/pass/')").replace("if(u.origin===location.origin&&!u.username","if(/^\\/pass\\/e\\/[a-z0-9-]{1,40}\\/(guest\\/)?$/.test(u.pathname)&&u.origin===location.origin&&!u.username&&!u.password&&codePattern.test(h.get('code')||'')&&/^[a-f0-9]{48}$/.test(h.get('claim')||''))return u.href;if(u.origin===location.origin&&!u.username");
-return new Response(req.method==='HEAD'?null:js,{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
+if(path==='/pass/guest-experience.mjs')js+=client;else js=js.replace("'Ask the team where to sit.'","d.choicePending?'Choose how to get your seat.':'Ask the team where to sit.'");return new Response(req.method==='HEAD'?null:js,{headers:{'Content-Type':'text/javascript;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
 }

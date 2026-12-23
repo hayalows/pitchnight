@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  def show(label):
   p.wait_for_timeout(450)
   print(label,p.url.split('?')[0],p.evaluate('document.documentElement.scrollWidth-innerWidth'),p.locator('body').inner_text().replace('\n',' ')[330:555],flush=True)
-  if label in ['pass','run','bookings','gate']:
+  if label in ['pass','run','bookings','gate','tone']:
    from PIL import Image
    import io,base64
    pic=Image.open(io.BytesIO(p.screenshot())).convert('RGB')
@@ -32,6 +32,9 @@ with sync_playwright() as pw:
  for v in ['run','bookings','door','seats','groups']:
   p.goto(base+'/pass/team/?event=demo-003&view='+v)
   show(v);assert "/pass/team/e/demo-003/" in p.url
+  if v=='bookings':
+   p.locator('.os-stock summary').click()
+   assert p.locator('.ur-tiers').is_visible()
   if v=='seats':
    p.locator('[data-seat-guest^="room-"]').first.click()
    p.locator('[data-seat-empty].suggested,[data-seat-empty].seat-caution').first.wait_for()
@@ -59,6 +62,15 @@ with sync_playwright() as pw:
  assert p.locator('#admission-qr svg').count()==1
  assert 'Ama Doe' in p.locator('body').inner_text()
  assert 'Get my seat' in p.locator('body').inner_text() or 'GET MY SEAT' in p.locator('body').inner_text()
+ p.locator('.os-edge').wait_for()
+ print('VISUAL',sys.argv[1],p.locator('#admission-qr').bounding_box(),flush=True)
+ p.locator('[data-door-open]').click()
+ p.locator('[data-door-close]').click()
+ p.locator('.os-custom').click()
+ p.locator('[data-swatches] button').nth(1).click()
+ p.locator('[data-style-toggle]').click()
+ p.evaluate('window.scrollTo(0,0)')
+ show('tone')
  assert p.url==base+'/pass/e/demo-003/',p.url.split('#')[0]
  p.reload()
  p.locator('#admission-qr svg').wait_for()
