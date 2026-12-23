@@ -1,0 +1,1 @@
+Work in progress based on pass69-test16-site40. Reconstruct from outside a clean clone named baseline with python prepare.py. Verify with node test.mjs. Apply no live charges. Changes cover event buyer names, email or WhatsApp contact, admin records and seating after a preference decision. See cloudflare/DEPLOYED.md for the verified active release.
