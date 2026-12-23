@@ -1,0 +1,10 @@
+# Self-managed rehearsal events
+Team → Event settings → Use as template starts a fresh draft. Saved venue, title, programme, feature settings and loaded ticket tiers carry over. Dates, discounts, identity, access, guests, transactions and publication do not. Configure test tickets on a hidden draft and leave the rehearsal option checked. If staff reauthentication is cancelled, revisit pilot mode in Event settings. Review listing visibility, checkout and rehearsal access separately. Pause sales and public access before completing a rehearsal.
+
+The owner can open Event overview under Bookings or Event settings. Sales measure issued test orders in pesewas displayed as GHS. The conversion denominator is order attempts, not site visits. Contacts group exact email and phone pairs from the latest 1000 event-contact groups. No identity inference or marketing permission. Existing Customers remains event-specific. All test contacts remain in isolated D1.
+
+The test Worker runs every ten minutes. It samples up to four pending, issuing or pending-email records aged 90 seconds to one hour. Reminder and follow-up schedules are per event and sample messages go only to delivered@resend.dev. The first schedule creates rehearsal_tasks in isolated D1. Provider acceptance does not prove inbox delivery. Do not interpret test payments as real revenue. No new production secrets.
+
+[Browser and Node verification](https://github.com/hayalows/pitchnight/actions/runs/51396217651). Run node test.mjs, node test-ops.mjs, node test-mail.mjs on Node 24. Start node test.mjs serve for each python browser.py 390 or 1366 run with Chrome and Playwright. The browser fixture stubs external payments, CSS, fonts and the overview response. The SQL tests use local SQLite.
+
+Rollback by removing the new checkout schedule and restoring Pass v71 and test checkout v18. Keep bindings. The previous site v41 is unchanged. No production schema migration. Physical scanning, actual payments, refunds, customer email delivery and automatic WhatsApp are outside these tested paths.
