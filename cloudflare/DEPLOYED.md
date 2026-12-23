@@ -1,7 +1,9 @@
 # Offscript deployed versions
 
-Payment mode is **test only**. [Source and test notes](releases/2026-12-23-pass72-test19-site41/README.md)
+[Source and verification notes](releases/2026-12-23-event-addresses/README.md)
 
-- [Pass and Team v72](releases/2026-12-23-pass72-test19-site41/pass)  e92aa685-7c94-4768-820e-bafa872e56dc
-- [Test checkout v19](releases/2026-12-23-pass72-test19-site41/stage)  77bafb4b-ced9-4901-ac52-6f476724eb0e
-- [Public site v41](releases/2026-12-23-pass72-test19-site41/site)  70399454-de0f-4734-a0d1-9b405d15e1e6
+- [Pass and Team v74](releases/2026-12-23-event-addresses/pass)  8c43a8d2-9e84-4920-a21a-b649040ff684
+- [Test checkout v21](releases/2026-12-23-event-addresses/stage)  c090838e-e617-4f10-a5ae-497840b760cb
+- [Public site v41](releases/2026-12-23-event-addresses/site)  70399454-de0f-4734-a0d1-9b405d15e1e6
+
+New events default to normal mode. Paystack is test only. Simulator emails only.
