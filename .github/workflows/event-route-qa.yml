@@ -1,0 +1,26 @@
+name: Event route QA
+on:
+  push:
+    branches: [qa/clean-event-addresses]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: cloudflare/releases/2026-12-23-event-addresses
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pip install playwright
+      - run: |
+          node test-mail.mjs
+          node test-ops.mjs
+          node test.mjs serve &
+          sleep 2
+          python browser.py 390
+          python browser.py 1366
