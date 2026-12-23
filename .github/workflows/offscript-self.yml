@@ -1,0 +1,34 @@
+name: Offscript self-service rehearsal
+on:
+  push:
+    branches: [qa/self-service-2312]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pip install playwright
+      - working-directory: cloudflare/releases/2026-12-23-pass71-test18-site41/
+        run: |
+          node apply.mjs
+          node test.mjs
+          node test-mail.mjs
+          node test-ops.mjs
+          sed -i 's/demo-001/demo-003/g' browser.py test.mjs
+          for width in 390 1366; do
+            node test.mjs serve &
+            pid=$!
+            trap 'kill $pid || true' EXIT
+            sleep 2
+            python browser.py $width
+            kill $pid
+            trap - EXIT
+          done
