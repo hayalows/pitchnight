@@ -151,6 +151,6 @@ http.createServer(async (rq,rs)=>{try{
  rs.writeHead(r.status,head);rs.end(Buffer.from(await r.arrayBuffer()))
 }catch(e){console.error(e.message);rs.writeHead(500);rs.end()}}).listen(8901,'127.0.0.1')
 const ss=structuredClone(readState());delete ss.pilotBaseline;ss.title='Demo-001';ss.edition='TEST ONLY';ss.programme='PRIVATE PAYSTACK PILOT; NO REAL ADMISSION';ss.tickets=guests;ss.seating=null;ss.plan=null;ss.round=0;
-guests[0].code=code;guests[0].claimHash=hash(token);guests[0].claimExpires=Date.now()+360000;guests[0].generation=1;
+if(process.env.PRE_ENTRY==="yes")guests[0].checkedIn=null;guests[0].code=code;guests[0].claimHash=hash(token);guests[0].claimExpires=Date.now()+360000;guests[0].generation=1;
 exec('update pass_events set state=? where slug=?',JSON.stringify(ss),pilot);
 }

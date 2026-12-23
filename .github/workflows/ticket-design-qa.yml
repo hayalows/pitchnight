@@ -21,6 +21,7 @@ jobs:
           node test-mail.mjs
           node test-ops.mjs
           for width in 390 1366; do
+            if [ "$width" = 390 ]; then export PRE_ENTRY=yes; else export PRE_ENTRY=no; fi
             node test.mjs serve &
             pid=$!
             sleep 2

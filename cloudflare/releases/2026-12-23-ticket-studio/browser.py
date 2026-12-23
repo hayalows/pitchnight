@@ -64,10 +64,14 @@ with sync_playwright() as pw:
  assert 'Get my seat' in p.locator('body').inner_text() or 'GET MY SEAT' in p.locator('body').inner_text()
  p.locator('.os-edge').wait_for()
  print('VISUAL',sys.argv[1],p.locator('#admission-qr').bounding_box(),flush=True)
- p.locator('[data-door-open]').click()
+ assert p.locator(".os-place").inner_text()
+ assert p.locator(".os-date").inner_text()
+ p.locator('[data-door-open]').focus()
+ p.keyboard.press('Enter')
  p.locator('[data-door-close]').click()
  p.locator('.os-custom').click()
- p.locator('[data-swatches] button').nth(1).click()
+ p.locator('[data-swatches] button').nth(3).click()
+ assert p.locator('.px-ticket').get_attribute('data-tone')=='mint'
  p.locator('[data-style-toggle]').click()
  p.evaluate('window.scrollTo(0,0)')
  show('tone')
@@ -82,6 +86,13 @@ with sync_playwright() as pw:
   p.locator('#guest-download').click()
  card=Image.open(down.value.path())
  assert decode(card)==live
+ assert card.getpixel((100,120))[:3]==(174,239,157)
+ pic=card.convert("RGB")
+ pic.thumbnail((340,500))
+ out=io.BytesIO();pic.save(out,format='JPEG',quality=54)
+ import base64
+ val=base64.b64encode(out.getvalue()).decode()
+ for idx in range(0,len(val),2500):print('SHOTimage'+sys.argv[1]+' '+val[idx:idx+2500],flush=True)
  print("QR AND PNG MATCH",sys.argv[1],flush=True)
  for width in [320,375,414,768,1024,1440]:
   p.set_viewport_size({"width":width,"height":812})
@@ -92,6 +103,7 @@ with sync_playwright() as pw:
  assert p.url==base+'/pass/e/demo-003/',p.url.split('#')[0]
  p.reload()
  p.locator('#admission-qr svg').wait_for()
+ assert p.locator('.px-ticket').get_attribute('data-tone')=='mint'
  p.locator('#guest-pref-edit').click()
  show('preferences')
  p.locator('#profile-private').click()
