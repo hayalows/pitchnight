@@ -1,0 +1,62 @@
+{
+  "workerVersion": "c1aff5ef-e045-4fd7-8217-8e93cd3bf41e",
+  "deploymentId": "379e3e2f-30d0-4c59-84de-2b40be99e398",
+  "activeWorkerTraffic": {
+    "offscript-pass": [
+      {
+        "version_id": "93abf669-1eaa-4031-9542-1f6e440fe288",
+        "percentage": 100
+      }
+    ],
+    "offscript-pass-paystack-test": [
+      {
+        "version_id": "a3ea6b37-dfe0-4b74-b941-6f0a3f37e64b",
+        "percentage": 100
+      }
+    ],
+    "offscriptgh-site": [
+      {
+        "version_id": "c1aff5ef-e045-4fd7-8217-8e93cd3bf41e",
+        "percentage": 100
+      }
+    ]
+  },
+  "cloudflareSourceVerified": true,
+  "verifiedPublicModules": 9,
+  "bindingsAndRuntimeUnchanged": true,
+  "publicChrome": {
+    "routes": [
+      "/events/",
+      "/events/e/demo-001/"
+    ],
+    "primary": [
+      "Home",
+      "About",
+      "Events",
+      "Memories",
+      "Join us"
+    ],
+    "desktop": [
+      "About",
+      "Events",
+      "Memories",
+      "Join us"
+    ],
+    "afterSignup": [
+      "Find my Pass",
+      "Prop Studio",
+      "Email us"
+    ],
+    "recoveryDestination": "/find-my-pass/",
+    "demoTicketing": "The public Demo-001 page displayed test-only checkout, Regular GH₵50 and At Door GH₵80. No order was submitted."
+  },
+  "localIndependentSuites": [
+    22,
+    24
+  ],
+  "localRouteViewports": 36,
+  "limits": [
+    "These tests did not run on a physical iPhone.",
+    "The local runner did not have a direct network route to the public host; production pages were checked separately in a connected cloud Chrome session."
+  ]
+}
