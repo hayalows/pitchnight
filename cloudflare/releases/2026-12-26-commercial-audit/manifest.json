@@ -1,0 +1,249 @@
+{
+  "release": "2026-12-26-commercial-audit",
+  "scope": "test-only Offscript guest, public and Team remediation; no schema or real-money activation",
+  "baseCommit": "d0c22b902e259e9efd14c5419323363ff5ab19a4",
+  "workers": {
+    "pass": {
+      "baselineVersion": "ac7bd098-bcb3-4b1e-b6be-a6849079d810",
+      "changed": [
+        "audit-team-ui.mjs",
+        "bridge.mjs",
+        "catalog.mjs",
+        "checkout-modal.mjs",
+        "pilot-ui.mjs",
+        "rehearsal-return.mjs"
+      ],
+      "entry": "entry.mjs",
+      "versionId": "93abf669-1eaa-4031-9542-1f6e440fe288",
+      "versionNumber": 77,
+      "modules": {
+        "audit-team-ui.mjs": {
+          "sha256": "98194295e6b041a4ffadee07b38556d023ec03ffcefe3df5b5e49d674c93df44",
+          "bytes": 5797
+        },
+        "bridge-unified.mjs": {
+          "sha256": "176497f53d142db48d4afefba26d274d445cccbddf83954866978a13867940e5",
+          "bytes": 6637
+        },
+        "bridge.mjs": {
+          "sha256": "f5f50d0b6379d9a8db26abbdbe913af0af849307bbac987bcb12abb86e78d4e9",
+          "bytes": 37825
+        },
+        "catalog.mjs": {
+          "sha256": "b06d5f488566e16a4edbe03d1f12f76cb22a9385336a9788d0ba529ae530e73e",
+          "bytes": 24695
+        },
+        "checkout-modal.mjs": {
+          "sha256": "101df2c157ccbd79602bc55032595fae1224836a8ae3edd92a676c0a9f923810",
+          "bytes": 30240
+        },
+        "detail-template.mjs": {
+          "sha256": "cb20bd178b4e3ff7a14099467c53e9b9b234f633db28b194c698c28b442043d5",
+          "bytes": 26693
+        },
+        "entry.mjs": {
+          "sha256": "cf99d8092c38a46e6730a58bf474a8c7c87d5383f8fc53983d0262834b343d83",
+          "bytes": 84
+        },
+        "final-team.mjs": {
+          "sha256": "af4a96820882b75608ed42377615bd89a4232344af841d613c5b1f3c46444793",
+          "bytes": 271480
+        },
+        "flyer-store.mjs": {
+          "sha256": "c3430b16d5d30274262f6a52465f204df7847cc4f5a752e9ea26f3d35962c8f9",
+          "bytes": 11460
+        },
+        "guest-domain.mjs": {
+          "sha256": "5b9d797881947c71005f2ff483f4a4b2c4146c63ed13ea5da753bd9eabfed290",
+          "bytes": 13946
+        },
+        "helper-source.mjs": {
+          "sha256": "5b965879631a10a08558e3f6f6c8b3af0af9237c73f3eb400db97a4982c95d64",
+          "bytes": 63142
+        },
+        "index-design.mjs": {
+          "sha256": "bda3219b561e3872b1171111dc88e4edd89d6e5faf9dbbba1f8b4e1fb44bd623",
+          "bytes": 13280
+        },
+        "native.mjs": {
+          "sha256": "7e66671b8d5d1820e29b84f49e664c43d8742131468bd62eaf971708ac46363e",
+          "bytes": 1994627
+        },
+        "patch-native-team.mjs": {
+          "sha256": "af88a793604ca31bbb66737c74ab2b475a9463f3a0ae010a9ddc16a5d6d7924d",
+          "bytes": 11985
+        },
+        "pilot-ui.mjs": {
+          "sha256": "6bfba1905cf3606e815fc432efabc2a2ea77ed49b8268b555c42a1d656f2a50e",
+          "bytes": 122131
+        },
+        "receipt-lab.mjs": {
+          "sha256": "3d21e1a724bad510a51123a4771355cc5ac809431fef758af14c6454b7edb1f2",
+          "bytes": 2199
+        },
+        "rehearsal-return.mjs": {
+          "sha256": "66ad0cd61db7a9e9edaf3ff2b4d81a338f031578275ffeb820251a562a442e36",
+          "bytes": 7599
+        },
+        "room.mjs": {
+          "sha256": "4889faaa4deb2a7e95b29dd3ba1ebc59fb8ade5ebd688b61a663601cc9477c4b",
+          "bytes": 1676
+        },
+        "studio.mjs": {
+          "sha256": "d8eb8274d78a2b9dc13dba894e502658d00e930ff4b2f0fb3bd4007dd73a667d",
+          "bytes": 21961
+        },
+        "worker.mjs": {
+          "sha256": "ca006d6af9e2a52d61091b7993715136494766fbf9e3436bbb5a68005e8e1d93",
+          "bytes": 336
+        }
+      }
+    },
+    "site": {
+      "baselineVersion": "70399454-de0f-4734-a0d1-9b405d15e1e6",
+      "changed": [
+        "catalog.mjs",
+        "checkout-modal.mjs",
+        "detail-template.mjs",
+        "index-design.mjs",
+        "marketing-worker.mjs",
+        "public-ux.mjs"
+      ],
+      "entry": "worker.js",
+      "versionId": "7a762294-8444-45a4-8688-dd4d3ce27175",
+      "versionNumber": 42,
+      "modules": {
+        "catalog.mjs": {
+          "sha256": "1fe2f9e594f4020d646e5cba7de2c4c0d75d5e6b678f835ea28f8b380701e558",
+          "bytes": 25103
+        },
+        "checkout-modal.mjs": {
+          "sha256": "101df2c157ccbd79602bc55032595fae1224836a8ae3edd92a676c0a9f923810",
+          "bytes": 30240
+        },
+        "detail-template.mjs": {
+          "sha256": "92b904e5e2aed425412f3f1d0fbafb0c0499ed97a5d89b3a776137b5acfa3b48",
+          "bytes": 28146
+        },
+        "flyer-store.mjs": {
+          "sha256": "c3430b16d5d30274262f6a52465f204df7847cc4f5a752e9ea26f3d35962c8f9",
+          "bytes": 11460
+        },
+        "index-design.mjs": {
+          "sha256": "a769c8ca0e1c87daac6e08f9628aa0c7f75109441f43fe0cbf12470d7e26e670",
+          "bytes": 13586
+        },
+        "marketing-worker.mjs": {
+          "sha256": "edffcd3ad2da9adfc7cf5b4b7926611faedfbb20e689180b5c1df48a964c3f26",
+          "bytes": 6298
+        },
+        "original-marketing.js": {
+          "sha256": "bf8c8c9dd32424b26bb817cf4dfbf4273eba42625d0266de7255243bb7ba59c5",
+          "bytes": 1283381
+        },
+        "public-ux.mjs": {
+          "sha256": "7301c15bacdf887d9160a91fd6bc7aa9d31423dd6b9cd1ffcd94971bf92c3683",
+          "bytes": 10814
+        },
+        "worker.js": {
+          "sha256": "46d8a08c6c6e15ce1cc1ba21109876dfdadedf2f8386417081c4a8216f07a441",
+          "bytes": 163
+        }
+      }
+    },
+    "stage": {
+      "baselineVersion": "c090838e-e617-4f10-a5ae-497840b760cb",
+      "changed": [
+        "pilot-provider.mjs",
+        "pilot.mjs",
+        "rehearsal-money.mjs",
+        "roster.mjs"
+      ],
+      "entry": "worker.mjs",
+      "versionId": "a3ea6b37-dfe0-4b74-b941-6f0a3f37e64b",
+      "versionNumber": 23,
+      "modules": {
+        "discounts.mjs": {
+          "sha256": "c4b587d1616c7e7354590d4258fc6138ab988230384af36b77c1ae732593556d",
+          "bytes": 7436
+        },
+        "door.mjs": {
+          "sha256": "3f8df804bdeabe0224e4c3bc286b29fc2a2c9c2a54879bad5ac0a730547e8bed",
+          "bytes": 6591
+        },
+        "guest-domain.mjs": {
+          "sha256": "607e3c9d24c5d45fe51290e0dadbd404a2ce9c2d660df1197790706faeac7a05",
+          "bytes": 12890
+        },
+        "legacy-worker.mjs": {
+          "sha256": "a0db8be1a07bf17de14eb616da92b09d43b342b5a0ecc0af5ad11589f133f300",
+          "bytes": 9952
+        },
+        "linked.mjs": {
+          "sha256": "5607be98f6a97c1eeec8c6f271fed093ce2a92104ee7e7fb55bf0a73ba7e0f41",
+          "bytes": 10938
+        },
+        "native-atomic.mjs": {
+          "sha256": "3ea0f795091eb74bc65f3a84d4b03a9aae5975838a16ea2721997730d3e423ed",
+          "bytes": 13096
+        },
+        "native.mjs": {
+          "sha256": "8dc5daaa62bc3801beac065a582ece173a6413eaedf09a54c356430d3f3ed249",
+          "bytes": 1987935
+        },
+        "notify.mjs": {
+          "sha256": "d1e2b0bde19b334c0ba34dd7e132cb101c47bced35cc77637d9df967df38e2d2",
+          "bytes": 933
+        },
+        "operations.mjs": {
+          "sha256": "8249f22014509cdd4d4fe3f1699ad1c160e8a39bc91ff1b244788127e5a29fdf",
+          "bytes": 5474
+        },
+        "pilot-provider.mjs": {
+          "sha256": "a7e19680c904669627845ef1d8588df3da94b0e89748c3aa41f8b9e673a96fbf",
+          "bytes": 4436
+        },
+        "pilot.mjs": {
+          "sha256": "7805ed86ae0bde530449ec7782d30bdf28fca8bed75b87c9e51a9fc86dcc7d63",
+          "bytes": 42479
+        },
+        "practice-scan.mjs": {
+          "sha256": "7be9e12a2c5ce4ec488a7b1d1602520c0a675cf246adf808ad96fc12211899f3",
+          "bytes": 3690
+        },
+        "provider.mjs": {
+          "sha256": "52fe9c401e55ab80ac08b7ab682c95dd407dbc375b4a358b5a4f9a7aa2120319",
+          "bytes": 4330
+        },
+        "rehearsal-money.mjs": {
+          "sha256": "86fff6fbb3e521b31bd4594777764a68dbf58341f3b1cb2bfd01ecb1f0148335",
+          "bytes": 1661
+        },
+        "rehearsal-return.mjs": {
+          "sha256": "224c263954578db2d0f499982fc302a0861e9e3b87e738846b3dfd516630475e",
+          "bytes": 5645
+        },
+        "room.mjs": {
+          "sha256": "e9367445b21c5e1199d35aff9436c5329b393bfb12e64521266f3d77233875b9",
+          "bytes": 1437
+        },
+        "roster.mjs": {
+          "sha256": "919c1e00c53ac53d7294c4f64efeca98e021a1851b9da0648bac9fc9080ce4d9",
+          "bytes": 8235
+        },
+        "stage-router.mjs": {
+          "sha256": "1c5e0da3f08aa99e4f2ddb05bf45feddda015df283896d467b9d8c12913c1eda",
+          "bytes": 4002
+        },
+        "ui.mjs": {
+          "sha256": "3c634e575942cc75d488b8463e02d2ad312d42091a0b6582f2be4ad686460dd3",
+          "bytes": 17480
+        },
+        "worker.mjs": {
+          "sha256": "a885ccb3053df2151d04f8e4f415f6cd659fc372f10bf7ee6a5f9f52c8db9621",
+          "bytes": 946
+        }
+      }
+    }
+  }
+}
