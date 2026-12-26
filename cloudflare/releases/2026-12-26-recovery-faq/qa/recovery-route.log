@@ -1,0 +1,15 @@
+✔ mapped event returns standalone 200, no PII/ticket payload/private key or native dashboard request, private no-store/no-referrer (10.168745ms)
+✔ HEAD includes no body (1.432902ms)
+✔ unmapped or mismatched lookup returns neutral 404 + help without revealing a guest, event metadata or another form (4.844485ms)
+✔ handler never treats URL parameters as a private code (0.691317ms)
+✔ closure of bridge or missing private service does not open the form (1.660387ms)
+✔ supported code-only route does not intercept native guest/address and respects owned origins (0.648176ms)
+✔ finder form does not run native claim, last-guest selection, or private-key calls on page load (1.367483ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 746.361818
