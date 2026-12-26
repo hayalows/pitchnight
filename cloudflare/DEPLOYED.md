@@ -1,9 +1,11 @@
 # Offscript deployed versions
 
-[Pass and Team design, screenshots and verification](releases/2026-12-23-sharp-corners/README.md)
+[Commercial audit remediation release](releases/2026-12-26-commercial-audit/README.md) · [exact module manifest](releases/2026-12-26-commercial-audit/manifest.json)
 
-- [Pass and Team v76](releases/2026-12-23-sharp-corners/pass)  ac7bd098-bcb3-4b1e-b6be-a6849079d810
-- [Test checkout v21](releases/2026-12-23-sharp-corners/stage)  c090838e-e617-4f10-a5ae-497840b760cb
-- [Public site v41](releases/2026-12-23-sharp-corners/site)  70399454-de0f-4734-a0d1-9b405d15e1e6
+Verified 26 December 2026: each production Worker serves its listed exact version at 100% traffic; all 49 modules matched the release manifest. Existing binding/runtime settings unchanged.
 
-Paystack remains in test mode. Only the Resend simulator receives automated test confirmations.
+- [Pass and Team v77](releases/2026-12-26-commercial-audit/pass) — 93abf669-1eaa-4031-9542-1f6e440fe288
+- [Test checkout v23](releases/2026-12-26-commercial-audit/stage) — a3ea6b37-dfe0-4b74-b941-6f0a3f37e64b
+- [Public site v42](releases/2026-12-26-commercial-audit/site) — 7a762294-8444-45a4-8688-dd4d3ce27175
+
+Paystack remains in test mode. Only the Resend simulator receives automated test confirmations. Real payment/cancellation/refund/settlement acceptance remains unverified. The previous [sharp-corner release](releases/2026-12-23-sharp-corners/README.md) preserves rollback versions.
