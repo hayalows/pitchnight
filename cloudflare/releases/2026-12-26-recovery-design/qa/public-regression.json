@@ -1,0 +1,95 @@
+{
+  "version": "candidate",
+  "tests": [
+    {
+      "label": "Home uses one primary browse action and Find my pass",
+      "pass": true
+    },
+    {
+      "label": "Home not presenting rehearsal as a real announcement",
+      "pass": true
+    },
+    {
+      "label": "Home visibly labels demo and real status, without hiding archive",
+      "pass": true
+    },
+    {
+      "label": "Events separates rehearsals, excludes from real count",
+      "pass": true
+    },
+    {
+      "label": "Distinct detail and support/privacy links",
+      "pass": true
+    },
+    {
+      "label": "Noindex only for published fixture/detail",
+      "pass": true
+    },
+    {
+      "label": "Return guide has event-scoped links, no test invites",
+      "pass": true
+    },
+    {
+      "label": "Booking/privacy context is present without financial/card guarantees",
+      "pass": true
+    },
+    {
+      "label": "Newsletter no longer says it announces roles",
+      "pass": true
+    },
+    {
+      "label": "Memories: redundant CTA removed; photo takedown retained",
+      "pass": true
+    },
+    {
+      "label": "Existing public detail test CTA and Escape/modal markup remain intact",
+      "pass": true
+    },
+    {
+      "label": "Failed preview is retryable and does not suggest sale is closed",
+      "pass": true
+    },
+    {
+      "label": "Timed-out preview same fail-closed retry result",
+      "pass": true
+    },
+    {
+      "label": "Confirmed not-enabled result remains closed, no false Retry",
+      "pass": true
+    },
+    {
+      "label": "Mixed genuine + rehearsal + ordinary Demo Day name remain distinct",
+      "pass": true
+    },
+    {
+      "label": "Non-featured public event can set status but not become a featured card",
+      "pass": true
+    },
+    {
+      "label": "Recovery guide never invents real-event recovery or lists unlisted/draft",
+      "pass": true
+    },
+    {
+      "label": "Finder GET/HEAD only and POST refused",
+      "pass": true
+    },
+    {
+      "label": "Historical page: feedback",
+      "pass": true
+    },
+    {
+      "label": "Historical page: props",
+      "pass": true
+    },
+    {
+      "label": "Historical page: archive",
+      "pass": true
+    },
+    {
+      "label": "Historical page: venue",
+      "pass": true
+    }
+  ],
+  "passed": 22,
+  "total": 22
+}

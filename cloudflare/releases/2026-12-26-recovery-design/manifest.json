@@ -1,0 +1,59 @@
+{
+  "workers": {
+    "site": {
+      "baselineVersion": "c1aff5ef-e045-4fd7-8217-8e93cd3bf41e",
+      "changed": [
+        "marketing-worker.mjs",
+        "public-ux.mjs",
+        "recovery-shell.mjs"
+      ],
+      "entry": "worker.js",
+      "moduleSha256": {
+        "catalog.mjs": "1fe2f9e594f4020d646e5cba7de2c4c0d75d5e6b678f835ea28f8b380701e558",
+        "checkout-modal.mjs": "101df2c157ccbd79602bc55032595fae1224836a8ae3edd92a676c0a9f923810",
+        "detail-template.mjs": "9349fc54dfe24308a5db2f3bf7d7f325e54fb38945fecd99485a4e64bcf68c91",
+        "flyer-store.mjs": "c3430b16d5d30274262f6a52465f204df7847cc4f5a752e9ea26f3d35962c8f9",
+        "index-design.mjs": "a769c8ca0e1c87daac6e08f9628aa0c7f75109441f43fe0cbf12470d7e26e670",
+        "marketing-worker.mjs": "fca3d4d91b839bcfe809425666a11db6d72c412a2ee04f978dd533cab8216ad2",
+        "original-marketing.js": "0d7c60b86a2a95749500463b952a9df02a06cf3ace6d52cc635cf67c447a588a",
+        "public-ux.mjs": "50f178a08399df5d9665da680d3a485248dc86742dcfd5aee0ec0a9c2b9047d7",
+        "recovery-shell.mjs": "f65f9d96fb42c5fde63b3e66411b85aa2ae2ca683708768660a3927db1b39738",
+        "worker.js": "46d8a08c6c6e15ce1cc1ba21109876dfdadedf2f8386417081c4a8216f07a441"
+      },
+      "versionId": "59ab3cbd-80f8-4e69-9dea-9d68daa69a49"
+    },
+    "pass": {
+      "baselineVersion": "93abf669-1eaa-4031-9542-1f6e440fe288",
+      "changed": [
+        "recovery-shell.mjs",
+        "rehearsal-return.mjs"
+      ],
+      "entry": "entry.mjs",
+      "moduleSha256": {
+        "audit-team-ui.mjs": "98194295e6b041a4ffadee07b38556d023ec03ffcefe3df5b5e49d674c93df44",
+        "bridge-unified.mjs": "176497f53d142db48d4afefba26d274d445cccbddf83954866978a13867940e5",
+        "bridge.mjs": "f5f50d0b6379d9a8db26abbdbe913af0af849307bbac987bcb12abb86e78d4e9",
+        "catalog.mjs": "b06d5f488566e16a4edbe03d1f12f76cb22a9385336a9788d0ba529ae530e73e",
+        "checkout-modal.mjs": "101df2c157ccbd79602bc55032595fae1224836a8ae3edd92a676c0a9f923810",
+        "detail-template.mjs": "cb20bd178b4e3ff7a14099467c53e9b9b234f633db28b194c698c28b442043d5",
+        "entry.mjs": "cf99d8092c38a46e6730a58bf474a8c7c87d5383f8fc53983d0262834b343d83",
+        "final-team.mjs": "af4a96820882b75608ed42377615bd89a4232344af841d613c5b1f3c46444793",
+        "flyer-store.mjs": "c3430b16d5d30274262f6a52465f204df7847cc4f5a752e9ea26f3d35962c8f9",
+        "guest-domain.mjs": "5b9d797881947c71005f2ff483f4a4b2c4146c63ed13ea5da753bd9eabfed290",
+        "helper-source.mjs": "5b965879631a10a08558e3f6f6c8b3af0af9237c73f3eb400db97a4982c95d64",
+        "index-design.mjs": "bda3219b561e3872b1171111dc88e4edd89d6e5faf9dbbba1f8b4e1fb44bd623",
+        "native.mjs": "7e66671b8d5d1820e29b84f49e664c43d8742131468bd62eaf971708ac46363e",
+        "patch-native-team.mjs": "af88a793604ca31bbb66737c74ab2b475a9463f3a0ae010a9ddc16a5d6d7924d",
+        "pilot-ui.mjs": "6bfba1905cf3606e815fc432efabc2a2ea77ed49b8268b555c42a1d656f2a50e",
+        "receipt-lab.mjs": "3d21e1a724bad510a51123a4771355cc5ac809431fef758af14c6454b7edb1f2",
+        "recovery-shell.mjs": "f65f9d96fb42c5fde63b3e66411b85aa2ae2ca683708768660a3927db1b39738",
+        "rehearsal-return.mjs": "6126742b1e67b065de98346dfb204beba97817e300c4b68522cd8826e928b343",
+        "room.mjs": "4889faaa4deb2a7e95b29dd3ba1ebc59fb8ade5ebd688b61a663601cc9477c4b",
+        "studio.mjs": "d8eb8274d78a2b9dc13dba894e502658d00e930ff4b2f0fb3bd4007dd73a667d",
+        "worker.mjs": "ca006d6af9e2a52d61091b7993715136494766fbf9e3436bbb5a68005e8e1d93"
+      },
+      "versionId": "463f4968-4a46-44df-a2f9-df41d20a1e8b"
+    }
+  },
+  "unchangedTestCheckout": "a3ea6b37-dfe0-4b74-b941-6f0a3f37e64b"
+}

@@ -1,0 +1,25 @@
+PASS exact classifier {"slug":"demo-001"}
+PASS exact classifier {"slug":"demo-002","rehearsal":false}
+PASS exact classifier {"slug":"unknown","rehearsal":true}
+PASS exact classifier {"slug":"demo-001-copy","title":"demo-001"}
+PASS exact classifier {"slug":"demo-01"}
+PASS finder contains only publicly listed test cases
+PASS finder accurate credential distinction
+PASS timeout body rejects retry with no checkout
+PASS bad json retry with no checkout
+PASS 429 backoff retry with no checkout
+PASS 503 retry with no checkout
+PASS malformed enable flag retry with no checkout
+PASS invalid price retry with no checkout
+PASS incomplete testOnly remains retryable
+PASS incomplete visibility remains retryable
+PASS incomplete salesOpen remains retryable
+PASS missing tier availability retryable
+PASS explicit not enabled not Retry
+PASS closed sale never opens checkout
+PASS fresh positive shows tested modal
+PASS unlisted view issues no preview calls and no CTA
+PASS new upload is private until published
+PASS published flyer publicly served and never shared cached
+PASS removed flyer private again
+{ total: 24, passed: 24 }
