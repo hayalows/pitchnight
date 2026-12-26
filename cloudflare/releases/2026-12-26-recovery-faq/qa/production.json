@@ -1,0 +1,90 @@
+{
+  "deployments": {
+    "offscriptgh-site": {
+      "deploymentId": "f05fcdbd-b0a3-47d5-bae9-7604037f946a",
+      "version": "03e49ed4-648e-4f52-bb16-2c70f02f1606"
+    },
+    "offscript-pass": {
+      "deploymentId": "a5c0fcf1-ec5a-4a14-9083-0ebff198156c",
+      "version": "874c3e8a-a5af-4b90-b8a7-c503a1ddd64a"
+    }
+  },
+  "exactCloudflareProof": {
+    "site": {
+      "source": "Cloudflare official version-specific modules",
+      "worker": "offscriptgh-site",
+      "verifiedVersion": "03e49ed4-648e-4f52-bb16-2c70f02f1606",
+      "verifiedModules": 10,
+      "entry": "worker.js",
+      "bindingsAndRuntimeUnchanged": true,
+      "traffic": [
+        {
+          "version_id": "03e49ed4-648e-4f52-bb16-2c70f02f1606",
+          "percentage": 100
+        }
+      ],
+      "verification": "active"
+    },
+    "pass": {
+      "source": "Cloudflare official version-specific modules",
+      "worker": "offscript-pass",
+      "verifiedVersion": "874c3e8a-a5af-4b90-b8a7-c503a1ddd64a",
+      "verifiedModules": 21,
+      "entry": "entry.mjs",
+      "bindingsAndRuntimeUnchanged": true,
+      "traffic": [
+        {
+          "version_id": "874c3e8a-a5af-4b90-b8a7-c503a1ddd64a",
+          "percentage": 100
+        }
+      ],
+      "verification": "active"
+    },
+    "checkout": [
+      {
+        "version_id": "a3ea6b37-dfe0-4b74-b941-6f0a3f37e64b",
+        "percentage": 100
+      }
+    ]
+  },
+  "tests": {
+    "existingPublic": 46,
+    "recoveryRoutes": 7,
+    "mainBrowser": 17,
+    "desktop": 4,
+    "normalMotion": 2,
+    "credentialClientByteIdentical": true,
+    "returnGuideByteIdentical": true,
+    "returnFormByteIdentical": true
+  },
+  "productionChrome": {
+    "finder": {
+      "url": "https://offscriptgh.com/find-my-pass/",
+      "initiallyClosed": 0,
+      "afterFirstOpen": 1,
+      "switched": [
+        false,
+        true,
+        false
+      ],
+      "afterClosing": 0
+    },
+    "form": {
+      "url": "https://offscriptgh.com/pass/e/demo-001/recover/",
+      "initiallyClosed": 0,
+      "switched": [
+        false,
+        false,
+        true
+      ],
+      "fieldEmpty": true,
+      "inputType": "password",
+      "formVisible": true,
+      "originalRecoveryScriptPresent": true
+    },
+    "brandStylesVisible": true,
+    "menuPrimaryUnchanged": true,
+    "privateCodeSubmitted": false,
+    "paymentSubmitted": false
+  }
+}
