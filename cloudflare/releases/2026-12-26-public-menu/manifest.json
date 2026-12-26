@@ -1,0 +1,22 @@
+{
+  "worker": "offscriptgh-site",
+  "versionId": "c1aff5ef-e045-4fd7-8217-8e93cd3bf41e",
+  "previousVersion": "7a762294-8444-45a4-8688-dd4d3ce27175",
+  "entry": "worker.js",
+  "changed": [
+    "detail-template.mjs",
+    "original-marketing.js",
+    "public-ux.mjs"
+  ],
+  "moduleSha256": {
+    "catalog.mjs": "1fe2f9e594f4020d646e5cba7de2c4c0d75d5e6b678f835ea28f8b380701e558",
+    "checkout-modal.mjs": "101df2c157ccbd79602bc55032595fae1224836a8ae3edd92a676c0a9f923810",
+    "detail-template.mjs": "9349fc54dfe24308a5db2f3bf7d7f325e54fb38945fecd99485a4e64bcf68c91",
+    "flyer-store.mjs": "c3430b16d5d30274262f6a52465f204df7847cc4f5a752e9ea26f3d35962c8f9",
+    "index-design.mjs": "a769c8ca0e1c87daac6e08f9628aa0c7f75109441f43fe0cbf12470d7e26e670",
+    "marketing-worker.mjs": "edffcd3ad2da9adfc7cf5b4b7926611faedfbb20e689180b5c1df48a964c3f26",
+    "original-marketing.js": "0d7c60b86a2a95749500463b952a9df02a06cf3ace6d52cc635cf67c447a588a",
+    "public-ux.mjs": "90ad0689b8425e69ca81f942bd0e77c8572bd7c2b1f7a949d030bbe58e167d7b",
+    "worker.js": "46d8a08c6c6e15ce1cc1ba21109876dfdadedf2f8386417081c4a8216f07a441"
+  }
+}
